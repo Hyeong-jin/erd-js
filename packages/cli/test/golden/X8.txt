@@ -1,0 +1,7 @@
+schema.erd:2:10: error ERD33: unknown attribute "bogus"
+  > table a [bogus] {
+  dropped: table "a" and its 3 body lines (lines 3-5)
+  hint: "bogus" is not an attribute here. Allowed: name, color, collapsed, note, indexes.
+  example: table a {
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

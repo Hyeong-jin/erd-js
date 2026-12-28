@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    // 측정 페이지(src/page.ts)는 브라우저에서 돈다.
+    "lib": ["ES2022", "DOM"],
+    // 빌드 없이 돌도록 소스를 가리킨다(tsx와 esbuild 모두 이 대응을 쓴다).
+    // 측정 페이지는 esbuild로 엔진 소스를 배포 빌드와 같은 설정(__ERD_DEV__ = false, 계측 래퍼 없음)으로 묶는다.
+    "paths": {
+      "@erd-js/core": ["../../packages/core/src/index.ts"],
+      "@erd-js/core/model": ["../../packages/core/src/model/index.ts"],
+      "@erd-js/core/layout": ["../../packages/core/src/layout/index.ts"],
+      "@erd-js/bench-data": ["../../packages/bench-data/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

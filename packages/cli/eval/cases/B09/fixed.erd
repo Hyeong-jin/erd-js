@@ -1,0 +1,6 @@
+erd 1
+table a {
+  id INT [pk]
+  name VARCHAR(20)
+  age INT
+}

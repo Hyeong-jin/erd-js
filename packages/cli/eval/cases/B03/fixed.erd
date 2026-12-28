@@ -1,0 +1,4 @@
+erd 1
+table a {
+  id INT [pk]
+}

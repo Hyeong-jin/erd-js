@@ -1,0 +1,12 @@
+schema.erd:3:14: error ERD20: unexpected ","
+  >   id INT [pk],
+  dropped: this column (line 3)
+  hint: Columns are separated by line breaks, not commas. Remove the trailing comma.
+  example:   id INT [pk]
+schema.erd:4:8: error ERD20: unexpected ","
+  >   a INT,
+  dropped: this column (line 4)
+  hint: Columns are separated by line breaks, not commas. Remove the trailing comma.
+  example:   a INT
+schema.erd: 2 errors, 0 warnings
+syntax reference: npx @erd-js/cli syntax

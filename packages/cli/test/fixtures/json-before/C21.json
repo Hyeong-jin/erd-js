@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD21",
+          "source": "syntax",
+          "message": "expected \"]\"",
+          "line": 3,
+          "column": 29,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "column",
+            "name": "at"
+          },
+          "details": {
+            "expected": "]"
+          },
+          "sourceLine": "  at TIMESTAMP [default: now()]",
+          "hint": "An attribute list holds single-word keys and key: value pairs separated by commas, closed by \"]\". A value with spaces or parentheses must be a double-quoted string, for example [default: \"now()\"].",
+          "suggestion": null,
+          "example": "  at TIMESTAMP [default: \"now()\"]",
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

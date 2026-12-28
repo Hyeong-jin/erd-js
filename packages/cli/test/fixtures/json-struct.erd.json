@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "tables": [{ "id": "a", "physicalName": 5, "columns": [] }],
+  "relationships": [],
+  "groups": [],
+  "subjectAreas": []
+}

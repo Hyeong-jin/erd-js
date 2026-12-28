@@ -1,0 +1,8 @@
+schema.erd:5:1: error DUPLICATE_TABLE_ID: 2 tables share the ID "a"
+  > table a {
+  hint: More than one "table a" block. rel, @pos, and group lines bind to the first one, so this table is unreachable. Rename one table or merge the blocks.
+schema.erd:5:1: warning DUPLICATE_NAME: Tables "a", "a" share a physical name
+  > table a {
+  hint: Physical table names must be unique.
+schema.erd: 1 error, 1 warning
+syntax reference: npx @erd-js/cli syntax

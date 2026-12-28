@@ -1,0 +1,9 @@
+{
+  "manifestVersion": 1,
+  "id": "local-ok",
+  "version": "1.0.0",
+  "api": "^0.1.0",
+  "parts": { "core": "core.mjs" },
+  "contributes": [{ "slot": "data", "scope": ["editor", "headless"] }],
+  "data": { "version": 1 }
+}

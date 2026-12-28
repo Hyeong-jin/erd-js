@@ -1,0 +1,9 @@
+erDiagram
+    CUSTOMER {
+        int id PK
+    }
+    ORDER
+    LINE
+    ORDER ||--|{ LINE : "has"
+    %% erd-js:meta 1
+    %% erd-js:rel 1 "ORDER"(+"id") "LINE"(+"ORDER_id")

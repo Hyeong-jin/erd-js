@@ -1,0 +1,47 @@
+{
+  "name": "erd-js-chatgpt",
+  "displayName": "erd-js ChatGPT 연결 (실험)",
+  "description": "erd-js ERD 편집기의 AI 명령창을 사용자의 ChatGPT 요금제로 씁니다. ChatGPT로 로그인하면 API 키 없이 쓸 수 있습니다.",
+  "version": "0.0.1",
+  "private": true,
+  "publisher": "erd-js",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hyeong-jin/erd-js.git",
+    "directory": "apps/vscode-chatgpt"
+  },
+  "homepage": "https://github.com/Hyeong-jin/erd-js/tree/main/apps/vscode-chatgpt#readme",
+  "bugs": "https://github.com/Hyeong-jin/erd-js/issues",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "extensionDependencies": [
+    "erd-js.erd-js-vscode"
+  ],
+  "activationEvents": [
+    "onCustomEditor:erdJs.erdEditor",
+    "onCustomEditor:erdJs.erdEditorOption"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@erd-js/ai": "workspace:*",
+    "@erd-js/vscode-common": "workspace:*",
+    "@types/node": "22.20.5",
+    "@types/vscode": "1.74.0",
+    "@vitest/coverage-v8": "5.1.0",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.0"
+  }
+}

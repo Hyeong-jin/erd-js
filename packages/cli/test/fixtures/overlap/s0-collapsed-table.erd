@@ -1,0 +1,21 @@
+erd 1
+table member [collapsed] {
+  id INT [pk]
+  name VARCHAR(40)
+  email VARCHAR(80)
+}
+table orders {
+  id INT [pk]
+  member_id INT
+  total DECIMAL(10,2)
+  ordered_at TIMESTAMP
+}
+table item {
+  id INT [pk]
+  name VARCHAR(40)
+}
+group g1 "Orders" { orders }
+area sales "Sales" { member, orders }
+---
+@pos member 0 0
+@pos orders 0 54

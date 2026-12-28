@@ -1,0 +1,9 @@
+erd 1
+table a {
+  id INT [pk]
+  a INT
+  indexes {
+    (a) [unique]
+  }
+  b INT
+}

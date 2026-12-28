@@ -1,0 +1,17 @@
+# erd-js 쇼케이스 — Cloudflare Pages 프로젝트 설정 (SPEC-SITE-001 REQ-SITE-011·012, AC-SITE-011)
+#
+# 배포는 수동이다. 사용자가 자기 컴퓨터에서 `pnpm --filter @erd-js/showcase run deploy`(scripts/deploy.sh)로 올린다.
+# GitHub Actions 배포 워크플로나 CLOUDFLARE_API_TOKEN 비밀 값은 두지 않는다.
+#
+# 이 파일이 있으면 Pages 프로젝트 설정의 기준은 이 파일이다(대시보드에서는 같은 항목을 보기만 하고 고칠 수 없다).
+# 사용자 지정 도메인 erd.gs-soft.app은 이 파일로 정하지 않는다. 첫 배포로 프로젝트가 생긴 뒤
+# Cloudflare 대시보드 → Workers & Pages → erd-js-showcase → Custom domains에서 붙인다.
+#
+# 정적 자산만 올린다(Pages Functions·바인딩 없음). 출력에 최상위 404.html이 없으므로 Pages는 이 사이트를
+# 단일 페이지 앱으로 다뤄, 파일이 없는 경로에 루트 index.html을 내준다(src/router.ts가 경로를 처리한다).
+
+name = "erd-js-showcase"
+pages_build_output_dir = "dist"
+# Pages는 설정 파일을 쓸 때 날짜를 명시해야 한다("latest" 불가). 고정한 wrangler 4.162.0에 들어 있는
+# workerd 1.20261113.1이 지원하는 날짜로 둔다.
+compatibility_date = "2026-11-13"

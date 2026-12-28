@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    // core를 빌드하지 않고도 타입 검사·테스트·스크립트가 돌도록 core 소스를 직접 가리킨다.
+    // (core의 package.json exports는 dist를 가리키므로 빌드 전에는 풀리지 않는다.)
+    "paths": {
+      "@erd-js/core/model": ["../core/src/model/index.ts"]
+    }
+  },
+  "include": ["src", "test", "scripts", "vitest.config.ts"]
+}

@@ -1,0 +1,110 @@
+erd 1
+@target oracle
+table patient "환자" {
+  id "환자 번호" BIGINT [pk, auto]
+  name "이름" VARCHAR(50) [nn]
+  birth_date "생년월일" DATE
+  sex "성별" CHAR(1)
+  phone "연락처" VARCHAR(20)
+  address "주소" VARCHAR(200)
+  created_at "등록일시" TIMESTAMP [nn, default: "SYSTIMESTAMP"]
+}
+table insurance "환자 보험 자격" {
+  id "보험 ID" BIGINT [pk, auto]
+  patient_id "환자 번호" BIGINT [nn]
+  insurer "보험자" VARCHAR(50) [nn]
+  member_no "증번호" VARCHAR(30) [nn]
+  valid_from "유효 시작일" DATE [nn]
+  valid_to "유효 종료일" DATE
+  index ix_insurance_patient (patient_id)
+}
+table department "진료과" {
+  id "진료과 ID" INTEGER [pk, auto]
+  code "진료과 코드" VARCHAR(10) [nn, unique]
+  name "진료과명" VARCHAR(50) [nn]
+}
+table doctor "의사" {
+  id "의사 ID" BIGINT [pk, auto]
+  department_id "진료과 ID" INTEGER [nn]
+  name "의사명" VARCHAR(50) [nn]
+  license_no "면허번호" VARCHAR(20) [nn, unique]
+  index ix_doctor_department (department_id)
+}
+table appointment "예약" {
+  id "예약 ID" BIGINT [pk, auto]
+  patient_id "환자 번호" BIGINT [nn]
+  doctor_id "의사 ID" BIGINT [nn]
+  slot_at "예약 시각" TIMESTAMP [nn]
+  status "상태" VARCHAR(20) [nn, default: "BOOKED"]
+  created_at "등록일시" TIMESTAMP [nn, default: "SYSTIMESTAMP"]
+  index ux_appt_doctor_slot (doctor_id, slot_at) [unique]
+  index ix_appt_patient (patient_id)
+}
+table appointment_log "예약 변경 이력" {
+  id "이력 ID" BIGINT [pk, auto]
+  appointment_id "예약 ID" BIGINT [nn]
+  change_type "변경 내용" VARCHAR(20) [nn]
+  changed_at "변경 시각" TIMESTAMP [nn]
+  changed_by "변경자" VARCHAR(50)
+  index ix_appt_log_appt (appointment_id)
+}
+table visit "진료" {
+  id "진료 ID" BIGINT [pk, auto]
+  patient_id "환자 번호" BIGINT [nn]
+  doctor_id "의사 ID" BIGINT [nn]
+  appointment_id "예약 ID" BIGINT
+  visited_at "진료 시각" TIMESTAMP [nn]
+  diagnosis "진단 메모" VARCHAR(500)
+  index ix_visit_patient (patient_id)
+  index ux_visit_appt (appointment_id) [unique]
+}
+table invoice "수납 청구" {
+  id "청구 ID" BIGINT [pk, auto]
+  visit_id "진료 ID" BIGINT [nn, unique]
+  total_amount "총 진료비" DECIMAL(12,2) [nn]
+  insurance_amount "보험 부담금" DECIMAL(12,2) [nn]
+  patient_amount "본인 부담금" DECIMAL(12,2) [nn]
+  issued_at "청구 시각" TIMESTAMP [nn]
+}
+table payment "결제" {
+  id "결제 ID" BIGINT [pk, auto]
+  invoice_id "청구 ID" BIGINT [nn]
+  amount "결제 금액" DECIMAL(12,2) [nn]
+  method "결제 수단" VARCHAR(20) [nn]
+  paid_at "결제 시각" TIMESTAMP [nn]
+  index ix_payment_invoice (invoice_id)
+}
+rel patient(id) ||..o{ insurance(patient_id) "보험"
+rel patient(id) ||..o{ appointment(patient_id) "예약함"
+rel patient(id) ||..o{ visit(patient_id) "진료받음"
+rel department(id) ||..o{ doctor(department_id) "소속"
+rel doctor(id) ||..o{ appointment(doctor_id) "예약 받음"
+rel doctor(id) ||..o{ visit(doctor_id) "진료함"
+rel appointment(id) ||..o{ appointment_log(appointment_id) "이력"
+rel appointment(id) |o..o| visit(appointment_id) "이어짐"
+rel visit(id) ||..o| invoice(visit_id) "청구됨"
+rel invoice(id) ||..o{ payment(invoice_id) "결제됨"
+group g_patient "환자" [color: "#3b82f6", fill: "#eff6ff"] { patient, insurance }
+group g_appt "예약" [color: "#16a34a", fill: "#f0fdf4"] { appointment, appointment_log }
+group g_visit "진료" [color: "#9333ea", fill: "#faf5ff"] { department, doctor, visit }
+group g_bill "수납" [color: "#ea580c", fill: "#fff7ed"] { invoice, payment }
+note memo_patient "[환자] 주민등록번호는 저장하지 않습니다. 꼭 필요하면 암호화한 별도 컬럼으로 분리하고 접근 권한을 제한합니다.\n같은 사람이 여러 번 등록되지 않도록 중복 환자 병합 절차를 둡니다." [fill: "#FEF9C3"]
+note memo_appt "[예약] 같은 의사의 같은 시각은 unique 인덱스로 한 건만 허용합니다.\n취소된 예약이 시간대를 계속 막지 않게 하려면 취소 건을 인덱스에서 빼야 합니다. Oracle은 WHERE 조건이 있는 unique 인덱스를 직접 만들 수 없어 함수 기반 인덱스로 우회합니다." [fill: "#FEF9C3"]
+note memo_visit "[진료] 예약 없이 온 환자(워크인)를 위해 appointment_id는 비워 둘 수 있습니다.\n예약한 의사와 실제 진료한 의사가 다를 수 있으므로 visit.doctor_id에는 실제 진료 의사를 저장합니다." [fill: "#FEF9C3"]
+note memo_bill "[수납] 금액은 DECIMAL로 저장하고 FLOAT는 쓰지 않습니다.\n보험 부담금과 본인 부담금의 합이 총 진료비와 맞는지 확인하는 규칙을 둡니다. 산정 기준은 기관 정책과 보험 기준을 따릅니다." [fill: "#FEF9C3"]
+note memo_global "[공통] Oracle 식별자 길이 한도는 버전마다 다릅니다(오래된 버전은 30자). 이 다이어그램의 이름은 모두 짧게 유지합니다." [fill: "#E0F2FE"]
+---
+@pos patient 60 100
+@pos insurance 60 400
+@pos appointment 460 100
+@pos appointment_log 460 400
+@pos department 860 100
+@pos doctor 860 290
+@pos visit 860 540
+@pos invoice 1260 100
+@pos payment 1260 400
+@box memo_patient 40 830 380 200
+@box memo_appt 460 830 380 200
+@box memo_visit 860 830 380 200
+@box memo_bill 1260 830 380 200
+@box memo_global 40 1060 780 90

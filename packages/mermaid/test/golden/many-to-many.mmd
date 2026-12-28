@@ -1,0 +1,22 @@
+erDiagram
+    STUDENT {
+        int id PK
+    }
+    COURSE {
+        int code PK
+    }
+    PERSON {
+        int id PK
+    }
+    TAG
+    POST
+    TAG_POST
+    STUDENT }o--o{ COURSE : "enrolls"
+    PERSON }o--o{ PERSON : "knows"
+    TAG }|..|{ POST : "labels"
+    STUDENT }o..o{ COURSE : "waitlists"
+    %% erd-js:meta 1
+    %% erd-js:junction 1 "STUDENT_COURSE"
+    %% erd-js:junction 2 "PERSON_PERSON"
+    %% erd-js:junction 3 "TAG_POST_2"
+    %% erd-js:junction 4 "STUDENT_COURSE_2"

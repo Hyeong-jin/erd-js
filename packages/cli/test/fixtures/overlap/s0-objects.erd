@@ -1,0 +1,30 @@
+erd 1
+table member {
+  id INT [pk]
+  name VARCHAR(40)
+  email VARCHAR(80)
+}
+table orders {
+  id INT [pk]
+  member_id INT
+  total DECIMAL(10,2)
+  ordered_at TIMESTAMP
+}
+table item {
+  id INT [pk]
+  name VARCHAR(40)
+}
+group g1 "Orders" { orders }
+area sales "Sales" { member, orders }
+note n1 "front note"
+shape z1 rect "zone"
+shape z2 rect "half"
+text t1 "label"
+line l1
+---
+@pos member 0 0
+@box n1 50 10 100 60
+@box z1 -20 -20 600 400
+@box z2 100 0 400 40
+@box t1 10 10 80
+@line l1 (-50 40) (300 40)

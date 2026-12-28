@@ -1,0 +1,7 @@
+erd 1
+table member {
+  id INT [pk]
+  a INT
+  b INT
+  unique index ux_member_ab (a, b)
+}

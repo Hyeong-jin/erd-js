@@ -1,0 +1,10 @@
+erd 1
+table 회원 {
+  id INT [pk]
+}
+table orders {
+  member_id INT
+}
+rel `회원`(id) ||..o{ orders(member_id)
+---
+@pos `회원` 0 0

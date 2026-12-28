@@ -1,0 +1,21 @@
+erd 1
+table member "회원" {
+  member_id "회원번호" BIGINT [pk, auto]
+  email "이메일" VARCHAR(255) [nn, unique]
+}
+table order "주문" {
+  order_id "주문번호" INTEGER [pk, auto]
+  member_id "회원번호" BIGINT [nn]
+}
+table product "상품" {
+  product_code "상품 코드" NCHAR(10) [pk]
+  name "이름" VARCHAR(100) [nn]
+}
+table order_item "주문 항목" {
+  order_id "주문번호" INTEGER [pk]
+  product_code "상품 코드" NCHAR(10) [pk]
+}
+rel member(member_id) ||..o{ order(member_id)
+rel order(order_id) ||--o{ order_item(order_id)
+rel product(product_code) ||--o{ order_item(product_code)
+---

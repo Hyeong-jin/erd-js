@@ -1,0 +1,11 @@
+erd 1
+table a {
+  id INT [pk]
+  status VARCHAR(10) [default: "ACTIVE"]
+}
+table b {
+  id INT [pk]
+}
+---
+@pos a 40 40
+@pos b 60 50

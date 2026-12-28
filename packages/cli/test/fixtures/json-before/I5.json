@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 4,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD22",
+          "source": "syntax",
+          "message": "expected column type",
+          "line": 4,
+          "column": 11,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "column",
+            "name": "indexes"
+          },
+          "details": {
+            "expected": "column type"
+          },
+          "sourceLine": "  indexes {",
+          "hint": "There is no indexes block. Write each index as its own line inside the table: index <name> (<columns>) [unique]. The \"}\" of this block closed the table early, so the lines after it were read outside the table.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        },
+        {
+          "severity": "error",
+          "code": "ERD22",
+          "source": "syntax",
+          "message": "expected column name",
+          "line": 5,
+          "column": 5,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": null,
+          "details": {
+            "expected": "column name"
+          },
+          "sourceLine": "    (a) [unique]",
+          "hint": "A line inside a table starts with a column name or the word \"index\". An index line is: index <name> (<columns>) [unique].",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        },
+        {
+          "severity": "error",
+          "code": "ERD13",
+          "source": "syntax",
+          "message": "unknown line \"b INT\"",
+          "line": 7,
+          "column": 1,
+          "path": null,
+          "drop": "line",
+          "skipped": null,
+          "suppressed": null,
+          "element": null,
+          "details": {},
+          "sourceLine": "  b INT",
+          "hint": "This indented line is outside any table block. A \"}\" or a failed table line above ended the block early, so this line was read as a top-level line.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        },
+        {
+          "severity": "error",
+          "code": "ERD13",
+          "source": "syntax",
+          "message": "unknown line \"}\"",
+          "line": 8,
+          "column": 1,
+          "path": null,
+          "drop": "line",
+          "skipped": null,
+          "suppressed": null,
+          "element": null,
+          "details": {},
+          "sourceLine": "}",
+          "hint": "This \"}\" has no open table block. A failed line above, or an earlier \"}\", already ended the block.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

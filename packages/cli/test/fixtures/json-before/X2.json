@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 3,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD22",
+          "source": "syntax",
+          "message": "expected table name",
+          "line": 2,
+          "column": 7,
+          "path": null,
+          "drop": "block",
+          "skipped": 1,
+          "suppressed": null,
+          "element": {
+            "kind": "table",
+            "name": "회원"
+          },
+          "details": {
+            "expected": "table name"
+          },
+          "sourceLine": "table 회원 {",
+          "hint": "Names that are not ASCII letters, digits, or \"_\" must be written in backticks. Use the same backticks wherever the name is referenced.",
+          "suggestion": null,
+          "example": "table `회원` {",
+          "related": null
+        },
+        {
+          "severity": "error",
+          "code": "ERD40",
+          "source": "syntax",
+          "message": "unknown table \"회원\"",
+          "line": 8,
+          "column": 1,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "relationship",
+            "name": "회원"
+          },
+          "details": {
+            "table": "회원"
+          },
+          "sourceLine": "rel `회원`(id) ||..o{ orders(member_id)",
+          "hint": "No table \"회원\" is defined in this file. Table names are case-sensitive; use the name written after \"table\".",
+          "suggestion": null,
+          "example": null,
+          "related": {
+            "line": 2,
+            "reason": "the table line failed, so table \"회원\" was not defined"
+          }
+        },
+        {
+          "severity": "error",
+          "code": "ERD40",
+          "source": "syntax",
+          "message": "unknown table \"회원\"",
+          "line": 10,
+          "column": 1,
+          "path": null,
+          "drop": "tail",
+          "skipped": null,
+          "suppressed": null,
+          "element": null,
+          "details": {
+            "table": "회원"
+          },
+          "sourceLine": "@pos `회원` 0 0",
+          "hint": "No table \"회원\" is defined in this file. Table names are case-sensitive; use the name written after \"table\".",
+          "suggestion": null,
+          "example": null,
+          "related": {
+            "line": 2,
+            "reason": "the table line failed, so table \"회원\" was not defined"
+          }
+        }
+      ],
+      "error": null
+    }
+  ]
+}

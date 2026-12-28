@@ -1,0 +1,12 @@
+erd 1
+// AC-LAY-031 (b): 겹침 없는 파일
+table member {
+  id INT [pk]
+  name VARCHAR(40)
+}
+table orders {
+  id INT [pk]
+}
+---
+@pos member 0 0
+@pos orders 1000 0

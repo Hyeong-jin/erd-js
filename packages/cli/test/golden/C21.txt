@@ -1,0 +1,7 @@
+schema.erd:3:29: error ERD21: expected "]"
+  >   at TIMESTAMP [default: now()]
+  dropped: this column (line 3)
+  hint: An attribute list holds single-word keys and key: value pairs separated by commas, closed by "]". A value with spaces or parentheses must be a double-quoted string, for example [default: "now()"].
+  example:   at TIMESTAMP [default: "now()"]
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

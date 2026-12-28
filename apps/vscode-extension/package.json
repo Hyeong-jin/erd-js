@@ -1,0 +1,295 @@
+{
+  "name": "erd-js-vscode",
+  "displayName": "erd-js ERD 편집기",
+  "description": "erd-js 다이어그램 파일(.erd, JSON, YAML)을 VS Code 안에서 그림으로 편집합니다. 편집 내용은 텍스트 문서에 바로 쓰이고, 다섯 DB의 DDL 가져오기·내보내기를 지원합니다.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "erd-js",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hyeong-jin/erd-js.git",
+    "directory": "apps/vscode-extension"
+  },
+  "homepage": "https://github.com/Hyeong-jin/erd-js/tree/main/apps/vscode-extension#readme",
+  "bugs": "https://github.com/Hyeong-jin/erd-js/issues",
+  "icon": "images/icon.png",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Visualization"
+  ],
+  "keywords": [
+    "erd",
+    "er diagram",
+    "entity relationship",
+    "database",
+    "schema",
+    "ddl",
+    "sql",
+    "erd-js"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "erdJs.erdEditor",
+        "displayName": "ERD 편집기",
+        "selector": [
+          {
+            "filenamePattern": "*.erd"
+          },
+          {
+            "filenamePattern": "*.erd.json"
+          },
+          {
+            "filenamePattern": "*.erd.yaml"
+          },
+          {
+            "filenamePattern": "*.erd.yml"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "erdJs.erdEditorOption",
+        "displayName": "ERD 편집기 (일반 JSON·YAML)",
+        "selector": [
+          {
+            "filenamePattern": "*.json"
+          },
+          {
+            "filenamePattern": "*.yaml"
+          },
+          {
+            "filenamePattern": "*.yml"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "erdJs.newDiagram",
+        "title": "새 다이어그램",
+        "category": "ERD"
+      },
+      {
+        "command": "erdJs.openInErdEditor",
+        "title": "ERD 편집기로 열기",
+        "category": "ERD",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "erdJs.reopenAsText",
+        "title": "텍스트로 다시 열기",
+        "category": "ERD",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "erdJs.export",
+        "title": "내보내기",
+        "category": "ERD",
+        "icon": "$(export)"
+      },
+      {
+        "command": "erdJs.import",
+        "title": "가져오기",
+        "category": "ERD",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "erdJs.ai",
+        "title": "AI에게 요청",
+        "category": "ERD"
+      },
+      {
+        "command": "erdJs.delete",
+        "title": "선택 삭제",
+        "category": "ERD"
+      },
+      {
+        "command": "erdJs.selectAll",
+        "title": "모두 선택",
+        "category": "ERD"
+      },
+      {
+        "command": "erdJs.contextMenu",
+        "title": "메뉴 열기",
+        "category": "ERD"
+      },
+      {
+        "command": "erdJs.connect",
+        "title": "관계 만들기 목록 열기",
+        "category": "ERD"
+      },
+      {
+        "command": "erdJs.zoomIn",
+        "title": "확대",
+        "category": "ERD"
+      },
+      {
+        "command": "erdJs.zoomOut",
+        "title": "축소",
+        "category": "ERD"
+      },
+      {
+        "command": "erdJs.fitAll",
+        "title": "전체 보기",
+        "category": "ERD"
+      },
+      {
+        "command": "erdJs.fitSelection",
+        "title": "선택 영역 맞춰 보기",
+        "category": "ERD"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "erdJs.openInErdEditor",
+          "when": "resourceFilename =~ /\\.erd(\\.(json|ya?ml))?$/i && !activeCustomEditorId",
+          "group": "navigation"
+        },
+        {
+          "command": "erdJs.import",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "erdJs.export",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "erdJs.reopenAsText",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'",
+          "group": "navigation@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "erdJs.ai",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        },
+        {
+          "command": "erdJs.reopenAsText",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        },
+        {
+          "command": "erdJs.export",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        },
+        {
+          "command": "erdJs.import",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        },
+        {
+          "command": "erdJs.delete",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        },
+        {
+          "command": "erdJs.selectAll",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        },
+        {
+          "command": "erdJs.contextMenu",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        },
+        {
+          "command": "erdJs.connect",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        },
+        {
+          "command": "erdJs.zoomIn",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        },
+        {
+          "command": "erdJs.zoomOut",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        },
+        {
+          "command": "erdJs.fitAll",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        },
+        {
+          "command": "erdJs.fitSelection",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "erdJs.ai",
+        "key": "ctrl+k",
+        "mac": "cmd+k",
+        "when": "activeCustomEditorId =~ /^erdJs\\.erdEditor(Option)?$/ && focusedView == '' && !inputFocus"
+      },
+      {
+        "command": "erdJs.delete",
+        "key": "delete",
+        "when": "activeCustomEditorId =~ /^erdJs\\.erdEditor(Option)?$/ && focusedView == '' && !inputFocus"
+      },
+      {
+        "command": "erdJs.delete",
+        "key": "backspace",
+        "when": "activeCustomEditorId =~ /^erdJs\\.erdEditor(Option)?$/ && focusedView == '' && !inputFocus"
+      },
+      {
+        "command": "erdJs.selectAll",
+        "key": "ctrl+a",
+        "mac": "cmd+a",
+        "when": "activeCustomEditorId =~ /^erdJs\\.erdEditor(Option)?$/ && focusedView == '' && !inputFocus"
+      },
+      {
+        "command": "erdJs.contextMenu",
+        "key": "shift+f10",
+        "when": "activeCustomEditorId =~ /^erdJs\\.erdEditor(Option)?$/ && focusedView == '' && !inputFocus"
+      },
+      {
+        "command": "erdJs.connect",
+        "key": "r",
+        "when": "activeCustomEditorId =~ /^erdJs\\.erdEditor(Option)?$/ && focusedView == '' && !inputFocus"
+      },
+      {
+        "command": "erdJs.fitAll",
+        "key": "shift+1",
+        "when": "activeCustomEditorId =~ /^erdJs\\.erdEditor(Option)?$/ && focusedView == '' && !inputFocus"
+      },
+      {
+        "command": "erdJs.fitSelection",
+        "key": "shift+2",
+        "when": "activeCustomEditorId =~ /^erdJs\\.erdEditor(Option)?$/ && focusedView == '' && !inputFocus"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:spike": "node scripts/build.mjs --spike",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:smoke": "node scripts/build.mjs --smoke && vscode-test",
+    "package": "vsce package --no-dependencies",
+    "check:vsix": "node scripts/check-vsix.mjs"
+  },
+  "devDependencies": {
+    "@erd-js/ai": "workspace:*",
+    "@erd-js/core": "workspace:*",
+    "@erd-js/ddl": "workspace:*",
+    "@erd-js/vscode-common": "workspace:*",
+    "@types/mocha": "10.0.10",
+    "@types/node": "22.20.5",
+    "@types/vscode": "1.74.0",
+    "@vitest/coverage-v8": "5.1.0",
+    "@vscode/test-cli": "0.0.16",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "typescript": "6.0.3",
+    "vitest": "5.1.0"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@erd-js/example-ai-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "erd-js AI command window on a website: a small Node server keeps the OpenAI key and limits requests, and the page talks only to that server. Not published.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs"
+  },
+  "dependencies": {
+    "@erd-js/ai": "workspace:*",
+    "@erd-js/core": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "8.3.7"
+  }
+}

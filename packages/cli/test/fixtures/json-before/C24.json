@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "DUPLICATE_NAME",
+          "source": "finding",
+          "message": "Columns \"a.id\", \"a.id\" of table \"a\" share a physical name",
+          "line": 4,
+          "column": 3,
+          "path": null,
+          "drop": null,
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "column",
+            "name": "a.id"
+          },
+          "details": {
+            "elementKind": "column",
+            "elementId": "a.id",
+            "tableId": "a",
+            "relatedIds": ["a.id", "a.id"]
+          },
+          "sourceLine": "  id INT",
+          "hint": "Column names in a table must be unique. Rename or remove the repeated column.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

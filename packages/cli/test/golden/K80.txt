@@ -1,0 +1,6 @@
+schema.erd:5:9: error ERD80: unknown line route "zig"
+  > line l [route: "zig"]
+  dropped: the value of "route" only
+  hint: A line route is "straight", "elbow", or "curve". The line was read as straight; fix the route value or remove it.
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

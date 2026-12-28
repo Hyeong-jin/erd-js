@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // 확장이 소스를 직접 묶는다(@erd-js/vscode-common과 같다): 번들러 해석과 .ts 확장자 import를 쓴다
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "paths": {
+      "@erd-js/core": ["../core/src/index.ts"],
+      "@erd-js/core/model": ["../core/src/model/index.ts"],
+      "@erd-js/core/layout": ["../core/src/layout/index.ts"]
+    }
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

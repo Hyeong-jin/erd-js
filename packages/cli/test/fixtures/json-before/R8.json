@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD13",
+          "source": "syntax",
+          "message": "unknown line \"member ||--o{ orders\"",
+          "line": 8,
+          "column": 1,
+          "path": null,
+          "drop": "line",
+          "skipped": null,
+          "suppressed": null,
+          "element": null,
+          "details": {},
+          "sourceLine": "member ||--o{ orders : places",
+          "hint": "A relationship line starts with the word rel: rel <parent> <symbol> <child>. A relationship name after \":\" is not part of the line.",
+          "suggestion": null,
+          "example": "rel member ||--o{ orders",
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

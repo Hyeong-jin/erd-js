@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD33",
+          "source": "syntax",
+          "message": "unknown attribute \"bogus\"",
+          "line": 2,
+          "column": 10,
+          "path": null,
+          "drop": "block",
+          "skipped": 3,
+          "suppressed": null,
+          "element": {
+            "kind": "table",
+            "name": "a"
+          },
+          "details": {
+            "key": "bogus",
+            "allowed": ["name", "color", "collapsed", "note", "indexes"]
+          },
+          "sourceLine": "table a [bogus] {",
+          "hint": "\"bogus\" is not an attribute here. Allowed: name, color, collapsed, note, indexes.",
+          "suggestion": null,
+          "example": "table a {",
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

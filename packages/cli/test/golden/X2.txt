@@ -1,0 +1,17 @@
+schema.erd:2:7: error ERD22: expected table name
+  > table 회원 {
+  dropped: table "회원" and its 1 body line (line 3)
+  hint: Names that are not ASCII letters, digits, or "_" must be written in backticks. Use the same backticks wherever the name is referenced.
+  example: table `회원` {
+schema.erd:8:1: error ERD40: unknown table "회원"
+  > rel `회원`(id) ||..o{ orders(member_id)
+  dropped: this relationship (line 8)
+  hint: No table "회원" is defined in this file. Table names are case-sensitive; use the name written after "table".
+  caused by: line 2 (the table line failed, so table "회원" was not defined)
+schema.erd:10:1: error ERD40: unknown table "회원"
+  > @pos `회원` 0 0
+  dropped: this @pos line
+  hint: No table "회원" is defined in this file. Table names are case-sensitive; use the name written after "table".
+  caused by: line 2 (the table line failed, so table "회원" was not defined)
+schema.erd: 3 errors, 0 warnings
+syntax reference: npx @erd-js/cli syntax

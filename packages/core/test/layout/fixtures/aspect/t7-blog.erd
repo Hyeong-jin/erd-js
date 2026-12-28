@@ -1,0 +1,66 @@
+erd 1
+table user_account "사용자" {
+  user_id "사용자번호" BIGINT [pk, auto]
+  login_id "로그인 아이디" VARCHAR(40) [nn, unique]
+  password_hash "비밀번호 해시" CHAR(60) [nn]
+  created_at "가입일시" TIMESTAMP [nn]
+  updated_at "수정일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+}
+table profile "프로필" {
+  user_id "사용자번호" BIGINT [pk]
+  nickname "별명" VARCHAR(30) [nn]
+  bio "소개" VARCHAR(500)
+  avatar_url "사진 주소" VARCHAR(500)
+  created_at "생성일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+  updated_at "수정일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+}
+table post "글" {
+  post_id "글번호" BIGINT [pk, auto]
+  author_id "작성자번호" BIGINT [nn]
+  title "제목" VARCHAR(200) [nn]
+  body "본문" TEXT [nn]
+  published_at "발행일시" TIMESTAMP
+  created_at "생성일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+  updated_at "수정일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+}
+table tag "태그" {
+  tag_id "태그번호" INTEGER [pk, auto]
+  name "태그명" VARCHAR(40) [nn, unique]
+  created_at "생성일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+  updated_at "수정일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+}
+table post_tag "글 태그" {
+  post_id "글번호" BIGINT [pk]
+  tag_id "태그번호" INTEGER [pk]
+  created_at "생성일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+  updated_at "수정일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+}
+table comment "댓글" {
+  comment_id "댓글번호" BIGINT [pk, auto]
+  post_id "글번호" BIGINT [nn]
+  writer_id "작성자번호" BIGINT [nn]
+  parent_id "부모 댓글번호" BIGINT
+  body "내용" VARCHAR(1000) [nn]
+  created_at "생성일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+  updated_at "수정일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+}
+table reaction "반응" {
+  post_id "글번호" BIGINT [pk]
+  user_id "사용자번호" BIGINT [pk]
+  kind "종류" VARCHAR(10) [nn]
+  created_at "생성일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+  updated_at "수정일시" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+}
+rel user_account(user_id) ||--o| profile(user_id)
+rel user_account(user_id) ||..o{ post(author_id)
+rel post(post_id) ||--o{ post_tag(post_id)
+rel tag(tag_id) ||--o{ post_tag(tag_id)
+rel post(post_id) ||..o{ comment(post_id)
+rel user_account(user_id) ||..o{ comment(writer_id)
+rel comment(comment_id) |o..o{ comment(parent_id)
+rel post(post_id) ||--o{ reaction(post_id)
+rel user_account(user_id) ||--o{ reaction(user_id)
+group users "사용자 (테두리색만, 바탕은 자동)" [color: "#6D28D9"] { user_account, profile }
+group content "콘텐츠 (색 지정 없음)" { post, tag, post_tag }
+group talk "댓글·반응 (테두리색만)" [color: "#DB2777"] { comment, reaction }
+---

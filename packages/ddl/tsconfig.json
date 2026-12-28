@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // 시험의 node:sqlite·node:fs가 Node 타입을 쓴다. src는 Node 내장 모듈을 쓰지 않는다(scripts/node-import.mjs가 결과물을 본다)
+    "types": ["node"],
+    // core를 빌드하지 않고도 타입 검사·시험이 돌도록 core 소스를 직접 가리킨다(vitest.config.ts alias와 같은 대응).
+    // 배포 빌드(tsup)는 @erd-js/core를 외부 peer로 남기므로 이 대응을 쓰지 않는다.
+    "paths": {
+      "@erd-js/core/model": ["../core/src/model/index.ts"],
+      "@erd-js/core/dialects": ["../core/src/dialects/index.ts"]
+    }
+  },
+  "include": ["src", "test", "tsup.config.ts", "vitest.config.ts"]
+}

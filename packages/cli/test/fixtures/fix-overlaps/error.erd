@@ -1,0 +1,12 @@
+erd 1
+// AC-LAY-031 (c): 오류가 있는 파일(없는 테이블의 자리 줄)
+table member {
+  id INT [pk]
+}
+table orders {
+  id INT [pk]
+}
+---
+@pos member 0 0
+@pos orders 40 30
+@pos ghost 1 2

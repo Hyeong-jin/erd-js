@@ -1,0 +1,4 @@
+# 확장 팩 .vsix에는 package.json, README.md, LICENSE, images/icon.png만 든다(코드 없음)
+scripts/**
+node_modules/**
+*.vsix

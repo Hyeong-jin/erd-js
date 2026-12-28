@@ -1,0 +1,71 @@
+{
+  "name": "erd-js-markdown",
+  "displayName": "erd-js 마크다운 ERD 미리보기",
+  "description": "VS Code 내장 마크다운 미리보기에서 ```erd 코드 블록과 Mermaid erDiagram 블록을 ER 다이어그램으로 보여 줍니다. 블록은 그림 이미지로 보이고, 누른 블록만 읽기 전용 다이어그램이 되며, 마크다운 문서는 고치지 않습니다.",
+  "version": "0.2.0",
+  "private": true,
+  "publisher": "erd-js",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hyeong-jin/erd-js.git",
+    "directory": "apps/vscode-markdown"
+  },
+  "homepage": "https://github.com/Hyeong-jin/erd-js/tree/main/apps/vscode-markdown#readme",
+  "bugs": "https://github.com/Hyeong-jin/erd-js/issues",
+  "icon": "images/icon.png",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Visualization"
+  ],
+  "keywords": [
+    "erd",
+    "er diagram",
+    "markdown",
+    "preview",
+    "database",
+    "schema",
+    "erd-js",
+    "mermaid"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "markdown.markdownItPlugins": true,
+    "markdown.previewScripts": [
+      "./dist/preview.js"
+    ]
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:preview-spike": "node scripts/build-preview-spike.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:smoke": "node scripts/build.mjs --smoke && vscode-test",
+    "package": "vsce package --no-dependencies",
+    "check:vsix": "node scripts/check-vsix.mjs"
+  },
+  "devDependencies": {
+    "@erd-js/core": "workspace:*",
+    "@erd-js/markdown": "workspace:*",
+    "@erd-js/mermaid": "workspace:*",
+    "@erd-js/vscode-common": "workspace:*",
+    "@types/markdown-it": "14.2.0",
+    "@types/mocha": "10.0.10",
+    "@types/node": "22.20.5",
+    "@types/vscode": "1.74.0",
+    "@vitest/coverage-v8": "5.1.0",
+    "@vscode/test-cli": "0.0.16",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "markdown-it": "15.0.3",
+    "typescript": "6.0.3",
+    "vitest": "5.1.0"
+  }
+}

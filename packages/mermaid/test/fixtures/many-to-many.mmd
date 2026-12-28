@@ -1,0 +1,16 @@
+%% 다대다와 자기 다대다, 이름 겹침, PK 없는 다대다
+erDiagram
+    STUDENT {
+        int id PK
+    }
+    COURSE {
+        int code PK
+    }
+    STUDENT }o--o{ COURSE : enrolls
+    PERSON {
+        int id PK
+    }
+    PERSON }o--o{ PERSON : knows
+    TAG }|..|{ POST : labels
+    TAG_POST
+    STUDENT }o..o{ COURSE : waitlists

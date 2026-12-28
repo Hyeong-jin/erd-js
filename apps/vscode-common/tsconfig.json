@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // 이 패키지는 빌드하지 않는다. 확장의 빌드 스크립트(.mjs)는 Node 형식 제거로 src/*.ts를 직접 import하고,
+    // 확장 소스는 package.json exports를 따라 같은 .ts를 esbuild·vitest로 묶는다. 그래서 상대 import는 확장자째(.ts) 쓴다
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

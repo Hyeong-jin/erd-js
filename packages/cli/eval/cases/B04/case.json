@@ -1,0 +1,11 @@
+{
+  "id": "B04",
+  "kind": "repair",
+  "intent": "In table a, id is the primary key and name is NOT NULL.",
+  "assertions": [
+    ["primaryKey", "a", "id"],
+    ["notNull", "a", "name"],
+    ["columns", "a", ["id", "name"]]
+  ],
+  "source": "research.md §4 C13, C22"
+}

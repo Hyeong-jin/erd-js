@@ -1,0 +1,1273 @@
+// 시험용 사본: SPEC-CANVAS-001 전(커밋 e9c0fbf)의 erd 파서 packages/core/src/formats/erd/parse.ts.
+// AC-CAN-025 (4) "오래된 빌드 동작"을 시험하려고 둔다(plan.md M6, design.md §2.6). 본문은 그 커밋 그대로이고,
+// 바꾼 것은 import 경로(이 폴더 기준)와 공개 계약 표시 주석(@MX)을 뺀 것뿐이다. 가져오는 shared.ts는 그 뒤 바뀌지 않았고,
+// text.ts는 주석 한 줄, object-codec.ts는 캔버스 물건 규칙을 더한 것뿐이라 이 사본의 줄 읽기 동작은 그 커밋과 같다.
+// 고치지 말 것: 지금 파서를 바꾸더라도 이 파일은 그대로 둔다.
+//
+// erd 파서 (design.md §4.1·§4.3~§4.6, REQ-CORE-008·009).
+//
+// 두 단계로 읽는다.
+// 1) 줄 단계: 줄마다 문법을 읽어 초안을 만든다. 한 줄이 깨지면 그 줄만 버리고 오류(줄 번호, 열, 이유)를 남긴다.
+// 2) 연결 단계: 이름 참조를 요소로 바꾸고 ID를 정한다. 순서가 정해져 있다 —
+//    테이블·컬럼 ID(@id) → 컬럼 재정의(@dbtype) → 관계(자식 컬럼 생략 시 관계 만들기 규칙) → 관계 ID(@id rel) → 인덱스
+//    → 그룹 → 주제 영역 → @target·@pos·@view·@meta(줄 순서대로) → @ext. 없는 요소를 가리키면 그 줄을 버리고 오류로 남긴다.
+//    `@target`·`@dbtype`(SPEC-DB-001 design.md §4.1·§4.2)은 다른 `@` 줄처럼 머리줄 뒤 어디에 있어도 읽는다.
+// 신뢰할 수 없는 입력: 코드를 실행하지 않고(JSON은 JSON.parse만), 재귀 없이 줄 단위로 읽으며, 어떤 입력에도 예외를 던지지 않는다.
+// 사용자 키는 Map이나 Object.defineProperty(JSON.parse 결과)로만 다뤄 프로토타입을 바꾸지 못한다.
+import { normalizeSchema } from '../../../../src/model/normalize.js';
+import { applyCreateRelationshipRule } from '../../../../src/model/relationship-columns.js';
+import type {
+  ChildCardinality,
+  Column,
+  Group,
+  Index,
+  JsonValue,
+  NameDisplay,
+  Notation,
+  ParentCardinality,
+  Position,
+  Relationship,
+  Schema,
+  SubjectArea,
+  Table,
+  UnknownFields,
+  ViewSettings,
+} from '../../../../src/model/types.js';
+import {
+  decodePromotedField,
+  isPlainObject,
+  KNOWN_FIELDS,
+  PROMOTED_FIELDS,
+  setOwn,
+} from '../../../../src/formats/object-codec.js';
+import type { ObjectKind } from '../../../../src/formats/object-codec.js';
+import {
+  defaultColumnId,
+  defaultIndexId,
+  defaultRelationshipIds,
+  defaultTableId,
+  findColumnByName,
+  interpretAttrs,
+  readAttrs,
+  readColumnRef,
+  readNameList,
+  readOccurrence,
+  readRelationshipKey,
+  readRelationshipSymbol,
+  relationshipMatchKey,
+  withOccurrence,
+} from '../../../../src/formats/erd/shared.js';
+import type { RelationshipKey } from '../../../../src/formats/erd/shared.js';
+import { LineError, LineReader } from '../../../../src/formats/erd/text.js';
+
+/**
+ * 오류로 버려진 범위(SPEC-CLI-001 design.md §2.3).
+ * `none` 잃은 것 없음, `key` 줄의 값 하나, `element` 그 줄의 요소 하나, `block` 테이블 블록 전체,
+ * `member` 그룹·영역 구성원 하나, `tail` `@` 끝 구역 줄 하나, `line` 알 수 없는 줄 하나.
+ */
+export type ErdDropScope = 'none' | 'key' | 'element' | 'block' | 'member' | 'tail' | 'line';
+
+/** 문법 오류 하나. 줄과 열은 1부터 센다. `code` 아래 다섯 필드는 선택이다(값이 없으면 키가 없다). */
+export interface ErdSyntaxIssue {
+  line: number;
+  column: number;
+  message: string;
+  /** 메시지 틀의 안정 코드(SPEC-CLI-001 design.md §2.1). 없으면 분류되지 않은 오류(LineError가 아닌 예외) */
+  code?: number;
+  /** 이 오류로 버려진 범위. `.erd` 파서가 내는 모든 이슈에 있다 */
+  drop?: ErdDropScope;
+  /** `drop`이 `block`일 때, 자기 오류 없이 건너뛴 본문 줄 수(빈 줄·주석 줄은 세지 않음, 0이면 키가 없음) */
+  skipped?: number;
+  /** 이 줄에서 더 찾았지만 보고하지 않은 문제 수(한 줄에 이슈 하나, 0이면 키가 없음) */
+  suppressed?: number;
+  /** 코드마다 순서가 정해진 세부 정보(design.md §2.1 마지막 열) */
+  detail?: readonly string[];
+}
+
+export interface ErdParseResult {
+  /** 읽을 수 있었던 부분으로 만든 스키마(오류가 있어도 항상 있다) */
+  schema: Schema;
+  /** 줄 순서로 정렬한 오류 목록. 한 줄에 오류는 하나다 */
+  errors: ErdSyntaxIssue[];
+}
+
+interface TableDraft {
+  line: number;
+  ref: string;
+  id: string;
+  physicalName: string;
+  logicalName?: string;
+  comment?: string;
+  color?: string;
+  collapsed?: boolean;
+  emptyIndexes: boolean;
+  columns: Column[];
+  indexRows: IndexRow[];
+  indexes: Index[];
+  /** 인덱스 키(`이름#N`) → 인덱스 */
+  indexByKey: Map<string, Index>;
+  position?: Position;
+  groupId?: string;
+  extra?: UnknownFields;
+  hasIdLine: boolean;
+}
+
+interface IndexRow {
+  line: number;
+  name: string;
+  columnNames: string[];
+  unique?: boolean;
+}
+
+interface RelRow {
+  line: number;
+  parentRef: string;
+  parentColumns: string[] | null;
+  childRef: string;
+  childColumns: string[] | null;
+  parentCardinality: ParentCardinality;
+  identifying: boolean;
+  childCardinality: ChildCardinality;
+  name?: string;
+  linked?: string[];
+  onDelete?: string;
+  onUpdate?: string;
+}
+
+interface GroupRow {
+  line: number;
+  group: Group;
+  members: string[];
+}
+
+interface AreaRow {
+  line: number;
+  id: string;
+  name: string;
+  members: string[];
+}
+
+type ExtTarget =
+  | { kind: 'schema' | 'view' | 'viewport' }
+  | { kind: 'table' | 'pos'; ref: string }
+  | { kind: 'column'; ref: string; column: string }
+  | { kind: 'ix'; ref: string; key: string }
+  | { kind: 'rel'; key: RelationshipKey }
+  | { kind: 'group' | 'area'; key: string };
+
+type MetaItem =
+  | { kind: 'pos'; line: number; ref: string; x: number; y: number }
+  // 탭 자리(SPEC-AREA-001 design.md §2.2): 영역 이름·테이블 참조·x·y
+  | { kind: 'apos'; line: number; area: string; ref: string; x: number; y: number }
+  | {
+      kind: 'idTable';
+      line: number;
+      ref: string;
+      tableId: string | null;
+      columnIds: (string | null)[];
+    }
+  | { kind: 'idIndex'; line: number; ref: string; key: string; id: string }
+  | { kind: 'idRel'; line: number; key: RelationshipKey; id: string }
+  | { kind: 'view'; line: number; view: ViewSettings }
+  | { kind: 'meta'; line: number; value: Record<string, JsonValue> }
+  | { kind: 'ext'; line: number; target: ExtTarget; value: UnknownFields }
+  | { kind: 'target'; line: number; value: string }
+  | { kind: 'dbtype'; line: number; ref: string; column: string; db: string; value: string };
+
+const TABLE_ATTRS = {
+  name: 'string',
+  color: 'string',
+  collapsed: 'bool',
+  note: 'string',
+  indexes: 'number',
+} as const;
+const COLUMN_ATTRS = {
+  pk: 'bool',
+  nn: 'bool',
+  unique: 'bool',
+  auto: 'bool',
+  default: 'string',
+  precision: 'number',
+  scale: 'number',
+  note: 'string',
+} as const;
+const INDEX_ATTRS = { unique: 'bool' } as const;
+const REL_ATTRS = { linked: 'names', on_delete: 'string', on_update: 'string' } as const;
+const GROUP_ATTRS = { color: 'string', fill: 'string', collapsed: 'bool' } as const;
+const LIST_KEYS: ReadonlySet<string> = new Set(['linked']);
+const NAME_DISPLAYS: readonly NameDisplay[] = ['logical', 'physical', 'both'];
+const NOTATIONS: readonly Notation[] = ['ie', 'idef1x'];
+/** @view shadow= 값(SPEC-ENGINE-001 T-080): on = tableShadow true, off = false */
+const SHADOW_VALUES = ['on', 'off'] as const;
+const TOP_LEVEL = /^(?:table|rel|group|area)(?:[ \t]|$)/;
+
+export function parseErd(text: string): ErdParseResult {
+  return new Parser().parse(text);
+}
+
+class Parser {
+  private readonly issues = new Map<number, ErdSyntaxIssue>();
+  private readonly tables: TableDraft[] = [];
+  private readonly rels: RelRow[] = [];
+  private readonly groups: GroupRow[] = [];
+  private readonly areas: AreaRow[] = [];
+  private readonly meta: MetaItem[] = [];
+
+  parse(text: string): ErdParseResult {
+    this.readLines(text);
+    return { schema: this.link(), errors: this.sortedIssues() };
+  }
+
+  // ── 오류 기록 ──────────────────────────────────────────────────────────
+
+  /**
+   * 오류 하나를 남긴다. 한 줄에 이슈는 하나이고 첫 이슈가 이긴다. 그 줄에 이미 이슈가 있으면
+   * 새 이슈 대신 첫 이슈의 `suppressed`를 1 늘린다(SPEC-CLI-001 design.md §2.4, 첫 이슈의 다른 필드는 그대로).
+   */
+  private report(
+    line: number,
+    column: number,
+    message: string,
+    code?: number,
+    drop?: ErdDropScope,
+    detail?: readonly string[],
+  ): void {
+    const first = this.issues.get(line);
+    if (first !== undefined) first.suppressed = (first.suppressed ?? 0) + 1;
+    else {
+      this.issues.set(line, {
+        line,
+        column,
+        message,
+        ...optional('code', code),
+        ...optional('drop', drop),
+        ...optional('detail', detail),
+      });
+    }
+  }
+
+  /** 연결 단계에서 `@` 끝 구역 줄 하나를 버리는 오류(열 1, 잃은 범위 `tail`) */
+  private tail(line: number, message: string, code: number, detail?: readonly string[]): void {
+    this.report(line, 1, message, code, 'tail', detail);
+  }
+
+  /** 한 줄 처리를 감싼다. 어떤 예외든 그 줄의 오류로 바꾼다. `drop`은 실패하면 버려지는 범위. 성공하면 true */
+  private attempt(line: number, drop: ErdDropScope, work: () => void): boolean {
+    try {
+      work();
+      return true;
+    } catch (error) {
+      if (error instanceof LineError) {
+        this.report(line, error.column, error.message, error.code, drop, error.detail);
+      } else {
+        // LineError가 아닌 예외는 코드 없이 남긴다(design.md §2.1 중계 자리). 잃은 범위는 그대로 단다.
+        this.report(
+          line,
+          1,
+          error instanceof Error ? error.message : String(error),
+          undefined,
+          drop,
+        );
+      }
+      return false;
+    }
+  }
+
+  /** 실패한 `table … {` 줄의 이슈에 건너뛴 본문 줄 수를 적는다. 그 이슈가 `block`일 때만(design.md §2.4 우선순위) */
+  private markSkipped(line: number, count: number): void {
+    const issue = this.issues.get(line);
+    if (count > 0 && issue?.drop === 'block') issue.skipped = count;
+  }
+
+  private sortedIssues(): ErdSyntaxIssue[] {
+    return [...this.issues.values()].sort((a, b) => a.line - b.line || a.column - b.column);
+  }
+
+  // ── 1) 줄 단계 ─────────────────────────────────────────────────────────
+
+  private readLines(text: string): void {
+    const lines = text.split('\n');
+    let headerSeen = false;
+    // 클로저 안에서 바꾸므로 좁히기를 막기 위해 넓은 타입으로 둔다.
+    let current = null as TableDraft | null;
+    let skippingBody = false;
+    // 실패한 `table … {` 줄과 그 뒤에서 자기 오류 없이 건너뛴 본문 줄 수(SPEC-CLI-001 design.md §2.4)
+    let skipLine = 0;
+    let skipped = 0;
+
+    for (let i = 0; i < lines.length; i++) {
+      const lineNo = i + 1;
+      const raw = lines[i] as string;
+      const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
+      const trimmed = line.trim();
+      if (trimmed === '' || trimmed.startsWith('//')) continue;
+
+      if (current !== null || skippingBody) {
+        if (trimmed === '}') {
+          if (skippingBody) this.markSkipped(skipLine, skipped);
+          current = null;
+          skippingBody = false;
+          continue;
+        }
+        const indented = line.startsWith(' ') || line.startsWith('\t');
+        if (indented || !isTopLevelStart(trimmed)) {
+          const table = current;
+          if (table !== null) {
+            this.attempt(lineNo, 'element', () => this.readBodyLine(table, line, lineNo));
+          } else skipped++;
+          continue;
+        }
+        // `}` 없이 다음 최상위 줄이 나왔다: 블록을 여기서 닫는다(design.md §4.5).
+        if (current !== null) {
+          this.report(current.line, 1, 'table block is not closed with "}"', 12, 'none');
+        } else this.markSkipped(skipLine, skipped);
+        current = null;
+        skippingBody = false;
+      }
+
+      if (!headerSeen) {
+        headerSeen = true;
+        if (/^erd(?:[ \t]|$)/.test(trimmed)) {
+          this.attempt(lineNo, 'none', () => readHeader(line));
+          continue;
+        }
+        this.report(lineNo, 1, 'expected the header line "erd 1"', 10, 'none');
+      }
+
+      if (trimmed === '---') continue;
+      if (trimmed.startsWith('@')) {
+        this.attempt(lineNo, 'tail', () => this.meta.push(this.readMetaLine(line, lineNo)));
+        continue;
+      }
+      const keyword = /^[a-z]+/.exec(trimmed)?.[0];
+      switch (keyword) {
+        case 'table': {
+          let opened: TableDraft | null = null;
+          // `{`로 끝나는 줄이 실패하면 블록 전체를 잃는다(본문은 건너뜀). 아니면 테이블 하나만 잃는다.
+          const block = trimmed.endsWith('{');
+          const ok = this.attempt(lineNo, block ? 'block' : 'element', () => {
+            opened = this.readTableLine(line, lineNo);
+          });
+          if (ok) current = opened;
+          else {
+            skippingBody = block;
+            skipLine = lineNo;
+            skipped = 0;
+          }
+          break;
+        }
+        case 'rel':
+          this.attempt(lineNo, 'element', () => this.rels.push(readRelLine(line, lineNo)));
+          break;
+        case 'group':
+          this.attempt(lineNo, 'element', () => this.groups.push(readGroupLine(line, lineNo)));
+          break;
+        case 'area':
+          this.attempt(lineNo, 'element', () => this.areas.push(readAreaLine(line, lineNo)));
+          break;
+        default:
+          this.report(lineNo, 1, `unknown line "${trimmed.slice(0, 20)}"`, 13, 'line');
+      }
+    }
+
+    if (!headerSeen) this.report(1, 1, 'expected the header line "erd 1"', 10, 'none');
+    if (current !== null) {
+      this.report(current.line, 1, 'table block is not closed with "}"', 12, 'none');
+    }
+    if (skippingBody) this.markSkipped(skipLine, skipped);
+  }
+
+  /** `table 이름 ["논리명"] [속성] {` — 성공하면 열린 테이블(같은 줄에서 `}`로 닫혔으면 null) */
+  private readTableLine(line: string, lineNo: number): TableDraft | null {
+    const r = new LineReader(line);
+    r.tryWord();
+    const ref = r.readName('table name');
+    const logicalName = r.peek() === '"' ? r.readString() : undefined;
+    const attrs = r.peek() === '[' ? interpretAttrs(r, readAttrs(r), TABLE_ATTRS) : new Map();
+    r.expectChar('{');
+    const closed = r.tryChar('}');
+    r.expectEnd();
+    const indexes = attrs.get('indexes');
+    if (indexes !== undefined && indexes !== 0) r.fail('"indexes" only accepts 0', 35);
+
+    const physicalName = (attrs.get('name') as string | undefined) ?? ref;
+    const draft: TableDraft = {
+      line: lineNo,
+      ref,
+      id: defaultTableId(physicalName),
+      physicalName,
+      ...optional('logicalName', logicalName),
+      ...optional('comment', attrs.get('note') as string | undefined),
+      ...optional('color', attrs.get('color') as string | undefined),
+      ...optional('collapsed', attrs.get('collapsed') as boolean | undefined),
+      emptyIndexes: indexes === 0,
+      columns: [],
+      indexRows: [],
+      indexes: [],
+      indexByKey: new Map(),
+      hasIdLine: false,
+    };
+    this.tables.push(draft);
+    return closed ? null : draft;
+  }
+
+  private readBodyLine(table: TableDraft, line: string, lineNo: number): void {
+    const r = new LineReader(line);
+    if (r.peek() !== '`' && r.tryWord() === 'index' && /[ \t]/.test(r.peekRaw())) {
+      const name = r.readName('index name');
+      const columnNames = readNameList(r, '(', ')');
+      const attrs = r.peek() === '[' ? interpretAttrs(r, readAttrs(r), INDEX_ATTRS) : new Map();
+      r.expectEnd();
+      table.indexRows.push({
+        line: lineNo,
+        name,
+        columnNames,
+        ...optional('unique', attrs.get('unique') as boolean | undefined),
+      });
+      return;
+    }
+    r.position = 0;
+    table.columns.push(readColumn(r));
+  }
+
+  private readMetaLine(line: string, lineNo: number): MetaItem {
+    const r = new LineReader(line);
+    r.expectChar('@');
+    const word = r.tryWord();
+    switch (word) {
+      case 'pos': {
+        const ref = r.readName('table name');
+        const x = r.readNumber();
+        const y = r.readNumber();
+        r.expectEnd();
+        return { kind: 'pos', line: lineNo, ref, x, y };
+      }
+      case 'apos': {
+        const area = r.readName('area id');
+        const ref = r.readName('table name');
+        const x = r.readNumber();
+        const y = r.readNumber();
+        r.expectEnd();
+        return { kind: 'apos', line: lineNo, area, ref, x, y };
+      }
+      case 'id':
+        return readIdLine(r, lineNo);
+      case 'view':
+        return { kind: 'view', line: lineNo, view: readView(r) };
+      case 'meta':
+        return { kind: 'meta', line: lineNo, value: readJsonObject(r) };
+      case 'ext': {
+        const target = readExtTarget(r);
+        return { kind: 'ext', line: lineNo, target, value: readJsonObject(r) };
+      }
+      case 'target': {
+        // 값은 이름 토큰이다. 다섯 DB 밖의 값도 받아 그대로 보존한다(REQ-DB-009)
+        const value = r.readName('target database');
+        r.expectEnd();
+        return { kind: 'target', line: lineNo, value };
+      }
+      case 'dbtype': {
+        const { ref, column } = readColumnRef(r);
+        const db = r.readName('database key');
+        r.skipSpaces();
+        const at = r.position;
+        const value = r.readName('physical type');
+        r.expectEnd();
+        if (value === '') r.fail('empty physical type', 70, at);
+        return { kind: 'dbtype', line: lineNo, ref, column, db, value };
+      }
+      default:
+        return r.fail(`unknown line "@${word ?? ''}"`, 14, undefined, [word ?? '']);
+    }
+  }
+
+  // ── 2) 연결 단계 ───────────────────────────────────────────────────────
+
+  private link(): Schema {
+    const byRef = new Map<string, TableDraft>();
+    for (const t of this.tables) if (!byRef.has(t.ref)) byRef.set(t.ref, t);
+
+    this.applyTableIds(byRef);
+    // 재정의는 관계 연결 전에 붙인다: 자식 컬럼을 생략한 관계의 만들기 규칙이 공용 타입 같음(재정의 포함, REQ-DB-012)으로
+    // 기존 컬럼을 고르고 새 FK 컬럼에 부모 재정의를 복사한다(REQ-DB-013). 그래서 `@id`처럼 규칙이 새로 만든 컬럼은 가리킬 수 없다.
+    for (const item of this.meta) if (item.kind === 'dbtype') this.applyDbType(item, byRef);
+    const rels = this.linkRelationships(byRef);
+    this.linkIndexes(byRef);
+    const groups = this.linkGroups(byRef);
+    const areas = this.linkAreas(byRef);
+
+    let target: string | undefined;
+    let view: ViewSettings | undefined;
+    let meta: Record<string, JsonValue> | undefined;
+    const ext: { line: number; target: ExtTarget; value: UnknownFields }[] = [];
+    const placed = new Map<SubjectArea, AreaPlacement>();
+    for (const item of this.meta) {
+      switch (item.kind) {
+        case 'target':
+          // 두 번째 @target은 그 줄의 오류이고 첫 값을 쓴다(design.md §4.1)
+          if (target === undefined) target = item.value;
+          else this.tail(item.line, 'duplicate @target', 50);
+          break;
+        case 'pos': {
+          const t = byRef.get(item.ref);
+          if (t === undefined) this.tail(item.line, `unknown table "${item.ref}"`, 40, [item.ref]);
+          else if (t.position !== undefined) this.tail(item.line, 'duplicate @pos', 51);
+          else t.position = { x: item.x, y: item.y };
+          break;
+        }
+        case 'apos':
+          this.applyAreaPosition(item, byRef, areas, placed);
+          break;
+        case 'view':
+          if (view === undefined) view = item.view;
+          else this.tail(item.line, 'duplicate @view', 52);
+          break;
+        case 'meta':
+          if (meta === undefined) meta = item.value;
+          else this.tail(item.line, 'duplicate @meta', 53);
+          break;
+        case 'ext':
+          ext.push(item);
+          break;
+        default:
+          break;
+      }
+    }
+    attachAreaPositions(placed);
+
+    // 대상 찾기는 모두 Map 조회다. 관계·그룹이 많아도 @ext 줄 수에 비례하는 시간만 쓴다.
+    const targets: ExtTargets = {
+      byRef,
+      rels: new Map(rels.map((r) => [r.matchKey, r.rel])),
+      groups: new Map(groups.map((g) => [g.key, g.group])),
+      areas: new Map(
+        withOccurrence(areas.map((a) => a.id)).map(([id, n], i) => [
+          occurrenceKey(id, n),
+          areas[i] as SubjectArea,
+        ]),
+      ),
+      view,
+    };
+    let schemaExtra: UnknownFields | undefined;
+    const done = new Set<object | string>();
+    for (const item of ext) {
+      const holder = extHolder(item.target, targets);
+      if (holder === null) {
+        this.tail(item.line, 'unknown @ext target', 46);
+        continue;
+      }
+      // 승격 대상(SPEC-REL-001 결정 D1, design.md §7.2)은 충돌이 아니다. 그 밖의 알려진 키는 지금처럼 그 줄 전체 오류다
+      const promotable = PROMOTED_FIELDS[holder.kind] ?? [];
+      const collision = Object.keys(item.value).find(
+        (k) => KNOWN_FIELDS[holder.kind].has(k) && !promotable.includes(k),
+      );
+      if (collision !== undefined) {
+        this.tail(item.line, `unknown field "${collision}" collides with a known field`, 54, [
+          collision,
+        ]);
+        continue;
+      }
+      if (done.has(holder.key)) {
+        this.tail(item.line, 'duplicate @ext target', 55);
+        continue;
+      }
+      done.add(holder.key);
+      const rest = this.promoteExt(item.line, holder, item.value, promotable);
+      if (Object.keys(rest).length === 0) continue;
+      if (holder.kind === 'schema') schemaExtra = rest;
+      else holder.set(rest);
+    }
+
+    const tables: Table[] = this.tables.map((t) => ({
+      id: t.id,
+      ...optional('logicalName', t.logicalName),
+      physicalName: t.physicalName,
+      ...optional('comment', t.comment),
+      columns: t.columns,
+      ...(t.indexRows.length > 0 || t.emptyIndexes ? { indexes: t.indexes } : {}),
+      ...optional('position', t.position),
+      ...optional('color', t.color),
+      ...optional('collapsed', t.collapsed),
+      ...optional('groupId', t.groupId),
+      ...optional('extra', t.extra),
+    }));
+    return normalizeSchema({
+      version: 1,
+      ...optional('target', target),
+      tables,
+      relationships: rels.map((r) => r.rel),
+      groups: groups.map((g) => g.group),
+      subjectAreas: areas,
+      ...optional('view', view),
+      ...optional('meta', meta),
+      ...optional('extra', schemaExtra),
+    });
+  }
+
+  // `@ext` 승격(SPEC-REL-001 REQ-REL-023) — 승격 대상 키의 값을 코덱 규칙(모양)으로 검사해 맞으면 요소 필드로 옮긴다.
+  // 틀리면 그 줄 번호와 키를 담은 오류를 남기고 그 키만 버린다(같은 줄의 다른 키는 적용). 무효 값을 extra에 남기면 JSON 쓰기가
+  // "알려진 필드와 충돌"로 실패하므로 남기지 않는다(design.md §7.2). 돌려준 값은 승격하고 남은 모르는 필드다.
+  private promoteExt(
+    line: number,
+    holder: ExtHolder,
+    value: UnknownFields,
+    promotable: readonly string[],
+  ): UnknownFields {
+    const rest: UnknownFields = {};
+    for (const key of Object.keys(value)) {
+      const raw = value[key] as JsonValue;
+      if (!promotable.includes(key)) {
+        setOwn(rest, key, raw);
+        continue;
+      }
+      try {
+        // 승격 대상이 있는 종류(관계·보기·컬럼)는 holder.key가 그 요소 객체다
+        const target = holder.key as object;
+        setOwn(target, key, decodePromotedField(holder.kind, key, raw, `@ext ${key}`));
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        // 그 키 하나만 잃는다(잃은 범위 key). 같은 줄의 둘째 키 오류는 가려진 문제로 센다.
+        this.report(line, 1, `invalid value for "${key}": ${reason}`, 71, 'key', [key]);
+      }
+    }
+    return rest;
+  }
+
+  /**
+   * `@dbtype` 줄 하나 = (컬럼, DB) 재정의 하나(SPEC-DB-001 design.md §4.2). 없는 테이블·컬럼, 같은 (컬럼, DB)의 두 번째 줄은
+   * 그 줄의 오류다. DB 키는 다섯 DB 밖의 값도 받는다(REQ-DB-009). 키는 자기 속성으로만 만든다(`__proto__` 포함).
+   */
+  private applyDbType(
+    item: Extract<MetaItem, { kind: 'dbtype' }>,
+    byRef: ReadonlyMap<string, TableDraft>,
+  ): void {
+    const t = byRef.get(item.ref);
+    const column = findColumnByName(t?.columns, item.column);
+    if (t === undefined) this.tail(item.line, `unknown table "${item.ref}"`, 40, [item.ref]);
+    else if (column === undefined) {
+      this.tail(item.line, `unknown column "${item.column}"`, 42, [item.column, item.ref]);
+    } else if (column.physicalTypes !== undefined && Object.hasOwn(column.physicalTypes, item.db)) {
+      this.tail(item.line, 'duplicate @dbtype for the column and database', 56);
+    } else {
+      column.physicalTypes ??= {};
+      setOwn(column.physicalTypes, item.db, item.value);
+    }
+  }
+
+  /** `@id <테이블>` 줄로 테이블·컬럼 ID를 정하고, 나머지는 기본 규칙으로 채운다(design.md §4.3). */
+  private applyTableIds(byRef: ReadonlyMap<string, TableDraft>): void {
+    const overrides = new Map<TableDraft, (string | null)[]>();
+    for (const item of this.meta) {
+      if (item.kind !== 'idTable') continue;
+      const t = byRef.get(item.ref);
+      if (t === undefined) this.tail(item.line, `unknown table "${item.ref}"`, 40, [item.ref]);
+      else if (t.hasIdLine) this.tail(item.line, 'duplicate @id line for the table', 57);
+      else if (item.columnIds.length > t.columns.length) {
+        this.tail(item.line, 'more column IDs than columns', 58);
+      } else {
+        t.hasIdLine = true;
+        if (item.tableId !== null) t.id = item.tableId;
+        overrides.set(t, item.columnIds);
+      }
+    }
+    for (const t of this.tables) {
+      const ids = overrides.get(t) ?? [];
+      t.columns.forEach((c, i) => {
+        c.id = ids[i] ?? defaultColumnId(t.id, c.physicalName);
+      });
+    }
+  }
+
+  private linkRelationships(
+    byRef: ReadonlyMap<string, TableDraft>,
+  ): { rel: Relationship; matchKey: string }[] {
+    const linked: { rel: Relationship; key: Omit<RelationshipKey, 'occurrence'> }[] = [];
+    for (const row of this.rels) {
+      this.attempt(row.line, 'element', () => {
+        // 통합 판정 문맥은 파일에서 앞선 줄로 이미 이은 관계뿐이다(뒤 줄은 보지 않아 결과가 결정적, SPEC-REL-001 design.md §2.3)
+        const result = linkRelationship(
+          row,
+          byRef,
+          linked.map((l) => l.rel),
+        );
+        if (result !== null) linked.push(result);
+      });
+    }
+    const ids = defaultRelationshipIds(linked.map((l) => l.rel));
+    const occurrences = withOccurrence(linked.map((l) => JSON.stringify(l.key)));
+    const entries = linked.map((l, i) => {
+      l.rel.id = ids[i] as string;
+      const occurrence = (occurrences[i] as [string, number])[1];
+      return { rel: l.rel, matchKey: relationshipMatchKey({ ...l.key, occurrence }) };
+    });
+    const byKey = new Map(entries.map((e) => [e.matchKey, e]));
+    const seen = new Set<string>();
+    for (const item of this.meta) {
+      if (item.kind !== 'idRel') continue;
+      const key = relationshipMatchKey(item.key);
+      const entry = byKey.get(key);
+      if (entry === undefined) this.tail(item.line, 'unknown relationship', 44);
+      else if (seen.has(key)) this.tail(item.line, 'duplicate @id line for the relationship', 59);
+      else {
+        seen.add(key);
+        entry.rel.id = item.id;
+      }
+    }
+    return entries;
+  }
+
+  private linkIndexes(byRef: ReadonlyMap<string, TableDraft>): void {
+    for (const t of this.tables) {
+      const rows: IndexRow[] = [];
+      for (const row of t.indexRows) {
+        const missing = row.columnNames.find((n) => !t.columns.some((c) => c.physicalName === n));
+        if (missing === undefined) rows.push(row);
+        else {
+          this.report(row.line, 1, `unknown column "${missing}" in index`, 43, 'element', [
+            missing,
+            t.ref,
+          ]);
+        }
+      }
+      withOccurrence(rows.map((r) => r.name)).forEach(([name, n], i) => {
+        const row = rows[i] as IndexRow;
+        const index: Index = {
+          id: defaultIndexId(t.id, name),
+          name,
+          columnIds: row.columnNames.map(
+            (cn) => (t.columns.find((c) => c.physicalName === cn) as Column).id,
+          ),
+          ...optional('unique', row.unique),
+        };
+        t.indexes.push(index);
+        t.indexByKey.set(occurrenceKey(name, n), index);
+      });
+    }
+    const seen = new Set<Index>();
+    for (const item of this.meta) {
+      if (item.kind !== 'idIndex') continue;
+      const index = byRef.get(item.ref)?.indexByKey.get(item.key);
+      if (index === undefined) this.tail(item.line, 'unknown index', 45);
+      else if (seen.has(index)) this.tail(item.line, 'duplicate @id line for the index', 60);
+      else {
+        seen.add(index);
+        index.id = item.id;
+      }
+    }
+  }
+
+  private linkGroups(byRef: ReadonlyMap<string, TableDraft>): { group: Group; key: string }[] {
+    const keys = withOccurrence(this.groups.map((g) => g.group.id));
+    return this.groups.map((row, i) => {
+      for (const ref of row.members) {
+        const t = byRef.get(ref);
+        // 구성원 하나만 잃는다. 같은 줄의 둘째 이후 문제는 가려진 문제로 센다(X5).
+        if (t === undefined)
+          this.report(row.line, 1, `unknown table "${ref}"`, 40, 'member', [ref]);
+        else if (t.groupId !== undefined && t.groupId !== row.group.id) {
+          this.report(row.line, 1, `table "${ref}" is already in another group`, 61, 'member', [
+            ref,
+          ]);
+        } else t.groupId = row.group.id;
+      }
+      const [id, n] = keys[i] as [string, number];
+      return { group: row.group, key: occurrenceKey(id, n) };
+    });
+  }
+
+  private linkAreas(byRef: ReadonlyMap<string, TableDraft>): SubjectArea[] {
+    return this.areas.map((row) => {
+      const tableIds: string[] = [];
+      for (const ref of row.members) {
+        const t = byRef.get(ref);
+        if (t === undefined)
+          this.report(row.line, 1, `unknown table "${ref}"`, 40, 'member', [ref]);
+        else tableIds.push(t.id);
+      }
+      return { id: row.id, name: row.name, tableIds };
+    });
+  }
+
+  /**
+   * `@apos` 한 줄을 영역 탭 자리로 붙인다(SPEC-AREA-001 design.md §2.2). 영역·테이블을 다 읽은 뒤 줄 차례대로 부른다.
+   * 없는 영역 63, 없는 테이블 40, 영역 소속이 아닌 테이블 64, 같은 영역·테이블 둘째 줄 65 — 모두 그 줄만 버린다.
+   * 받은 자리는 영역마다 Map(placed)에 모으고, 모든 줄을 본 뒤 attachAreaPositions가 한 번에 붙인다
+   * (줄마다 자리 맵을 다시 만들면 줄 수의 제곱, SPEC-AREA-001 감사 F2)
+   */
+  private applyAreaPosition(
+    item: Extract<MetaItem, { kind: 'apos' }>,
+    byRef: ReadonlyMap<string, TableDraft>,
+    areas: readonly SubjectArea[],
+    placed: Map<SubjectArea, AreaPlacement>,
+  ): void {
+    const area = areas.find((a) => a.id === item.area);
+    if (area === undefined) {
+      this.tail(item.line, `unknown subject area "${item.area}"`, 63, [item.area]);
+      return;
+    }
+    const t = byRef.get(item.ref);
+    if (t === undefined) {
+      this.tail(item.line, `unknown table "${item.ref}"`, 40, [item.ref]);
+      return;
+    }
+    let entry = placed.get(area);
+    if (entry === undefined) {
+      entry = { members: new Set(area.tableIds), at: new Map() };
+      placed.set(area, entry);
+    }
+    if (!entry.members.has(t.id)) {
+      this.tail(item.line, `table "${item.ref}" is not in subject area "${item.area}"`, 64, [
+        item.ref,
+        item.area,
+      ]);
+      return;
+    }
+    // Map이라 테이블 이름이 constructor·__proto__여도 상속 속성과 섞이지 않는다(SPEC-AREA-001 감사 F1)
+    if (entry.at.has(t.id)) {
+      this.tail(item.line, 'duplicate @apos for the subject area and table', 65);
+      return;
+    }
+    entry.at.set(t.id, { x: item.x, y: item.y });
+  }
+}
+
+/** `@apos`로 받은 한 영역의 탭 자리. members는 소속 검사용 tableIds 집합 */
+interface AreaPlacement {
+  readonly members: ReadonlySet<string>;
+  readonly at: Map<string, Position>;
+}
+
+/**
+ * 모은 탭 자리를 영역에 붙인다. 키 차례는 tableIds 차례이고, 받은 자리가 없는 영역은 positions 키를 두지 않는다.
+ * Object.fromEntries는 `__proto__`도 자기 속성으로 만든다
+ */
+function attachAreaPositions(placed: ReadonlyMap<SubjectArea, AreaPlacement>): void {
+  for (const [area, { at }] of placed) {
+    if (at.size === 0) continue;
+    area.positions = Object.fromEntries(
+      area.tableIds.filter((id) => at.has(id)).map((id) => [id, at.get(id) as Position]),
+    );
+  }
+}
+
+// ── @ext 대상 찾기 ───────────────────────────────────────────────────────
+
+interface ExtTargets {
+  byRef: ReadonlyMap<string, TableDraft>;
+  rels: ReadonlyMap<string, Relationship>;
+  groups: ReadonlyMap<string, Group>;
+  areas: ReadonlyMap<string, SubjectArea>;
+  view: ViewSettings | undefined;
+}
+
+interface ExtHolder {
+  kind: ObjectKind;
+  /** 같은 대상을 두 번 가리키는지 가리는 식별값 */
+  key: object | string;
+  set: (value: UnknownFields) => void;
+}
+
+/** `@ext` 대상을 찾는다. 없으면 null */
+function extHolder(target: ExtTarget, targets: ExtTargets): ExtHolder | null {
+  const holder = <T extends { extra?: UnknownFields }>(
+    kind: ObjectKind,
+    object: T | undefined,
+  ): ExtHolder | null =>
+    object === undefined
+      ? null
+      : { kind, key: object, set: (value) => void (object.extra = value) };
+  const table = 'ref' in target ? targets.byRef.get(target.ref) : undefined;
+  switch (target.kind) {
+    case 'schema':
+      return { kind: 'schema', key: 'schema', set: () => undefined };
+    case 'view':
+      return holder('view', targets.view);
+    case 'viewport':
+      return holder('viewport', targets.view?.viewport);
+    case 'table':
+      return holder('table', table);
+    case 'pos':
+      return holder('position', table?.position);
+    case 'column':
+      return holder('column', findColumnByName(table?.columns, target.column));
+    case 'ix':
+      return holder('index', table?.indexByKey.get(target.key));
+    case 'rel':
+      return holder('relationship', targets.rels.get(relationshipMatchKey(target.key)));
+    case 'group':
+      return holder('group', targets.groups.get(target.key));
+    case 'area':
+      return holder('subjectArea', targets.areas.get(target.key));
+  }
+}
+
+// ── 줄 읽기 함수 ─────────────────────────────────────────────────────────
+
+function isTopLevelStart(trimmed: string): boolean {
+  return TOP_LEVEL.test(trimmed) || trimmed === '---' || trimmed.startsWith('@');
+}
+
+function readHeader(line: string): void {
+  const r = new LineReader(line);
+  r.tryWord();
+  const version = r.readNumber();
+  r.expectEnd();
+  if (version !== 1) r.fail(`unsupported erd version ${version}`, 11);
+}
+
+function readColumn(r: LineReader): Column {
+  const physicalName = r.readName('column name');
+  const logicalName = r.peek() === '"' ? r.readString() : undefined;
+  const dataType = r.readName('column type');
+  const args: number[] = [];
+  if (r.tryChar('(')) {
+    do args.push(r.readNumber());
+    while (r.tryChar(','));
+    r.expectChar(')');
+    if (args.length > 2) r.fail('a type takes at most two numbers', 36);
+  }
+  const attrs = r.peek() === '[' ? interpretAttrs(r, readAttrs(r), COLUMN_ATTRS) : new Map();
+  r.expectEnd();
+
+  let length: number | undefined;
+  let precision = attrs.get('precision') as number | undefined;
+  let scale = attrs.get('scale') as number | undefined;
+  if (args.length === 1) length = args[0];
+  if (args.length === 2) {
+    if (precision !== undefined || scale !== undefined) {
+      r.fail('precision and scale are given twice', 37);
+    }
+    [precision, scale] = args;
+  }
+  const primaryKey = (attrs.get('pk') as boolean | undefined) ?? false;
+  const nn = attrs.get('nn') as boolean | undefined;
+  return {
+    id: '',
+    ...optional('logicalName', logicalName),
+    physicalName,
+    dataType,
+    ...optional('length', length),
+    ...optional('precision', precision),
+    ...optional('scale', scale),
+    // NC-02: 표시가 없으면 NULL 허용. pk는 NOT NULL을 포함한다(`nn: false`로 뒤집을 수 있다).
+    nullable: nn === undefined ? !primaryKey : !nn,
+    primaryKey,
+    ...optional('unique', attrs.get('unique') as boolean | undefined),
+    ...optional('autoIncrement', attrs.get('auto') as boolean | undefined),
+    ...optional('defaultValue', attrs.get('default') as string | undefined),
+    ...optional('comment', attrs.get('note') as string | undefined),
+  };
+}
+
+function readRelLine(line: string, lineNo: number): RelRow {
+  const r = new LineReader(line);
+  r.tryWord();
+  const parentRef = r.readName('parent table');
+  const parentColumns = r.peek() === '(' ? readNameList(r, '(', ')') : null;
+  r.skipSpaces();
+  const symbolAt = r.position;
+  const symbol =
+    readRelationshipSymbol(r.take(6)) ?? r.fail('unknown relationship symbol', 38, symbolAt);
+  const childRef = r.readName('child table');
+  const childColumns = r.peek() === '(' ? readNameList(r, '(', ')') : null;
+  const name = r.peek() === '"' ? r.readString() : undefined;
+  const attrs =
+    r.peek() === '[' ? interpretAttrs(r, readAttrs(r, LIST_KEYS), REL_ATTRS) : new Map();
+  r.expectEnd();
+  const linked = attrs.get('linked') as string[] | undefined;
+  if (linked !== undefined && childColumns === null) {
+    r.fail('"linked" needs explicit child columns', 39);
+  }
+  return {
+    line: lineNo,
+    parentRef,
+    parentColumns,
+    childRef,
+    childColumns,
+    parentCardinality: symbol.parent,
+    identifying: symbol.identifying,
+    childCardinality: symbol.child,
+    ...optional('name', name),
+    ...optional('linked', linked),
+    ...optional('onDelete', attrs.get('on_delete') as string | undefined),
+    ...optional('onUpdate', attrs.get('on_update') as string | undefined),
+  };
+}
+
+function readGroupLine(line: string, lineNo: number): GroupRow {
+  const r = new LineReader(line);
+  r.tryWord();
+  const id = r.readName('group id');
+  const name = r.readString();
+  const attrs = r.peek() === '[' ? interpretAttrs(r, readAttrs(r), GROUP_ATTRS) : new Map();
+  const members = readNameList(r, '{', '}');
+  r.expectEnd();
+  const group: Group = {
+    id,
+    name,
+    ...optional('color', attrs.get('color') as string | undefined),
+    ...optional('fill', attrs.get('fill') as string | undefined),
+    ...optional('collapsed', attrs.get('collapsed') as boolean | undefined),
+  };
+  return { line: lineNo, group, members };
+}
+
+function readAreaLine(line: string, lineNo: number): AreaRow {
+  const r = new LineReader(line);
+  r.tryWord();
+  const id = r.readName('subject area id');
+  const name = r.readString();
+  if (r.peek() === '[') interpretAttrs(r, readAttrs(r), {});
+  const members = readNameList(r, '{', '}');
+  r.expectEnd();
+  return { line: lineNo, id, name, members };
+}
+
+/** `@id rel <키> <ID>`, `@id ix <테이블>.<인덱스> <ID>`, `@id <테이블> <ID|-> [컬럼ID|- …]` */
+function readIdLine(r: LineReader, lineNo: number): MetaItem {
+  const start = r.position;
+  const word = r.peek() === '`' ? null : r.tryWord();
+  if (word === 'rel') {
+    const key = readRelationshipKey(r);
+    const id = r.readName('relationship id');
+    r.expectEnd();
+    return { kind: 'idRel', line: lineNo, key, id };
+  }
+  if (word === 'ix') {
+    const ref = r.readName('table name');
+    r.expectChar('.');
+    const key = readIndexKey(r);
+    const id = r.readName('index id');
+    r.expectEnd();
+    return { kind: 'idIndex', line: lineNo, ref, key, id };
+  }
+  r.position = start;
+  const ref = r.readName('table name');
+  const tableId = readIdOrDefault(r);
+  const columnIds: (string | null)[] = [];
+  while (!r.atEnd()) columnIds.push(readIdOrDefault(r));
+  return { kind: 'idTable', line: lineNo, ref, tableId, columnIds };
+}
+
+/** `-`는 기본 규칙, 그 밖에는 ID 이름 */
+function readIdOrDefault(r: LineReader): string | null {
+  if (r.peek() === '-') {
+    const at = r.position;
+    r.position = at + 1;
+    const next = r.peekRaw();
+    if (next === '' || next === ' ' || next === '\t') return null;
+    r.position = at;
+  }
+  return r.readName('id');
+}
+
+function readIndexKey(r: LineReader): string {
+  const name = r.readName('index name');
+  return occurrenceKey(name, readOccurrence(r));
+}
+
+function occurrenceKey(name: string, occurrence: number): string {
+  return JSON.stringify([name, occurrence]);
+}
+
+function readView(r: LineReader): ViewSettings {
+  const seen = new Set<string>();
+  let names: NameDisplay | undefined;
+  let notation: Notation | undefined;
+  // fields= 없음(undefined)과 fields=()(빈 배열)을 구분한다(SPEC-ENGINE-001 M6c)
+  let visibleFields: string[] | undefined;
+  let viewport: ViewSettings['viewport'];
+  let subjectAreaId: string | undefined;
+  // shadow= 없음(undefined)과 shadow=off(false)를 구분한다(SPEC-ENGINE-001 T-080)
+  let tableShadow: boolean | undefined;
+  while (!r.atEnd()) {
+    const at = r.position;
+    const key = r.tryWord();
+    if (key === null) r.fail('expected a view setting', 72);
+    if (seen.has(key)) r.fail(`duplicate view setting "${key}"`, 62, at, [key]);
+    seen.add(key);
+    r.expectChar('=');
+    switch (key) {
+      case 'names':
+        names = oneOf(r, NAME_DISPLAYS);
+        break;
+      case 'notation':
+        notation = oneOf(r, NOTATIONS);
+        break;
+      case 'fields':
+        visibleFields = readNameList(r, '(', ')');
+        break;
+      case 'viewport': {
+        r.expectChar('(');
+        const x = r.readNumber();
+        r.expectChar(',');
+        const y = r.readNumber();
+        r.expectChar(',');
+        const zoom = r.readNumber();
+        r.expectChar(')');
+        viewport = { x, y, zoom };
+        break;
+      }
+      case 'area':
+        subjectAreaId = r.readName('subject area id');
+        break;
+      case 'shadow':
+        tableShadow = oneOf(r, SHADOW_VALUES) === 'on';
+        break;
+      default:
+        r.fail(`unknown view setting "${key}"`, 73, at, [key]);
+    }
+  }
+  if (names === undefined || notation === undefined) r.fail('@view needs names= and notation=', 74);
+  return {
+    names,
+    notation,
+    ...optional('visibleFields', visibleFields),
+    ...optional('viewport', viewport),
+    ...optional('subjectAreaId', subjectAreaId),
+    ...optional('tableShadow', tableShadow),
+  };
+}
+
+function oneOf<T extends string>(r: LineReader, values: readonly T[]): T {
+  const at = r.position;
+  const word = r.tryWord();
+  if (word === null || !(values as readonly string[]).includes(word)) {
+    r.fail(`expected one of ${values.join(', ')}`, 75, at, [values.join(' ')]);
+  }
+  return word as T;
+}
+
+function readExtTarget(r: LineReader): ExtTarget {
+  const start = r.position;
+  const word = r.peek() === '`' ? null : r.tryWord();
+  switch (word) {
+    case 'schema':
+    case 'view':
+    case 'viewport':
+      return { kind: word };
+    case 'pos':
+      return { kind: 'pos', ref: r.readName('table name') };
+    case 'ix': {
+      const ref = r.readName('table name');
+      r.expectChar('.');
+      return { kind: 'ix', ref, key: readIndexKey(r) };
+    }
+    case 'rel':
+      return { kind: 'rel', key: readRelationshipKey(r) };
+    case 'group':
+    case 'area': {
+      const id = r.readName(`${word} id`);
+      return { kind: word, key: occurrenceKey(id, readOccurrence(r)) };
+    }
+    default: {
+      r.position = start;
+      const ref = r.readName('table name');
+      if (r.peekRaw() !== '.') return { kind: 'table', ref };
+      r.position = start;
+      return { kind: 'column', ...readColumnRef(r) };
+    }
+  }
+}
+
+/** 줄의 나머지를 JSON 객체로 읽는다. JSON.parse는 `__proto__`도 보통 자기 속성으로 만든다. */
+function readJsonObject(r: LineReader): Record<string, JsonValue> {
+  r.skipSpaces();
+  const at = r.position;
+  let value: unknown;
+  try {
+    value = JSON.parse(r.rest());
+  } catch {
+    return r.fail('invalid JSON', 76, at);
+  }
+  if (!isPlainObject(value)) r.fail('expected a JSON object', 77, at);
+  return value as Record<string, JsonValue>;
+}
+
+// ── 관계 연결 ───────────────────────────────────────────────────────────
+
+function linkRelationship(
+  row: RelRow,
+  byRef: ReadonlyMap<string, TableDraft>,
+  previous: readonly Relationship[],
+): { rel: Relationship; key: Omit<RelationshipKey, 'occurrence'> } | null {
+  // 관계 하나를 버리는 오류(열 1). 잃은 범위 element는 감싼 attempt()가 단다.
+  const fail = (message: string, code: number, detail: readonly string[]): never => {
+    throw new LineError(1, message, code, detail);
+  };
+  const parent =
+    byRef.get(row.parentRef) ?? fail(`unknown table "${row.parentRef}"`, 40, [row.parentRef]);
+  const child =
+    byRef.get(row.childRef) ?? fail(`unknown table "${row.childRef}"`, 40, [row.childRef]);
+  const resolve = (t: TableDraft, names: readonly string[]): Column[] =>
+    names.map(
+      (n) =>
+        t.columns.find((c) => c.physicalName === n) ??
+        fail(`unknown column "${n}" in table "${t.ref}"`, 41, [n, t.ref]),
+    );
+
+  const parentColumns =
+    row.parentColumns === null
+      ? parent.columns.filter((c) => c.primaryKey)
+      : resolve(parent, row.parentColumns);
+  if (parentColumns.length === 0) {
+    fail(`table "${parent.ref}" has no primary key column`, 47, [parent.ref]);
+  }
+
+  let childColumnIds: string[];
+  let owned: string[] | undefined;
+  if (row.childColumns === null) {
+    // NC-03: 자식 컬럼을 생략하면 관계 만들기 규칙을 적용한다(REQ-CORE-009, design.md §4.6). 통합은 뿌리 키 규칙을 따른다(SPEC-REL-001 REQ-REL-001)
+    const result = applyCreateRelationshipRule({
+      parentColumns,
+      child,
+      selfReference: parent === child,
+      parentTableName: parent.physicalName,
+      identifying: row.identifying,
+      parentCardinality: row.parentCardinality,
+      context: { relationships: previous, parentTableId: parent.id },
+    });
+    childColumnIds = result.childColumnIds;
+    owned = result.ownedChildColumnIds;
+  } else {
+    const childColumns = resolve(child, row.childColumns);
+    childColumnIds = childColumns.map((c) => c.id);
+    if (row.linked !== undefined) {
+      const linked = new Set(row.linked);
+      const stray = row.linked.find((n) => !row.childColumns?.includes(n));
+      if (stray !== undefined) fail(`linked column "${stray}" is not a child column`, 48, [stray]);
+      owned = childColumns.filter((c) => !linked.has(c.physicalName)).map((c) => c.id);
+    }
+  }
+
+  const columnNames = (t: TableDraft, ids: readonly string[]): string[] =>
+    ids.map((id) => (t.columns.find((c) => c.id === id) as Column).physicalName);
+  const rel: Relationship = {
+    id: '',
+    ...optional('name', row.name),
+    parentTableId: parent.id,
+    parentColumnIds: parentColumns.map((c) => c.id),
+    childTableId: child.id,
+    childColumnIds,
+    ...optional('ownedChildColumnIds', owned),
+    identifying: row.identifying,
+    parentCardinality: row.parentCardinality,
+    childCardinality: row.childCardinality,
+    ...optional('onDelete', row.onDelete),
+    ...optional('onUpdate', row.onUpdate),
+  };
+  return {
+    rel,
+    key: {
+      parentRef: parent.ref,
+      parentColumns: parentColumns.map((c) => c.physicalName),
+      childRef: child.ref,
+      childColumns: columnNames(child, childColumnIds),
+    },
+  };
+}
+
+/** 값이 있을 때만 키를 둔다(exactOptionalPropertyTypes: 선택 필드에 undefined를 넣지 않는다). */
+function optional<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
+  return (value === undefined ? {} : { [key]: value }) as { [P in K]?: V };
+}

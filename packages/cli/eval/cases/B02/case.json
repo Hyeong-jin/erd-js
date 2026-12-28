@@ -1,0 +1,11 @@
+{
+  "id": "B02",
+  "kind": "repair",
+  "intent": "A table named 회원 with the two columns id and name.",
+  "assertions": [
+    ["table", "회원"],
+    ["columns", "회원", ["id", "name"]],
+    ["columnCount", "회원", 2]
+  ],
+  "source": "research.md §4 T9"
+}

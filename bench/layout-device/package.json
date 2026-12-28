@@ -1,0 +1,26 @@
+{
+  "name": "@erd-js/layout-device",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reference-device measurement kit for the PRODUCTION @erd-js/core layout code, built to JS before measuring (SPEC-CORE-001 NC-13, design.md §12). Not published.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "device": "tsx src/device.ts",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@erd-js/bench-data": "workspace:*",
+    "@erd-js/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@vitest/coverage-v8": "^5.1.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  }
+}

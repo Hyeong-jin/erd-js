@@ -1,0 +1,7 @@
+schema.erd:3:19: error ERD21: expected "]"
+  >   id INT [primary key]
+  dropped: this column (line 3)
+  hint: Attribute keys are single words. PRIMARY KEY is the attribute pk.
+  example:   id INT [pk]
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

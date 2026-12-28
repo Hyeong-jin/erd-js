@@ -1,0 +1,6 @@
+schema.erd:5:1: error ERD78: id "a" is already used
+  > note a "N"
+  dropped: this element (line 5)
+  hint: The id "a" is already used by a table, column, relationship, group, area, or another canvas object. Choose a new id.
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

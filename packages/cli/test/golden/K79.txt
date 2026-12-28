@@ -1,0 +1,10 @@
+schema.erd:5:13: error ERD79: canvas object value out of range for "size"
+  > note n "N" [size: 15]
+  dropped: this element (line 5)
+  hint: Canvas object values: size 12, 14, 16, 20, 24, or 32; border 1, 2, or 4; align "left", "center", or "right"; shape rect, rounded, ellipse, diamond, or cylinder; width at least 40, height at least 24; @box takes x y w h (text: x y w).
+schema.erd:6:1: error ERD66: unknown canvas object "n"
+  > @box n 0 0 100 60
+  dropped: this @box line
+  hint: No canvas object "n" of that kind is declared. Declare it first with a note, shape, text, or line line before "---". A line takes @line, the others take @box.
+schema.erd: 2 errors, 0 warnings
+syntax reference: npx @erd-js/cli syntax

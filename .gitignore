@@ -1,0 +1,35 @@
+node_modules/
+dist/
+coverage/
+out/
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# 로컬 검사 기록, 시험 사진
+.local/
+
+# 비밀값
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+
+# Next.js 예제
+.next/
+next-env.d.ts
+
+# VS Code 확장: 시험용 VS Code와 설치본
+.vscode-test/
+*.vsix
+
+# Cloudflare
+.wrangler/
+
+# 편집기와 에이전트의 개인 설정
+.vscode/
+.idea/
+.claude/
+.moai/

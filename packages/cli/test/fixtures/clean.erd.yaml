@@ -1,0 +1,42 @@
+version: 1
+tables:
+  - id: member
+    physicalName: member
+    columns:
+      - id: member.id
+        physicalName: id
+        dataType: INT
+        nullable: false
+        primaryKey: true
+      - id: member.name
+        physicalName: name
+        dataType: VARCHAR
+        length: 20
+        nullable: false
+        primaryKey: false
+  - id: orders
+    physicalName: orders
+    columns:
+      - id: orders.id
+        physicalName: id
+        dataType: INT
+        nullable: false
+        primaryKey: true
+      - id: orders.member_id
+        physicalName: member_id
+        dataType: INT
+        nullable: false
+        primaryKey: false
+relationships:
+  - id: member(member.id)-orders(orders.member_id)
+    parentTableId: member
+    parentColumnIds:
+      - member.id
+    childTableId: orders
+    childColumnIds:
+      - orders.member_id
+    identifying: false
+    parentCardinality: one
+    childCardinality: zeroOrMany
+groups: []
+subjectAreas: []

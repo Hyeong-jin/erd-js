@@ -1,0 +1,10 @@
+erd 1
+table member {
+  id INT [pk]
+  name VARCHAR(20) [nn]
+}
+table orders {
+  id INT [pk]
+  member_id INT [nn]
+}
+rel member(id) ||..o{ orders(member_id)

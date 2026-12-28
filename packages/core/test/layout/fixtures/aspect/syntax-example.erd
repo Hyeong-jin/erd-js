@@ -1,0 +1,61 @@
+erd 1
+@target postgresql
+// Online shop: members place orders of products.
+table member "Member" [note: "Registered customer"] {
+  id "Member ID" BIGINT [pk, auto]
+  email "Email" VARCHAR(255) [nn, unique]
+  name "Name" VARCHAR(100) [nn]
+  grade "Grade" VARCHAR(10) [nn, default: "'BASIC'"]
+  joined_at "Joined at" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+  index ix_member_name (name)
+}
+table address "Address" {
+  id "Address ID" BIGINT [pk, auto]
+  member_id "Member ID" BIGINT [nn]
+  zip "Zip code" VARCHAR(10) [nn]
+  line1 "Address line" VARCHAR(200) [nn]
+  is_default "Default address" BOOLEAN [nn, default: "false"]
+}
+table category "Category" {
+  id "Category ID" INTEGER [pk, auto]
+  parent_id "Parent category ID" INTEGER
+  name "Name" VARCHAR(100) [nn]
+}
+table product "Product" {
+  id "Product ID" BIGINT [pk, auto]
+  category_id "Category ID" INTEGER [nn]
+  name "Name" VARCHAR(200) [nn]
+  price "Price" DECIMAL(12,2) [nn, default: "0"]
+  status "Status" VARCHAR(10) [nn, default: "'ON_SALE'"]
+}
+table orders "Order" {
+  id "Order ID" BIGINT [pk, auto]
+  member_id "Member ID" BIGINT [nn]
+  status "Status" VARCHAR(10) [nn, default: "'NEW'"]
+  total "Total" DECIMAL(12,2) [nn, default: "0"]
+  ordered_at "Ordered at" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+  index ix_orders_member_time (member_id, ordered_at)
+}
+table order_item "Order item" {
+  order_id "Order ID" BIGINT [pk]
+  line_no "Line number" INTEGER [pk]
+  product_id "Product ID" BIGINT [nn]
+  qty "Quantity" INTEGER [nn, default: "1"]
+  unit_price "Unit price" DECIMAL(12,2) [nn]
+}
+table payment "Payment" {
+  id "Payment ID" BIGINT [pk, auto]
+  order_id "Order ID" BIGINT [nn, unique]
+  amount "Amount" DECIMAL(12,2) [nn]
+  paid_at "Paid at" TIMESTAMP
+}
+rel member(id) ||..o{ address(member_id) [on_delete: "CASCADE"]
+rel member(id) ||..o{ orders(member_id) "places"
+rel category(id) |o..o{ category(parent_id) "contains"
+rel category(id) ||..o{ product(category_id)
+rel orders(id) ||--o{ order_item(order_id) [on_delete: "CASCADE"]
+rel product(id) ||..o{ order_item(product_id)
+rel orders(id) ||..o| payment(order_id)
+group members "Members" [color: "#3b82f6", fill: "#eff6ff"] { member, address }
+group catalog "Catalog" [color: "#10b981", fill: "#ecfdf5"] { category, product }
+group sales "Sales" [color: "#f59e0b", fill: "#fffbeb"] { orders, order_item, payment }

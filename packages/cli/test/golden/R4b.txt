@@ -1,0 +1,1 @@
+schema.erd: ok (2 tables, 3 columns, 1 relationship)

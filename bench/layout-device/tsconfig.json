@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    // 워커는 TypeScript 로더 없이 도는 .mjs다. 타입 검사에서 그 파일을 import할 수 있게 JS를 허용한다.
+    "allowJs": true,
+    // 메인 스레드의 데이터 생성용: core·bench-data를 빌드하지 않고도 돌도록 소스를 가리킨다(tsx도 이 대응을 쓴다).
+    // 측정 대상 배치 코드는 이 대응을 쓰지 않는다. device.ts가 esbuild로 빌드한 out/core/*.js를 워커가 불러온다.
+    "paths": {
+      "@erd-js/core/model": ["../../packages/core/src/model/index.ts"],
+      "@erd-js/bench-data": ["../../packages/bench-data/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

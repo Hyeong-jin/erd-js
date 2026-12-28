@@ -1,0 +1,33 @@
+erd 1
+@target postgresql
+// 주문 시스템: 회원이 주문하고, 주문에는 상품 항목이 담긴다.
+table member "회원" {
+  id "회원 ID" BIGINT [pk, auto]
+  email "이메일" VARCHAR(255) [nn, unique]
+  name "이름" VARCHAR(100) [nn]
+  joined_at "가입일시" TIMESTAMP [nn]
+}
+table product "상품" {
+  id "상품 ID" BIGINT [pk, auto]
+  name "상품명" VARCHAR(200) [nn]
+  price "가격" DECIMAL(12,2) [nn, default: "0"]
+  stock "재고" INT [nn, default: "0"]
+}
+table orders "주문" {
+  id "주문 ID" BIGINT [pk, auto]
+  member_id "회원 ID" BIGINT [nn]
+  total "합계" DECIMAL(12,2) [nn, default: "0"]
+  ordered_at "주문일시" TIMESTAMP [nn]
+  index ix_orders_member (member_id)
+}
+table order_item "주문 항목" {
+  id "항목 ID" BIGINT [pk, auto]
+  order_id "주문 ID" BIGINT [nn]
+  product_id "상품 ID" BIGINT [nn]
+  quantity "수량" INT [nn, default: "1"]
+  unit_price "단가" DECIMAL(12,2) [nn]
+  index ix_order_item_order (order_id)
+}
+rel member(id) ||..o{ orders(member_id) "places" [on_delete: "RESTRICT"]
+rel orders(id) ||..o{ order_item(order_id) "contains" [on_delete: "CASCADE"]
+rel product(id) ||..o{ order_item(product_id) "is ordered as" [on_delete: "RESTRICT"]

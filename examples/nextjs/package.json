@@ -1,0 +1,31 @@
+{
+  "name": "@erd-js/example-nextjs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "erd-js Next.js App Router example (SPEC-UI-001 M6, AC-UI-019): a server component converts erd text to JSON with @erd-js/core/model and a client component renders ErdEditor. Not published.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "start": "next start",
+    "test:e2e": "playwright test",
+    "check:use-client": "node scripts/check-use-client.mjs"
+  },
+  "dependencies": {
+    "@erd-js/core": "workspace:*",
+    "@erd-js/react": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/node": "^22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "^0.28.2",
+    "rollup": "4.67.5",
+    "typescript": "~6.0.3",
+    "vite": "8.3.7"
+  }
+}

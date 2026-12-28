@@ -1,0 +1,2 @@
+# CRLF 시험 데이터(acceptance.md 공통 조건)는 체크아웃·커밋에서 줄바꿈이 바뀌지 않게 한다
+smoke/fixtures/crlf.erd -text

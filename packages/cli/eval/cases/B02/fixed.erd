@@ -1,0 +1,5 @@
+erd 1
+table `회원` {
+  id INT [pk]
+  name VARCHAR(20)
+}

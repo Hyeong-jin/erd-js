@@ -1,0 +1,29 @@
+{
+  "name": "@erd-js/vscode-common",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Source-only helpers shared by the erd-js VS Code extensions (theme mapping, layout worker rewrite, esbuild helpers, third-party notices, .vsix checks). Never packaged or published on its own; the extensions bundle what they use.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./theme": "./src/theme.ts",
+    "./worker-rewrite": "./src/worker-rewrite.ts",
+    "./build": "./src/build.ts",
+    "./notices": "./src/notices.ts",
+    "./vsix-check": "./src/vsix-check.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "render:icon": "node scripts/render-icon.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@vitest/coverage-v8": "5.1.0",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.0"
+  }
+}

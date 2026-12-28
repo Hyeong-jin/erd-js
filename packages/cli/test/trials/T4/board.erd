@@ -1,0 +1,111 @@
+erd 1
+@target postgresql
+// 사내 게시판: 게시판 > 글 > 댓글(대댓글)/첨부파일/좋아요
+table member "사원" [note: "사내 계정. 글 작성자, 승인자, 댓글 작성자, 좋아요 누른 사람"] {
+  id "사원 ID" BIGINT [pk, auto]
+  name "이름" VARCHAR(50) [nn]
+  dept "부서" VARCHAR(50)
+  email "이메일" VARCHAR(255) [nn, unique]
+}
+table board "게시판" [color: "#3b82f6"] {
+  id "게시판 ID" BIGINT [pk, auto]
+  name "게시판 이름" VARCHAR(100) [nn, unique]
+  description "설명" VARCHAR(500)
+  need_approval "승인 필요" BOOLEAN [nn, default: "true"]
+  is_active "사용 여부" BOOLEAN [nn, default: "true"]
+  created_at "만든 시각" TIMESTAMP [nn]
+}
+table post "글" [color: "#3b82f6"] {
+  id "글 ID" BIGINT [pk, auto]
+  board_id "게시판 ID" BIGINT [nn]
+  author_id "작성자 ID" BIGINT [nn]
+  approver_id "승인자 ID" BIGINT
+  title "제목" VARCHAR(200) [nn]
+  content "본문" TEXT [nn]
+  status "상태" VARCHAR(20) [nn, default: "DRAFT", note: "DRAFT, PENDING, PUBLISHED, REJECTED"]
+  view_count "조회수" INT [nn, default: "0"]
+  submitted_at "승인 요청 시각" TIMESTAMP
+  approved_at "승인 시각" TIMESTAMP
+  published_at "게시 시각" TIMESTAMP
+  created_at "작성 시각" TIMESTAMP [nn]
+  index ix_post_board_status (board_id, status, published_at)
+  index ix_post_author (author_id)
+}
+table comment "댓글" {
+  id "댓글 ID" BIGINT [pk, auto]
+  post_id "글 ID" BIGINT [nn]
+  author_id "작성자 ID" BIGINT [nn]
+  parent_id "부모 댓글 ID" BIGINT [note: "비어 있으면 댓글, 값이 있으면 대댓글"]
+  content "내용" VARCHAR(2000) [nn]
+  created_at "작성 시각" TIMESTAMP [nn]
+  index ix_comment_post (post_id, created_at)
+}
+table attachment "첨부파일" {
+  id "첨부파일 ID" BIGINT [pk, auto]
+  post_id "글 ID" BIGINT [nn]
+  file_name "파일 이름" VARCHAR(255) [nn]
+  storage_path "저장 경로" VARCHAR(500) [nn]
+  file_size "크기(바이트)" BIGINT [nn]
+  content_type "파일 형식" VARCHAR(100)
+  created_at "올린 시각" TIMESTAMP [nn]
+  index ix_attachment_post (post_id)
+}
+table post_like "좋아요" {
+  post_id "글 ID" BIGINT [pk]
+  member_id "사원 ID" BIGINT [pk]
+  created_at "누른 시각" TIMESTAMP [nn]
+}
+rel board(id) ||..o{ post(board_id) "담김" [on_delete: "RESTRICT"]
+rel member(id) ||..o{ post(author_id) "작성" [on_delete: "RESTRICT"]
+rel member(id) |o..o{ post(approver_id) "승인" [on_delete: "SET NULL"]
+rel post(id) ||..o{ comment(post_id) "댓글" [on_delete: "CASCADE"]
+rel member(id) ||..o{ comment(author_id) "작성" [on_delete: "RESTRICT"]
+rel comment(id) |o..o{ comment(parent_id) "대댓글" [on_delete: "CASCADE"]
+rel post(id) ||..o{ attachment(post_id) "첨부" [on_delete: "CASCADE"]
+rel post(id) ||--o{ post_like(post_id) "좋아요" [on_delete: "CASCADE"]
+rel member(id) ||--o{ post_like(member_id) "누름" [on_delete: "CASCADE"]
+text flow_title "글 작성 → 승인 → 게시 흐름"
+shape st_draft rounded "작성\n(DRAFT)"
+shape st_pending rounded "승인 대기\n(PENDING)"
+shape st_check diamond "승인?"
+shape st_rejected rounded "반려\n(REJECTED)"
+shape st_published rounded "게시\n(PUBLISHED)"
+text lb_submit "승인 요청"
+text lb_reject "반려"
+text lb_approve "승인"
+text lb_rewrite "고쳐 쓰기"
+note memo_overview "설계 요약\n- 게시판 > 글 > 댓글, 첨부파일, 좋아요가 모두 글을 중심으로 달립니다.\n- 작성자와 승인자는 사원 테이블 하나로 모았습니다.\n- 글 상태(status)와 승인 시각을 글에 두어 승인 흐름을 한 행에서 추적합니다."
+note memo_status "글 상태 값\nDRAFT 작성 중, PENDING 승인 대기, REJECTED 반려, PUBLISHED 게시.\n게시판의 승인 필요(need_approval)가 꺼져 있으면 DRAFT에서 바로 PUBLISHED로 갑니다."
+note memo_comment "댓글과 대댓글\n대댓글을 별도 테이블로 나누지 않고 parent_id로 자기 자신을 가리킵니다. parent_id가 비어 있으면 댓글, 있으면 대댓글입니다. 글 삭제 시 댓글도 함께 지웁니다(CASCADE)."
+note memo_attach "첨부파일과 좋아요\n첨부파일은 글 하나에 여러 개라 따로 뺐습니다. 파일 본체는 저장소에 두고 경로만 저장합니다.\n좋아요는 (글, 사원)을 복합 기본키로 두어 한 사람이 한 번만 누르게 했습니다."
+line ln_submit [arrow: "end"]
+line ln_decide [arrow: "end"]
+line ln_reject [arrow: "end"]
+line ln_rewrite [arrow: "end"]
+line ln_publish [arrow: "end"]
+---
+@pos board 40 40
+@pos member 600 40
+@pos post 300 320
+@pos comment 720 340
+@pos attachment 40 760
+@pos post_like 360 760
+@box flow_title 1120 20 440
+@box st_draft 1120 80 150 60
+@box st_pending 1390 80 170 60
+@box st_check 1385 230 180 100
+@box st_rejected 1120 250 150 60
+@box st_published 1390 420 170 60
+@box lb_submit 1275 80 110
+@box lb_reject 1285 250 90
+@box lb_approve 1480 350 70
+@box lb_rewrite 1205 180 100
+@box memo_overview 1120 540 440 170
+@box memo_status 1120 740 440 130
+@box memo_comment 720 620 320 150
+@box memo_attach 720 800 320 170
+@line ln_submit st_draft st_pending
+@line ln_decide st_pending st_check
+@line ln_reject st_check st_rejected
+@line ln_rewrite st_rejected st_draft
+@line ln_publish st_check st_published

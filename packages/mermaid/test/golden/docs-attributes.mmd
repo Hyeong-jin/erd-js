@@ -1,0 +1,20 @@
+erDiagram
+    CUSTOMER {
+        string name
+        string custNumber
+        string sector
+    }
+    ORDER {
+        int orderNumber
+        string deliveryAddress
+    }
+    LINE-ITEM {
+        string productCode
+        int quantity
+        float pricePerUnit
+    }
+    CUSTOMER ||--o{ ORDER : "places"
+    ORDER ||--|{ LINE-ITEM : "contains"
+    %% erd-js:meta 1
+    %% erd-js:rel 1 "CUSTOMER"(+"id") "ORDER"(+"CUSTOMER_id")
+    %% erd-js:rel 2 "ORDER"(+"CUSTOMER_id") "LINE-ITEM"(+"CUSTOMER_id")

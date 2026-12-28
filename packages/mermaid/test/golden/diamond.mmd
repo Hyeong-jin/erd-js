@@ -1,0 +1,19 @@
+erDiagram
+    A
+    B
+    C
+    D
+    E
+    A ||--|{ B : "a"
+    A ||--|{ C : "b"
+    B ||--o{ D : "c"
+    C ||--o{ D : "d"
+    B ||..o{ E : "e"
+    C ||--o{ E : "f"
+    %% erd-js:meta 1
+    %% erd-js:rel 1 "A"(+"id") "B"(+"A_id")
+    %% erd-js:rel 2 "A"(+"id") "C"(+"A_id")
+    %% erd-js:rel 3 "B"(+"A_id") "D"(+"A_id")
+    %% erd-js:rel 4 "C"(+"A_id") "D"(+"A_id")
+    %% erd-js:rel 5 "B"(+"A_id") "E"(+"A_id")
+    %% erd-js:rel 6 "C"(+"A_id") "E"(+"A_id")

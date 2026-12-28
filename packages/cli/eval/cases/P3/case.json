@@ -1,0 +1,15 @@
+{
+  "id": "P3",
+  "kind": "edit",
+  "intent": "In table member, make email nullable, add a note to the email column, and add a unique index on (email, grade).",
+  "assertions": [
+    ["nullable", "member", "email"],
+    ["columnNote", "member", "email"],
+    ["uniqueIndex", "member", ["email", "grade"]],
+    ["columns", "member", ["member_id", "email", "grade", "joined_at"]],
+    ["columns", "order", ["order_id", "member_id", "total"]],
+    ["columns", "order_item", ["order_id", "line_no", "qty"]],
+    ["relationshipCount", 2]
+  ],
+  "source": "research.md §9 blind pilot E3"
+}

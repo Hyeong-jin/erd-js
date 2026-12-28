@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // 시험과 scripts의 node:fs가 Node 타입을 쓴다. src는 Node 내장 모듈을 쓰지 않는다(test/self-contained.test.ts가 결과물을 본다)
+    "types": ["node"],
+    // 시험이 @erd-js/core/plugins 소스를 따라가면 runtime.attach(editor: ErdEditor)가 편집기 타입(DOM 이름)을 끌어온다.
+    // src는 DOM 이름을 쓰지 않는다
+    "lib": ["ES2022", "DOM"],
+    // 다른 패키지를 빌드하지 않고도 타입 검사가 돌도록 소스를 직접 가리킨다(vitest.config.ts alias와 같은 대응)
+    "paths": {
+      "@erd-js/core/model": ["../core/src/model/index.ts"],
+      "@erd-js/core/dialects": ["../core/src/dialects/index.ts"],
+      "@erd-js/core/plugins": ["../core/src/plugins/index.ts"],
+      "@erd-js/ddl": ["../ddl/src/index.ts"],
+      "@erd-js/ddl/extend": ["../ddl/src/extend.ts"],
+      "@erd-js/plugin-api": ["../plugin-api/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "tsup.config.ts", "vitest.config.ts"]
+}

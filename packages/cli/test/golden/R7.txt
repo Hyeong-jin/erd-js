@@ -1,0 +1,8 @@
+schema.erd:9:1: error REL_COLUMN_COUNT: Relationship "p(p.a,p.b)-c(c.pa)" has 2 parent columns and 1 child columns
+  > rel p(a, b) ||..o{ c(pa)
+  hint: List as many child columns as parent columns, in the same order.
+schema.erd:9:1: warning FK_NULL_RULE: FK nullability of relationship "p(p.a,p.b)-c(c.pa)" does not match its identifying flag and parent cardinality
+  > rel p(a, b) ||..o{ c(pa)
+  hint: The nullability of the FK columns does not match the relationship: check [nn] on the child columns against the parent side (|| or |o) and the line (-- or ..).
+schema.erd: 1 error, 1 warning
+syntax reference: npx @erd-js/cli syntax

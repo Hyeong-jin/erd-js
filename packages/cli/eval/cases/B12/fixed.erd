@@ -1,0 +1,14 @@
+erd 1
+table a {
+  id INT [pk]
+}
+table b {
+  id INT [pk]
+  a_id INT
+}
+table c {
+  id INT [pk]
+  a_id INT
+}
+rel a(id) ||..o{ b(a_id) [on_delete: "SET NULL"]
+rel a(id) ||..o{ c(a_id) [on_delete: "CASCADE"]

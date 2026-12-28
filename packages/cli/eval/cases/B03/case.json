@@ -1,0 +1,10 @@
+{
+  "id": "B03",
+  "kind": "repair",
+  "intent": "A table a with the primary key column id.",
+  "assertions": [
+    ["table", "a"],
+    ["primaryKey", "a", "id"]
+  ],
+  "source": "research.md §4 T7"
+}

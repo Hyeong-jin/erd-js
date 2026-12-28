@@ -1,0 +1,75 @@
+erd 1
+// AC-LAY-031 (e): 그룹 g(g1·g2·g3 한 줄)를 겹치지 않는 표 고리(r0…, 그룹 상자 1 px 밖)가 둘러싸고 메모 n1이 g3에 걸침.
+// g3만 옮기면 그룹 상자가 고리의 표를 덮으므로 그룹이 통째로 옮겨진다. 표 크기 142×54(공유 표 크기 모듈)
+table g1 {
+  id INT [pk]
+}
+table g2 {
+  id INT [pk]
+}
+table g3 {
+  id INT [pk]
+}
+table r0 {
+  id INT [pk]
+}
+table r1 {
+  id INT [pk]
+}
+table r2 {
+  id INT [pk]
+}
+table r3 {
+  id INT [pk]
+}
+table r4 {
+  id INT [pk]
+}
+table r5 {
+  id INT [pk]
+}
+table r6 {
+  id INT [pk]
+}
+table r7 {
+  id INT [pk]
+}
+table r8 {
+  id INT [pk]
+}
+table r9 {
+  id INT [pk]
+}
+table r10 {
+  id INT [pk]
+}
+table r11 {
+  id INT [pk]
+}
+table r12 {
+  id INT [pk]
+}
+table r13 {
+  id INT [pk]
+}
+group g "G" { g1, g2, g3 }
+note n1 "front note"
+---
+@pos g1 0 0
+@pos g2 182 0
+@pos g3 364 0
+@pos r0 -159 -103
+@pos r1 -159 71
+@pos r2 -16 -103
+@pos r3 -16 71
+@pos r4 127 -103
+@pos r5 127 71
+@pos r6 270 -103
+@pos r7 270 71
+@pos r8 413 -103
+@pos r9 413 71
+@pos r10 -159 -48
+@pos r11 523 -48
+@pos r12 -159 7
+@pos r13 523 7
+@box n1 369 5 40 40

@@ -1,0 +1,7 @@
+schema.erd:9:6: error ERD38: unknown relationship symbol
+  > rel a.id ||..o{ b.a_id
+  dropped: this relationship (line 9)
+  hint: Columns of a relationship are written in parentheses after the table: rel a(id) ||..o{ b(a_id), not a.id.
+  example: rel a(id) ||..o{ b(a_id)
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

@@ -1,0 +1,7 @@
+schema.erd:8:1: error ERD13: unknown line "member ||--o{ orders"
+  > member ||--o{ orders : places
+  dropped: this line
+  hint: A relationship line starts with the word rel: rel <parent> <symbol> <child>. A relationship name after ":" is not part of the line.
+  example: rel member ||--o{ orders
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

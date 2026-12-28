@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD34",
+          "source": "syntax",
+          "message": "invalid value for \"default\"",
+          "line": 3,
+          "column": 10,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "column",
+            "name": "a"
+          },
+          "details": {
+            "key": "default",
+            "valueKind": "string"
+          },
+          "sourceLine": "  a INT [default: 0]",
+          "hint": "\"default\" takes a string. Write numbers and expressions in double quotes.",
+          "suggestion": null,
+          "example": "  a INT [default: \"0\"]",
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

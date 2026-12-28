@@ -1,0 +1,11 @@
+erDiagram
+    CUSTOMER {
+        int id PK
+    }
+    ORDER {
+        int CUSTOMER_id PK, FK
+    }
+    CUSTOMER ||--o{ ORDER : "places"
+    %% erd-js:meta 1
+    %% erd-js:pos "CUSTOMER" 120 12.5
+    %% erd-js:rel 1 "CUSTOMER"("id") "ORDER"("CUSTOMER_id")

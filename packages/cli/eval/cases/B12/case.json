@@ -1,0 +1,11 @@
+{
+  "id": "B12",
+  "kind": "repair",
+  "intent": "Deleting a row of a sets b.a_id to NULL, and deleting a row of a also deletes the c rows that refer to it.",
+  "assertions": [
+    ["relationshipCount", 2],
+    ["onDelete", "a", "b", "SET NULL"],
+    ["onDelete", "a", "c", "CASCADE"]
+  ],
+  "source": "research.md §4 R13, X9"
+}

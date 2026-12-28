@@ -1,0 +1,14 @@
+schema.erd:4:11: error ERD20: unexpected "{"
+  >   table b {
+  dropped: this column (line 4)
+  hint: A table line cannot stand inside another table block. End the block above with "}" first.
+schema.erd:7:1: error ERD13: unknown line "y INT"
+  >   y INT
+  dropped: this line
+  hint: This indented line is outside any table block. A "}" or a failed table line above ended the block early, so this line was read as a top-level line.
+schema.erd:8:1: error ERD13: unknown line "}"
+  > }
+  dropped: this line
+  hint: This "}" has no open table block. A failed line above, or an earlier "}", already ended the block.
+schema.erd: 3 errors, 0 warnings
+syntax reference: npx @erd-js/cli syntax

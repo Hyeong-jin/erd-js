@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD38",
+          "source": "syntax",
+          "message": "unknown relationship symbol",
+          "line": 9,
+          "column": 6,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "relationship",
+            "name": "a"
+          },
+          "details": {},
+          "sourceLine": "rel a.id ||..o{ b.a_id",
+          "hint": "Columns of a relationship are written in parentheses after the table: rel a(id) ||..o{ b(a_id), not a.id.",
+          "suggestion": null,
+          "example": "rel a(id) ||..o{ b(a_id)",
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

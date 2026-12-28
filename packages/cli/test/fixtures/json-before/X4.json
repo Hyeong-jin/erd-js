@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD40",
+          "source": "syntax",
+          "message": "unknown table \"x\"",
+          "line": 5,
+          "column": 1,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "relationship",
+            "name": "x"
+          },
+          "details": {
+            "table": "x"
+          },
+          "sourceLine": "rel x ||..o{ y",
+          "hint": "No table \"x\" is defined in this file. Table names are case-sensitive; use the name written after \"table\".",
+          "suggestion": "a",
+          "example": "rel a ||..o{ y",
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD21",
+          "source": "syntax",
+          "message": "expected \"]\"",
+          "line": 3,
+          "column": 19,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "column",
+            "name": "id"
+          },
+          "details": {
+            "expected": "]"
+          },
+          "sourceLine": "  id INT [primary key]",
+          "hint": "Attribute keys are single words. PRIMARY KEY is the attribute pk.",
+          "suggestion": null,
+          "example": "  id INT [pk]",
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

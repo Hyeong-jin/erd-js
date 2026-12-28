@@ -1,0 +1,39 @@
+erd 1
+// AC-LAY-031 (a): 겹친 표 쌍(member·orders), 메모 걸침(n1 → extra), 그룹 상자 덮음(g1 → mid), 자리 없는 표(unplaced)
+table member {
+  id INT [pk]
+  name VARCHAR(40)
+}
+table orders {
+  id INT [pk]
+  member_id INT
+}
+table item {
+  id INT [pk]
+}
+table gx {
+  id INT [pk]
+}
+table mid {
+  id INT [pk]
+}
+table extra {
+  id INT [pk]
+}
+table alone {
+  id INT [pk]
+}
+table unplaced {
+  id INT [pk]
+}
+group g1 "Items" { item, gx }
+note n1 "front note"
+---
+@pos member 0 0
+@pos orders 40 30
+@pos item 1000 0
+@pos gx 1600 0
+@pos mid 1300 0
+@pos extra 1000 800
+@pos alone 3000 3000
+@box n1 1010 810 100 60

@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 1
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "DUPLICATE_TABLE_ID",
+          "source": "finding",
+          "message": "2 tables share the ID \"a\"",
+          "line": 5,
+          "column": 1,
+          "path": null,
+          "drop": null,
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "table",
+            "name": "a"
+          },
+          "details": {
+            "elementKind": "table",
+            "elementId": "a",
+            "tableId": null,
+            "relatedIds": ["a"]
+          },
+          "sourceLine": "table a {",
+          "hint": "More than one \"table a\" block. rel, @pos, and group lines bind to the first one, so this table is unreachable. Rename one table or merge the blocks.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        },
+        {
+          "severity": "warning",
+          "code": "DUPLICATE_NAME",
+          "source": "finding",
+          "message": "Tables \"a\", \"a\" share a physical name",
+          "line": 5,
+          "column": 1,
+          "path": null,
+          "drop": null,
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "table",
+            "name": "a"
+          },
+          "details": {
+            "elementKind": "table",
+            "elementId": "a",
+            "tableId": null,
+            "relatedIds": ["a", "a"]
+          },
+          "sourceLine": "table a {",
+          "hint": "Physical table names must be unique.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

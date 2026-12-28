@@ -1,0 +1,11 @@
+%% expect mermaid.meta-version 10:20
+erDiagram
+    CUSTOMER {
+        int id PK
+    }
+    ORDER {
+        int CUSTOMER_id FK
+    }
+    CUSTOMER ||--o{ ORDER : places
+    %% erd-js:meta 2
+    %% erd-js:pos "CUSTOMER" 120 12.5

@@ -1,0 +1,10 @@
+schema.erd:2:11: error ERD20: unexpected "id INT [pk"
+  > table a { id INT [pk] }
+  dropped: this table (line 2)
+  hint: A table block spans several lines: "{" ends the table line, each column has its own indented line, and "}" stands alone.
+  example:
+    table a {
+      id INT [pk]
+    }
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

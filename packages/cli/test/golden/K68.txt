@@ -1,0 +1,6 @@
+schema.erd:6:1: error ERD68: line ends are the same
+  > @line l a a
+  dropped: this tail (line 6)
+  hint: The two ends of line "l" are the same. Point one end at another table, note, or shape, or use a free point (x y).
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

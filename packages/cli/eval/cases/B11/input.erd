@@ -1,0 +1,10 @@
+erd 1
+table member {
+  id INT [pk]
+  email VARCHAR(255)
+}
+table member {
+  id INT [pk]
+  member_id INT
+  total INT
+}

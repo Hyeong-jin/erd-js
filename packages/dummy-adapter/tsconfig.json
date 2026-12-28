@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // core를 빌드하지 않고도 타입 검사·테스트가 돌도록 core 소스를 직접 가리킨다 (vitest.config.ts alias와 같은 대응).
+    "paths": {
+      "@erd-js/core/model": ["../core/src/model/index.ts"]
+    }
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

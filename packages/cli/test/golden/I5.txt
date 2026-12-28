@@ -1,0 +1,18 @@
+schema.erd:4:11: error ERD22: expected column type
+  >   indexes {
+  dropped: this column (line 4)
+  hint: There is no indexes block. Write each index as its own line inside the table: index <name> (<columns>) [unique]. The "}" of this block closed the table early, so the lines after it were read outside the table.
+schema.erd:5:5: error ERD22: expected column name
+  >     (a) [unique]
+  dropped: this column (line 5)
+  hint: A line inside a table starts with a column name or the word "index". An index line is: index <name> (<columns>) [unique].
+schema.erd:7:1: error ERD13: unknown line "b INT"
+  >   b INT
+  dropped: this line
+  hint: This indented line is outside any table block. A "}" or a failed table line above ended the block early, so this line was read as a top-level line.
+schema.erd:8:1: error ERD13: unknown line "}"
+  > }
+  dropped: this line
+  hint: This "}" has no open table block. A failed line above, or an earlier "}", already ended the block.
+schema.erd: 4 errors, 0 warnings
+syntax reference: npx @erd-js/cli syntax

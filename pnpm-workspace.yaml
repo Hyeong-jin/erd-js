@@ -1,0 +1,9 @@
+packages:
+  - 'packages/*'
+  # SPEC-UI-001 M5: @erd-js/react 시험용 React 18 설치(react-dom 18이 react 18을 peer로 받게 따로 둔다)
+  - 'packages/react/test-react18'
+  - 'bench/*'
+  # SPEC-UI-001 M6: Next.js App Router 예제(비공개, AC-UI-019·plan.md B-1). 배포 패키지의 의존성에 들어가지 않는다
+  - 'examples/*'
+  # SPEC-SITE-001 M1: 쇼케이스 사이트(비공개 Vite 앱, erd.gs-soft.app). 배포 패키지의 의존성에 들어가지 않는다
+  - 'apps/*'

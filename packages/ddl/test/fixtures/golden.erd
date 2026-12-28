@@ -1,0 +1,39 @@
+erd 1
+table member "회원" [note: "회원 정보"] {
+  member_id "회원번호" BIGINT [pk, auto]
+  email "이메일" VARCHAR(255) [nn, unique, note: "로그인 이메일"]
+  nickname "별명" NVARCHAR(50) [nn]
+  display_name "표시 이름" VARCHAR(100) [nn]
+  joined_at "가입 시각" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+  active "활성" BOOLEAN [nn]
+  profile "프로필" JSON
+}
+table order "주문" {
+  order_id "주문번호" INTEGER [pk, auto]
+  member_id "회원번호" BIGINT [nn]
+  ordered_on "주문일" DATE [nn]
+  total "합계" DECIMAL(12,2) [nn, default: "0", note: "원 단위"]
+  status "상태" CHAR(1) [nn, default: "'N'"]
+  index ix_order_member (member_id)
+}
+table order_item "주문 항목" {
+  order_id "주문번호" INTEGER [pk]
+  line_no "줄 번호" SMALLINT [pk]
+  product_code "상품 코드" NCHAR(10)
+  quantity "수량" INTEGER [nn, default: "1"]
+  unit_price "단가" FLOAT
+  memo "메모" TEXT
+  delivered_at "배송 시각" TIME
+}
+table `상품` "상품" {
+  product_code "상품 코드" NCHAR(10) [pk]
+  product_uuid "상품 UUID" UUID [nn, unique]
+  image "이미지" BINARY(1024)
+  legacy_flag "예전 표시" TINYINT
+  index `ux_상품_uuid` (product_uuid) [unique]
+}
+rel member(member_id) ||..o{ order(member_id) [on_delete: "CASCADE"]
+rel order(order_id) ||--o{ order_item(order_id) [on_delete: "CASCADE"]
+rel `상품`(product_code) |o..o{ order_item(product_code) [on_delete: "SET NULL"]
+---
+@dbtype member.display_name oracle `VARCHAR2(100 CHAR)`

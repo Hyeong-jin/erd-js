@@ -1,0 +1,398 @@
+erd-js .erd syntax summary (for coding agents writing .erd files)
+
+An .erd file is a plain-text database schema: tables, columns, indexes, relationships,
+groups, subject areas and canvas objects (notes, shapes, text, lines). It is not DBML or
+Mermaid; do not mix in their syntax. The first non-comment line must be the header: erd 1
+
+Complete example (online shop, 7 tables, follows the checklist near the end)
+
+```erd
+erd 1
+@target postgresql
+// Online shop: members place orders of products.
+table member "Member" [note: "Registered customer"] {
+  id "Member ID" BIGINT [pk, auto]
+  email "Email" VARCHAR(255) [nn, unique]
+  name "Name" VARCHAR(100) [nn]
+  grade "Grade" VARCHAR(10) [nn, default: "'BASIC'"]
+  joined_at "Joined at" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+  index ix_member_name (name)
+}
+table address "Address" {
+  id "Address ID" BIGINT [pk, auto]
+  member_id "Member ID" BIGINT [nn]
+  zip "Zip code" VARCHAR(10) [nn]
+  line1 "Address line" VARCHAR(200) [nn]
+  is_default "Default address" BOOLEAN [nn, default: "false"]
+}
+table category "Category" {
+  id "Category ID" INTEGER [pk, auto]
+  parent_id "Parent category ID" INTEGER
+  name "Name" VARCHAR(100) [nn]
+}
+table product "Product" {
+  id "Product ID" BIGINT [pk, auto]
+  category_id "Category ID" INTEGER [nn]
+  name "Name" VARCHAR(200) [nn]
+  price "Price" DECIMAL(12,2) [nn, default: "0"]
+  status "Status" VARCHAR(10) [nn, default: "'ON_SALE'"]
+}
+table orders "Order" {
+  id "Order ID" BIGINT [pk, auto]
+  member_id "Member ID" BIGINT [nn]
+  status "Status" VARCHAR(10) [nn, default: "'NEW'"]
+  total "Total" DECIMAL(12,2) [nn, default: "0"]
+  ordered_at "Ordered at" TIMESTAMP [nn, default: "CURRENT_TIMESTAMP"]
+  index ix_orders_member_time (member_id, ordered_at)
+}
+table order_item "Order item" {
+  order_id "Order ID" BIGINT [pk]
+  line_no "Line number" INTEGER [pk]
+  product_id "Product ID" BIGINT [nn]
+  qty "Quantity" INTEGER [nn, default: "1"]
+  unit_price "Unit price" DECIMAL(12,2) [nn]
+}
+table payment "Payment" {
+  id "Payment ID" BIGINT [pk, auto]
+  order_id "Order ID" BIGINT [nn, unique]
+  amount "Amount" DECIMAL(12,2) [nn]
+  paid_at "Paid at" TIMESTAMP
+}
+rel member(id) ||..o{ address(member_id) [on_delete: "CASCADE"]
+rel member(id) ||..o{ orders(member_id) "places"
+rel category(id) |o..o{ category(parent_id) "contains"
+rel category(id) ||..o{ product(category_id)
+rel orders(id) ||--o{ order_item(order_id) [on_delete: "CASCADE"]
+rel product(id) ||..o{ order_item(product_id)
+rel orders(id) ||..o| payment(order_id)
+group members "Members" [color: "#3b82f6", fill: "#eff6ff"] { member, address }
+group catalog "Catalog" [color: "#10b981", fill: "#ecfdf5"] { category, product }
+group sales "Sales" [color: "#f59e0b", fill: "#fffbeb"] { orders, order_item, payment }
+---
+@pos member 16 48
+@pos address 55 278
+@pos orders 491 607
+@pos order_item 934 690
+@pos payment 934 524
+@pos category 504 48
+@pos product 491 230
+```
+
+Lines
+
+- One statement per line. Indent table body lines with two spaces.
+- Order: header, optional @target line, tables, rel lines, group lines, area lines,
+  note/shape/text/line declarations, then a line with only --- and the tail lines
+  that start with @.
+- Comments are whole lines only. A comment line starts with two slashes after optional spaces:
+  // like this
+  Never put a comment at the end of another line.
+
+Names
+
+- A name is letters, digits and _ (example: order_item). Write it without quotes.
+  Use one case style for all physical names (snake_case, lower case).
+- Wrap any other name in backticks: `order item`, `group`.
+- Reserved words must always be wrapped in backticks when used as a name:
+  erd table index rel group area ix pos view viewport schema
+- Double quotes are only for logical (display) names and text values: "Order item".
+  In a double-quoted string write \" for a quote, \\ for a backslash, \n for a new line.
+- A column is identified as <table>.<column> (example: orders.member_id) in @dbtype lines,
+  @ext lines and in erd check messages.
+
+table
+
+  table <name> ["logical name"] [attributes] {
+    <column lines>
+    <index lines>
+  }
+
+- The closing } is on its own line. A table needs at least one column line.
+- Table attributes: color: "<css color>", collapsed, note: "<text>".
+  name: "<physical name>" and indexes: 0 are written by tools; keep them as they are.
+
+Column line
+
+  <name> ["logical name"] <TYPE>[(length) or (precision,scale)] [attributes]
+
+- One column per line. The type is one word such as BIGINT, VARCHAR(100), DECIMAL(12,2).
+- Column attributes:
+  pk                  primary key (implies NOT NULL; several pk columns make a composite key)
+  nn                  NOT NULL (columns are nullable by default)
+  unique              unique column
+  auto                auto increment
+  default: "<value>"  default value. The text inside the double quotes is copied into the
+                      DDL as written, so a text value needs SQL single quotes inside the
+                      double quotes: [default: "'ACTIVE'"]. Numbers, true, false, null,
+                      SQL keywords and function calls have no single quotes:
+                      [default: "0"], [default: "-1.5"], [default: "true"], [default: "null"],
+                      [default: "CURRENT_TIMESTAMP"], [default: "now()"].
+  precision: <n>      precision when it is not written in the type parentheses
+  scale: <n>          scale when it is not written in the type parentheses
+  note: "<text>"      comment
+- Attributes go in one pair of square brackets, separated by a comma and a space:
+  [pk, auto] or [nn, unique, default: "'x'"]. A flag is true when present (nn: false is allowed).
+- DDL export rewrites these defaults for the target database and adds a -- erd-js: comment
+  line for each. Any other value, and these values on a database not named here, are kept:
+    now()         SYSTIMESTAMP on oracle; CURRENT_TIMESTAMP on mssql, sqlite
+    GETDATE()     SYSTIMESTAMP on oracle; CURRENT_TIMESTAMP on postgresql, mysql, sqlite
+    SYSTIMESTAMP  CURRENT_TIMESTAMP on mssql, postgresql, mysql, sqlite
+    CURRENT_DATE  CAST(GETDATE() AS date) on mssql; (CURRENT_DATE) on mysql
+    UUID()        (UUID()) on mysql
+    true, false   1, 0 on oracle, mssql
+  With @target, erd check warns DEFAULT_UNSUPPORTED for a value the target database does not
+  accept and export cannot rewrite (SYSDATE outside oracle, NEWID() outside mssql, and so on).
+
+Types
+
+- Logical types (each maps to the right type of every database):
+  CHAR NCHAR VARCHAR NVARCHAR TEXT SMALLINT INTEGER BIGINT DECIMAL FLOAT BOOLEAN
+  DATE TIME TIMESTAMP BINARY UUID JSON
+- Aliases are read as the logical type: INT -> INTEGER, DATETIME -> TIMESTAMP,
+  BOOL -> BOOLEAN, NUMERIC -> DECIMAL, NUMBER -> DECIMAL, DOUBLE -> FLOAT, REAL -> FLOAT,
+  CLOB -> TEXT, VARCHAR2 -> VARCHAR, BLOB -> BINARY, BYTEA -> BINARY,
+  UNIQUEIDENTIFIER -> UUID, JSONB -> JSON.
+- Prefer the logical names. Any other type word is kept and exported as written.
+
+index
+
+  index <name> (<column>, <column>) [unique]
+
+- Inside a table body, after the column lines. The only index attribute is unique.
+
+rel (relationship)
+
+  rel <parent>(<columns>) <symbol> <child>(<columns>) ["label"] [attributes]
+
+- The parent columns are usually the parent primary key; the child columns are the FK columns,
+  in the same order. Declare the FK columns in the child table too.
+- The symbol has three parts: parent side, line, child side.
+  parent side: || exactly one, |o zero or one
+  line:        -- identifying (the FK is part of the child primary key), .. non-identifying
+  child side:  o{ zero or many, |{ one or many, || exactly one, o| zero or one
+  Example symbols: ||..o{ ||--o{ |o..o{ ||..|| ||..o|
+- |o on the parent side means the child row may have no parent (the FK may be null).
+  o{ on the child side means a parent row may have no children or many.
+- FK nullability must match the symbol: with -- or a || parent side the FK columns are
+  [nn] (or pk); with |o.. they have no nn. Otherwise erd check warns FK_NULL_RULE.
+- FK columns must have the same type as the parent columns (FK_TYPE_MISMATCH otherwise).
+- A self-referencing relationship names the same table twice:
+  rel category(id) |o..o{ category(parent_id)
+- Relationship attributes: on_delete: "<action>", on_update: "<action>" where the action is
+  "CASCADE", "SET NULL", "RESTRICT", "NO ACTION" or "SET DEFAULT".
+  linked: <column> is written by tools; keep it as it is.
+- There is no ref attribute on columns. A relationship is always its own rel line.
+
+group and area
+
+  group <id> "<name>" [attributes] { <table>, <table> }
+  area <id> "<name>" { <table>, <table> }
+
+- group draws a box around tables on the canvas. Group attributes: color: "<css color>",
+  fill: "<css color>", collapsed. A table is in at most one group.
+- area is a named subject area: its own tab that shows some of the tables.
+- Use a group when tables belong together as one module and should be drawn in one box.
+- Use a subject area when a reader needs a separate view of some tables (one business
+  process, one team); a table can be in many areas and has its own position in each.
+
+Layout (positions and sizes)
+
+- Units are pixels (px). @pos <table> <x> <y> is the top-left corner of the table box;
+  x grows to the right and y grows downward. Negative numbers are allowed.
+- Tables without @pos are laid out automatically by the editor; erd layout (below) writes
+  those positions into the file. Write @pos for every table when you care about the picture.
+- Table size, the same rule the editor draws with (used by erd layout and erd check):
+  height = 30 + 24 per shown column (a collapsed table counts only its pk columns)
+  width  = at least 120: the longest row ("name  TYPE  UQ NN  default  comment") plus
+           padding, about 7 px per character (10-12 px per Korean or CJK); no upper limit
+- Leave 40 px or more between boxes; 80 px between table columns and 60 px between rows
+  read well. A column of tables 320 px apart fits names and types of about 30 characters.
+- A group box surrounds its member tables: 16 px at the left, right and bottom and 48 px
+  at the top for the title. Keep other tables out of that box (leave room for the 48).
+- In a subject area tab a table uses its @apos position, or its @pos position when it has
+  no @apos line for that area.
+- erd check warns, per tab (the main canvas and each subject area):
+  TABLE_OVERLAP            two table boxes overlap
+  CANVAS_OBJECT_OVER_TABLE a note, shape or text box covers part of a table
+  GROUP_OVER_TABLE         a group box covers a table that is not in the group
+  Boxes that only touch at an edge do not overlap. A back-layer shape that holds a whole
+  table (an area background) is not a warning. Lines are not checked.
+
+Place tables with erd layout (it writes the @pos and @apos lines for you)
+
+  erd layout [--all | --fix-overlaps] [--write] [--format erd|json|yaml] <file>
+
+- Default: only tables without a position get one; existing positions stay as they are.
+  --all places every table again. --fix-overlaps moves only the tables that overlap (it
+  adds no new positions and cannot be used with --all).
+- The new file goes to standard output and a summary line to standard error. --write
+  rewrites the file instead. In an .erd file only @pos and @apos lines change.
+- A file with errors is refused (exit code 2): run erd check first and fix them. Exit code
+  0 means done; 3 is a usage, read or write problem. Run erd check again afterwards.
+
+Canvas objects and tabs
+
+  note <id> "<text>" [attributes]
+  shape <id> <kind> "<text>" [attributes]
+  text <id> "<text>" [attributes]
+  line <id> [attributes]
+
+- Write them after the area lines. Their places are tail lines:
+  @box <id> <x> <y> <w> <h>       note and shape (top-left corner, width, height)
+  @box <id> <x> <y> <w>           text (three numbers; the height follows the text)
+  @line <id> <end> <end>          an end is a table, note or shape id in the same tab,
+                                  or a free point written (x y)
+  Every object needs its @box or @line line. A box is at least 40 wide and 24 high.
+- Shape kinds: rect, rounded, ellipse, diamond, cylinder.
+- Colors (fill, color, textcolor) take a palette name, "#RRGGBB" or "none".
+  Palette names: red, yellow, green, teal, blue, purple, pink, gray.
+  fill: "none" leaves the box unpainted (a see-through note); color: "none" has no border.
+- note and shape attributes: fill, color, border: 1|2|4, dashed, size, textcolor, bold,
+  italic, align: "left"|"center"|"right", and the common ones below.
+- text attributes: size: 12|14|16|20|24|32, textcolor, bold, italic, align, and the common ones.
+- line attributes: color, border: 1|2|4, dashed, arrow: "none"|"start"|"end"|"both"
+  (default end), route: "elbow" (right-angle bends) or "curve" (without route a line is
+  straight), and the common ones.
+- Common attributes: area: "<area id>" puts the object in that subject area tab instead of
+  the main canvas; back or front sets the layer (a shape is back by default, a note and text
+  are front); locked stops dragging in the editor.
+- @apos <area> <table> <x> <y> places a table in one subject area tab.
+
+Second complete example (subject area tab, note, shape, text and a line)
+
+```erd
+erd 1
+table customer "Customer" {
+  id "Customer ID" BIGINT [pk, auto]
+  name "Name" VARCHAR(100) [nn]
+}
+table invoice "Invoice" {
+  id "Invoice ID" BIGINT [pk, auto]
+  customer_id "Customer ID" BIGINT [nn]
+  issued_on "Issued on" DATE [nn, default: "CURRENT_DATE"]
+}
+table invoice_line "Invoice line" {
+  invoice_id "Invoice ID" BIGINT [pk]
+  line_no "Line number" INTEGER [pk]
+  amount "Amount" DECIMAL(12,2) [nn]
+}
+rel customer(id) ||..o{ invoice(customer_id)
+rel invoice(id) ||--o{ invoice_line(invoice_id)
+area billing "Billing" { invoice, invoice_line }
+shape zone rounded "Billing" [fill: "blue", dashed]
+text title "Customer invoices" [size: 20, bold]
+note rule "Invoices are never deleted." [fill: "yellow"]
+line rule_link [route: "elbow"]
+note tab_note "Lines of one invoice" [area: "billing", fill: "green"]
+---
+@pos customer 40 80
+@pos invoice 360 80
+@pos invoice_line 360 260
+@apos billing invoice 40 80
+@apos billing invoice_line 360 80
+@box zone 720 40 280 360
+@box title 400 10 240
+@box rule 400 450 200 60
+@line rule_link rule invoice
+@box tab_note 360 220 200 60
+```
+
+Tail section after ---
+
+You write these lines (layout):
+  @pos <table> <x> <y>              table position on the main canvas
+  @apos <area> <table> <x> <y>      table position in one subject area tab
+  @box <id> <x> <y> <w> [<h>]       note, shape or text box
+  @line <id> <end> <end>            line ends
+
+Tools write these lines. Keep them as they are; do not invent new ones:
+  @id ...                           stable ids that differ from the default
+  @dbtype <table>.<column> <db> <TYPE>  type override for one database
+  @view names=<logical|physical|both> notation=<ie|idef1x> ...  display settings
+  @meta {...}                       schema metadata as JSON
+  @ext <target> {...}               extension data as JSON (for example column styles)
+
+- @target <db> (oracle, mssql, postgresql, mysql or sqlite) is usually line 2, right after
+  the header. It is not a tail line.
+- Keep the tail lines you write in this order: @pos lines, @apos lines, then @box and @line.
+
+Identifying relationship and backtick names
+
+```erd
+erd 1
+table `group` "Member group" {
+  id INT [pk]
+  `index` "Sort index" INT [nn]
+}
+table member_group "Membership" {
+  group_id INT [pk]
+  member_no INT [pk]
+}
+table coupon "Coupon" {
+  id INT [pk]
+  group_id INT
+}
+rel `group`(id) ||--o{ member_group(group_id)
+rel `group`(id) |o..o{ coupon(group_id)
+```
+
+Good ERD checklist
+
+1. Every table has a primary key (pk).
+2. Every FK column has the same type as the parent column it points to.
+3. FK columns behind a || parent side are nn; FK columns of an identifying (--) line are pk.
+4. Physical names use one case style (snake_case, lower case).
+5. Every table and every column has a logical name in double quotes.
+6. Text defaults quote the value in SQL single quotes: [default: "'NEW'"].
+7. No two boxes overlap: tables, notes, shapes, text and group boxes (see Layout).
+8. erd check ends with exit code 0: no errors and no warnings.
+
+Common mistakes (wrong -> right). Every wrong form below is an error in erd check,
+except the default one, which is a DEFAULT_UNQUOTED warning (the DDL would read a name).
+
+  wrong: member_id INT [ref: > member.id]
+  right: rel member(id) ||..o{ orders(member_id)
+
+  wrong: Ref: orders.member_id > member.id
+  right: rel member(id) ||..o{ orders(member_id)
+
+  wrong: member ||--o{ orders : places
+  right: rel member(id) ||..o{ orders(member_id) "places"
+
+  wrong: table "member" {
+  right: table member "Member" {
+
+  wrong: Table member {
+  right: table member {
+
+  wrong: "index" INT
+  right: `index` INT
+
+  wrong: id INT [primary key]
+  right: id INT [pk]
+
+  wrong: member_id INT [not null]
+  right: member_id INT [nn]
+
+  wrong: id INT [pk, increment]
+  right: id INT [pk, auto]
+
+  wrong: qty INT [default: 0]
+  right: qty INT [default: "0"]
+
+  wrong: status VARCHAR(10) [default: "ACTIVE"]
+  right: status VARCHAR(10) [default: "'ACTIVE'"]
+
+  wrong: unique index ux_member_ab (a, b)
+  right: index ux_member_ab (a, b) [unique]
+
+Check your file
+
+A clean file prints what was read, for example (the first example above):
+schema.erd: ok (7 tables, 32 columns, 7 relationships, 2 indexes, 3 groups)
+Compare the counts with what you wrote; a smaller number means a line was dropped.
+
+  npx @erd-js/cli check <file>
+  node packages/cli/dist/cli.js check <file>   (in the erd-js repository, before npm release)
+If the exit code is 0 or 1, every line was read (1 means warnings only).
+If it is 2, fix each reported line and run the check again. Aim for exit code 0.

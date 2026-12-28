@@ -1,0 +1,190 @@
+{
+  "schema": {
+    "version": 1,
+    "target": "postgresql",
+    "tables": [
+      {
+        "id": "dept",
+        "physicalName": "dept",
+        "comment": "Department",
+        "columns": [
+          {
+            "id": "dept.dept_id",
+            "physicalName": "dept_id",
+            "dataType": "INTEGER",
+            "nullable": false,
+            "primaryKey": true,
+            "autoIncrement": true
+          },
+          {
+            "id": "dept.dept_name",
+            "physicalName": "dept_name",
+            "dataType": "VARCHAR",
+            "length": 50,
+            "nullable": false,
+            "primaryKey": false,
+            "unique": true,
+            "comment": "Department's name"
+          },
+          {
+            "id": "dept.location",
+            "physicalName": "location",
+            "dataType": "VARCHAR",
+            "length": 100,
+            "physicalTypes": { "postgresql": "VARCHAR(100)" },
+            "nullable": true,
+            "primaryKey": false,
+            "defaultValue": "'Seoul'"
+          }
+        ]
+      },
+      {
+        "id": "Emp",
+        "physicalName": "Emp",
+        "columns": [
+          {
+            "id": "Emp.EmpId",
+            "physicalName": "EmpId",
+            "dataType": "BIGINT",
+            "nullable": false,
+            "primaryKey": true,
+            "autoIncrement": true
+          },
+          {
+            "id": "Emp.dept_id",
+            "physicalName": "dept_id",
+            "dataType": "INTEGER",
+            "nullable": true,
+            "primaryKey": false
+          },
+          {
+            "id": "Emp.emp_name",
+            "physicalName": "emp_name",
+            "dataType": "VARCHAR",
+            "length": 40,
+            "nullable": false,
+            "primaryKey": false,
+            "unique": true
+          },
+          {
+            "id": "Emp.hired_at",
+            "physicalName": "hired_at",
+            "dataType": "TIMESTAMP",
+            "nullable": false,
+            "primaryKey": false,
+            "defaultValue": "CURRENT_TIMESTAMP"
+          },
+          {
+            "id": "Emp.salary",
+            "physicalName": "salary",
+            "dataType": "DECIMAL",
+            "precision": 10,
+            "scale": 2,
+            "nullable": false,
+            "primaryKey": false,
+            "defaultValue": "0"
+          }
+        ],
+        "indexes": [
+          {
+            "id": "Emp:ix:xie1emp",
+            "name": "xie1emp",
+            "columnIds": ["Emp.dept_id", "Emp.emp_name"]
+          }
+        ]
+      },
+      {
+        "id": "project",
+        "physicalName": "project",
+        "columns": [
+          {
+            "id": "project.project_no",
+            "physicalName": "project_no",
+            "dataType": "SMALLINT",
+            "nullable": false,
+            "primaryKey": true,
+            "autoIncrement": true
+          },
+          {
+            "id": "project.code",
+            "physicalName": "code",
+            "dataType": "INTEGER",
+            "nullable": false,
+            "primaryKey": false,
+            "autoIncrement": true
+          },
+          {
+            "id": "project.seq_no",
+            "physicalName": "seq_no",
+            "dataType": "INTEGER",
+            "nullable": false,
+            "primaryKey": false,
+            "autoIncrement": true
+          },
+          {
+            "id": "project.lead_emp_id",
+            "physicalName": "lead_emp_id",
+            "dataType": "BIGINT",
+            "nullable": false,
+            "primaryKey": false
+          },
+          {
+            "id": "project.budget",
+            "physicalName": "budget",
+            "dataType": "DECIMAL",
+            "nullable": true,
+            "primaryKey": false
+          },
+          {
+            "id": "project.fee",
+            "physicalName": "fee",
+            "dataType": "money",
+            "nullable": true,
+            "primaryKey": false
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "dept(dept.dept_id)-Emp(Emp.dept_id)",
+        "parentTableId": "dept",
+        "parentColumnIds": ["dept.dept_id"],
+        "childTableId": "Emp",
+        "childColumnIds": ["Emp.dept_id"],
+        "identifying": false,
+        "parentCardinality": "zeroOrOne",
+        "childCardinality": "zeroOrMany",
+        "constraintName": "r_1",
+        "onDelete": "SET NULL"
+      },
+      {
+        "id": "Emp(Emp.EmpId)-project(project.lead_emp_id)",
+        "parentTableId": "Emp",
+        "parentColumnIds": ["Emp.EmpId"],
+        "childTableId": "project",
+        "childColumnIds": ["project.lead_emp_id"],
+        "identifying": false,
+        "parentCardinality": "one",
+        "childCardinality": "zeroOrMany",
+        "constraintName": "r_2",
+        "onDelete": "CASCADE",
+        "onUpdate": "NO ACTION"
+      }
+    ],
+    "groups": [],
+    "subjectAreas": []
+  },
+  "reports": [
+    { "line": 2, "column": 1, "message": "skipped statement \"SET client_encoding\"" },
+    { "line": 4, "column": 1, "message": "skipped statement \"CREATE SEQUENCE\"" },
+    { "line": 53, "column": 1, "message": "skipped expression index \"xie2emp\"" },
+    { "line": 55, "column": 1, "message": "skipped statement \"CREATE VIEW\"" },
+    { "line": 57, "column": 1, "message": "skipped statement \"GRANT SELECT\"" },
+    {
+      "line": 59,
+      "column": 39,
+      "message": "invalid statement \"CREATE TABLE\": expected NULL, found \",\""
+    }
+  ]
+}

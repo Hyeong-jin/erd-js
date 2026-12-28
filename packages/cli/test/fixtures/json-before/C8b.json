@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD21",
+          "source": "syntax",
+          "message": "expected \"(\"",
+          "line": 3,
+          "column": 12,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "index",
+            "name": "INT"
+          },
+          "details": {
+            "expected": "("
+          },
+          "sourceLine": "  index INT",
+          "hint": "\"index\" starts an index line. A column with a reserved name must be written in backticks.",
+          "suggestion": null,
+          "example": "  `index` INT",
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "manifestVersion": 1,
+  "id": "test.cmd",
+  "version": "1.0.0",
+  "api": "^0.1.0",
+  "parts": { "web": "web.mjs" },
+  "contributes": [
+    { "slot": "command", "scope": ["editor"] },
+    { "slot": "dialog", "scope": ["editor"] }
+  ]
+}

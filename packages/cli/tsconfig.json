@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // 실행 파일이라 node:fs·node:util·process를 쓴다.
+    "types": ["node"],
+    // core를 빌드하지 않고도 타입 검사·시험이 돌도록 core 소스를 직접 가리킨다(vitest.config.ts alias와 같은 대응).
+    // 배포 빌드(tsup)는 @erd-js/core를 외부 의존성으로 남기므로 이 대응을 쓰지 않는다.
+    "paths": {
+      "@erd-js/core/model": ["../core/src/model/index.ts"],
+      "@erd-js/core/yaml": ["../core/src/yaml/index.ts"],
+      "@erd-js/core/dialects": ["../core/src/dialects/index.ts"],
+      "@erd-js/core/layout": ["../core/src/layout/index.ts"]
+    }
+  },
+  "include": ["src", "test", "tsup.config.ts", "vitest.config.ts"]
+}

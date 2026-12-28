@@ -1,0 +1,14 @@
+schema.erd:1:1: error ERD10: expected the header line "erd 1"
+  > Table users {
+  dropped: nothing; 1 more problem on this line not shown, fix this one and run again
+  hint: The first line of an .erd file must be exactly "erd 1". Keywords are lowercase (table), and attributes are single words such as [pk].
+schema.erd:2:1: error ERD13: unknown line "id integer [primary "
+  >   id integer [primary key]
+  dropped: this line
+  hint: This indented line is outside any table block. A "}" or a failed table line above ended the block early, so this line was read as a top-level line.
+schema.erd:3:1: error ERD13: unknown line "}"
+  > }
+  dropped: this line
+  hint: This "}" has no open table block. A failed line above, or an earlier "}", already ended the block.
+schema.erd: 3 errors, 0 warnings
+syntax reference: npx @erd-js/cli syntax

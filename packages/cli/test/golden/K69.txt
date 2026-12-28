@@ -1,0 +1,6 @@
+schema.erd:5:1: error ERD69: canvas object "n" has no geometry line
+  > note n "N"
+  dropped: this element (line 5)
+  hint: Canvas object "n" needs a position line, for example @box <id> 40 40 200 120 (text takes three numbers: x y width), or @line <id> <end> <end> for a line.
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

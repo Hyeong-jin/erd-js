@@ -1,0 +1,6 @@
+schema.erd:7:1: error ERD67: duplicate geometry line for canvas object "n"
+  > @box n 1 1 100 60
+  dropped: this @box line
+  hint: Only one @box or @line line per canvas object is allowed. Remove the extra line.
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

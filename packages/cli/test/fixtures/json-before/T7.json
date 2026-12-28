@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD20",
+          "source": "syntax",
+          "message": "unexpected \"id INT [pk\"",
+          "line": 2,
+          "column": 11,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "table",
+            "name": "a"
+          },
+          "details": {},
+          "sourceLine": "table a { id INT [pk] }",
+          "hint": "A table block spans several lines: \"{\" ends the table line, each column has its own indented line, and \"}\" stands alone.",
+          "suggestion": null,
+          "example": "table a {\n  id INT [pk]\n}",
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

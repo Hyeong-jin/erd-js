@@ -1,0 +1,13 @@
+%% 오류 문장이 섞인 글: 읽을 수 있는 부분은 스키마가 된다
+erDiagram
+    CUSTOMER {
+        int id PK
+        string memo?
+        int a; int b
+    }
+    CUSTOMER ||--o{ ORDER
+    CUSTOMER u--o{ ITEM : x
+    title Orders
+    end
+    ORDER ||--|{ LINE : has
+    "unclosed ||--o{ X : y

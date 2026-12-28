@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>erd-js AI 명령창 예제</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        font-family: system-ui, sans-serif;
+      }
+      header {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 8px 12px;
+      }
+      /* 명령창과 내장 UI가 이 요소 안에 자리를 잡는다 */
+      #editor {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      #canvas {
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button type="button" id="open">AI에게 말하기</button>
+      <span>다이어그램을 누른 뒤 Cmd+K(Windows는 Ctrl+K)로도 열어요.</span>
+    </header>
+    <div id="editor"><div id="canvas"></div></div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

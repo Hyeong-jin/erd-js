@@ -1,0 +1,42 @@
+{
+  "name": "@erd-js/cli",
+  "version": "0.0.0",
+  "description": "erd-js command line — erd check reports problems in .erd, .erd.json and .erd.yaml files for people and coding agents",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hyeong-jin/erd-js.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://erd.gs-soft.app",
+  "bugs": "https://github.com/Hyeong-jin/erd-js/issues",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "bin": {
+    "erd": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:node": "node scripts/node-smoke.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "eval:prompts": "node eval/prompts.mjs",
+    "eval:grade": "node eval/grade.mjs"
+  },
+  "dependencies": {
+    "@erd-js/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@vitest/coverage-v8": "^5.1.0",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  }
+}

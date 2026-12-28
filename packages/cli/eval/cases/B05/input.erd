@@ -1,0 +1,6 @@
+erd 1
+table a {
+  id INT [pk]
+  n INT [default: 0]
+  at TIMESTAMP [default: now()]
+}

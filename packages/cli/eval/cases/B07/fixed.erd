@@ -1,0 +1,17 @@
+erd 1
+table member {
+  id INT [pk]
+}
+table orders {
+  id INT [pk]
+  member_id INT
+}
+table a {
+  id INT [pk]
+}
+table b {
+  id INT [pk]
+  a_id INT
+}
+rel member(id) ||..o{ orders(member_id)
+rel a(id) ||..o{ b(a_id)

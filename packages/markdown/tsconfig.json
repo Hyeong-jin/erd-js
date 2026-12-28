@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // renderErdBlocks와 시험(happy-dom·Playwright)이 DOM 타입을 쓴다. 모듈 최상위에서 DOM 전역을 쓰지 않는 것은
+    // scripts/check-dist.mjs(DOM 없는 Node에서 모든 exports 경로 import)가 지킨다.
+    "lib": ["ES2022", "DOM"],
+    // core를 빌드하지 않고도 타입 검사·시험이 돌도록 core 소스를 직접 가리킨다(vitest 설정 alias와 같은 대응).
+    // 배포 빌드(tsup)는 @erd-js/core를 외부 peer로 남기므로 이 대응을 쓰지 않는다.
+    "paths": {
+      "@erd-js/core": ["../core/src/index.ts"],
+      "@erd-js/core/ui": ["../core/src/ui/index.ts"]
+    }
+  },
+  "include": ["src", "test", "e2e", "tsup.config.ts", "vitest.config.ts", "playwright.config.ts"],
+  "exclude": ["e2e/out"]
+}

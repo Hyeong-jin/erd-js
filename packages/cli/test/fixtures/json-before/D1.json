@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 3,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD10",
+          "source": "syntax",
+          "message": "expected the header line \"erd 1\"",
+          "line": 1,
+          "column": 1,
+          "path": null,
+          "drop": "none",
+          "skipped": null,
+          "suppressed": 1,
+          "element": null,
+          "details": {},
+          "sourceLine": "Table users {",
+          "hint": "The first line of an .erd file must be exactly \"erd 1\". Keywords are lowercase (table), and attributes are single words such as [pk].",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        },
+        {
+          "severity": "error",
+          "code": "ERD13",
+          "source": "syntax",
+          "message": "unknown line \"id integer [primary \"",
+          "line": 2,
+          "column": 1,
+          "path": null,
+          "drop": "line",
+          "skipped": null,
+          "suppressed": null,
+          "element": null,
+          "details": {},
+          "sourceLine": "  id integer [primary key]",
+          "hint": "This indented line is outside any table block. A \"}\" or a failed table line above ended the block early, so this line was read as a top-level line.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        },
+        {
+          "severity": "error",
+          "code": "ERD13",
+          "source": "syntax",
+          "message": "unknown line \"}\"",
+          "line": 3,
+          "column": 1,
+          "path": null,
+          "drop": "line",
+          "skipped": null,
+          "suppressed": null,
+          "element": null,
+          "details": {},
+          "sourceLine": "}",
+          "hint": "This \"}\" has no open table block. A failed line above, or an earlier \"}\", already ended the block.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

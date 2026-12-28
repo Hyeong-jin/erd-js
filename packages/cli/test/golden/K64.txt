@@ -1,0 +1,6 @@
+schema.erd:10:9: error ERD64: table "b" is not in subject area "r"
+  > @apos r b 1 1
+  dropped: this @apos line
+  hint: Table "b" is not in area "r". Add it to the area line or remove this @apos line.
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

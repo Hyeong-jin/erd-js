@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "tables": [
+    {
+      "id": "member",
+      "physicalName": "member",
+      "columns": [
+        {
+          "id": "member.id",
+          "physicalName": "id",
+          "dataType": "INT",
+          "nullable": false,
+          "primaryKey": true
+        },
+        {
+          "id": "member.name",
+          "physicalName": "name",
+          "dataType": "VARCHAR",
+          "length": 40,
+          "nullable": true,
+          "primaryKey": false
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "orders",
+      "physicalName": "orders",
+      "columns": [
+        {
+          "id": "orders.id",
+          "physicalName": "id",
+          "dataType": "INT",
+          "nullable": false,
+          "primaryKey": true
+        },
+        {
+          "id": "orders.member_id",
+          "physicalName": "member_id",
+          "dataType": "INT",
+          "nullable": true,
+          "primaryKey": false
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 30
+      }
+    },
+    {
+      "id": "item",
+      "physicalName": "item",
+      "columns": [
+        {
+          "id": "item.id",
+          "physicalName": "id",
+          "dataType": "INT",
+          "nullable": false,
+          "primaryKey": true
+        }
+      ],
+      "position": {
+        "x": 1000,
+        "y": 0
+      },
+      "groupId": "g1"
+    },
+    {
+      "id": "gx",
+      "physicalName": "gx",
+      "columns": [
+        {
+          "id": "gx.id",
+          "physicalName": "id",
+          "dataType": "INT",
+          "nullable": false,
+          "primaryKey": true
+        }
+      ],
+      "position": {
+        "x": 1600,
+        "y": 0
+      },
+      "groupId": "g1"
+    },
+    {
+      "id": "mid",
+      "physicalName": "mid",
+      "columns": [
+        {
+          "id": "mid.id",
+          "physicalName": "id",
+          "dataType": "INT",
+          "nullable": false,
+          "primaryKey": true
+        }
+      ],
+      "position": {
+        "x": 1300,
+        "y": 0
+      }
+    },
+    {
+      "id": "extra",
+      "physicalName": "extra",
+      "columns": [
+        {
+          "id": "extra.id",
+          "physicalName": "id",
+          "dataType": "INT",
+          "nullable": false,
+          "primaryKey": true
+        }
+      ],
+      "position": {
+        "x": 1000,
+        "y": 800
+      }
+    },
+    {
+      "id": "alone",
+      "physicalName": "alone",
+      "columns": [
+        {
+          "id": "alone.id",
+          "physicalName": "id",
+          "dataType": "INT",
+          "nullable": false,
+          "primaryKey": true
+        }
+      ],
+      "position": {
+        "x": 3000,
+        "y": 3000
+      }
+    },
+    {
+      "id": "unplaced",
+      "physicalName": "unplaced",
+      "columns": [
+        {
+          "id": "unplaced.id",
+          "physicalName": "id",
+          "dataType": "INT",
+          "nullable": false,
+          "primaryKey": true
+        }
+      ]
+    }
+  ],
+  "relationships": [],
+  "groups": [
+    {
+      "id": "g1",
+      "name": "Items"
+    }
+  ],
+  "subjectAreas": [],
+  "canvasObjects": [
+    {
+      "id": "n1",
+      "kind": "note",
+      "x": 1010,
+      "y": 810,
+      "w": 100,
+      "h": 60,
+      "text": "front note"
+    }
+  ]
+}

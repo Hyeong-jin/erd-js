@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "tables": [
+    {
+      "id": "a",
+      "physicalName": "a",
+      "columns": [
+        {
+          "id": "a.id",
+          "physicalName": "id",
+          "dataType": "INT",
+          "nullable": false,
+          "primaryKey": true
+        }
+      ]
+    },
+    {
+      "id": "a",
+      "physicalName": "a",
+      "columns": [
+        {
+          "id": "a.id",
+          "physicalName": "id",
+          "dataType": "INT",
+          "nullable": false,
+          "primaryKey": true
+        }
+      ]
+    }
+  ],
+  "relationships": [],
+  "groups": [],
+  "subjectAreas": []
+}

@@ -1,0 +1,13 @@
+{
+  "id": "B07",
+  "kind": "repair",
+  "intent": "One member has many orders through orders.member_id, and one a has many b through b.a_id.",
+  "assertions": [
+    ["relationshipCount", 2],
+    ["oneToMany", "member", "orders"],
+    ["oneToMany", "a", "b"],
+    ["columns", "orders", ["id", "member_id"]],
+    ["columns", "b", ["id", "a_id"]]
+  ],
+  "source": "research.md §4 R8, R9"
+}

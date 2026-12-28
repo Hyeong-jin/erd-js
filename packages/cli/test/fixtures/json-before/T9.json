@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD22",
+          "source": "syntax",
+          "message": "expected table name",
+          "line": 2,
+          "column": 7,
+          "path": null,
+          "drop": "block",
+          "skipped": 2,
+          "suppressed": null,
+          "element": {
+            "kind": "table",
+            "name": "회원"
+          },
+          "details": {
+            "expected": "table name"
+          },
+          "sourceLine": "table 회원 {",
+          "hint": "Names that are not ASCII letters, digits, or \"_\" must be written in backticks. Use the same backticks wherever the name is referenced.",
+          "suggestion": null,
+          "example": "table `회원` {",
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

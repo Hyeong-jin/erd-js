@@ -1,0 +1,13 @@
+{
+  "id": "B11",
+  "kind": "repair",
+  "intent": "Two different tables were given the same name by mistake. Give them different names and keep every column of both.",
+  "assertions": [
+    ["tableCount", 2],
+    ["distinctTableNames"],
+    ["noDiagnostic", "DUPLICATE_"],
+    ["someTableHas", ["id", "email"]],
+    ["someTableHas", ["id", "member_id", "total"]]
+  ],
+  "source": "research.md §4 T3"
+}

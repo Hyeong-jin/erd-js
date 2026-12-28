@@ -1,0 +1,8 @@
+erd 1
+table member {
+  id INT [pk]
+  email VARCHAR(255) [nn]
+  grade CHAR(1) [nn]
+  joined_at TIMESTAMP
+  index ux_member_email_grade (email, grade) [unique]
+}

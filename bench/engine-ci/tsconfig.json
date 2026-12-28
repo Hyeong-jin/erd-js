@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    // 수집 도구는 엔진 브라우저 시험 페이지(packages/core/e2e/support)를 그대로 빌드해 쓴다.
+    "lib": ["ES2022", "DOM"],
+    "paths": {
+      "@erd-js/bench-data": ["../../packages/bench-data/src/index.ts"],
+      "@erd-js/core/model": ["../../packages/core/src/model/index.ts"],
+      // SPEC-DB-001 M4: 시험 페이지(ui-m3-harness.ts)가 가져오는 @erd-js/ddl 소스의 dialects import.
+      // CI는 빌드 전에 타입 검사를 하므로 dist 대신 소스를 가리킨다.
+      "@erd-js/core/dialects": ["../../packages/core/src/dialects/index.ts"],
+      // SPEC-PLUGIN-002 M5: 시험 페이지(plugin-harness.ts)가 가져오는 @erd-js/plugin-domain 소스의 타입 import.
+      // packages/core/tsconfig.json과 같은 까닭으로 빌드 전 타입 검사에서도 풀리게 소스를 가리킨다.
+      "@erd-js/core/plugins": ["../../packages/core/src/plugins/index.ts"],
+      "@erd-js/plugin-api": ["../../packages/plugin-api/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

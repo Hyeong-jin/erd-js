@@ -1,0 +1,12 @@
+%% expect mermaid.meta-syntax 11:8
+erDiagram
+    CUSTOMER {
+        int id PK
+    }
+    ORDER {
+        int CUSTOMER_id FK
+    }
+    CUSTOMER ||--o{ ORDER : places
+    %% erd-js:meta 1
+    %% erd-js:pos "CUSTOMER" x 12.5
+    %% erd-js:pos "ORDER" -30 0

@@ -1,0 +1,11 @@
+erd 1
+table p {
+  a INT [pk]
+  b INT [pk]
+}
+table c {
+  id INT [pk]
+  pa INT
+  pb INT
+}
+rel p(a, b) ||..o{ c(pa, pb)

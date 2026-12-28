@@ -1,0 +1,20 @@
+%% FK 표시 속성: plan-audit 2회차 N1 반례(AC-MMD-008 (아) 첫 글)와 같은 부모 두 번 참조
+erDiagram
+    CUSTOMER {
+        int id PK
+    }
+    P2 {
+        int id PK
+    }
+    ORDER {
+        int P2_id FK
+        int y FK
+    }
+    CUSTOMER ||--o{ ORDER : a
+    P2 ||--o{ ORDER : b
+    INVOICE {
+        int CUSTOMER_id FK
+        string buyer FK
+    }
+    CUSTOMER ||..o{ INVOICE : bills
+    CUSTOMER ||..o{ INVOICE : ships

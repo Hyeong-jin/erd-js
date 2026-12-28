@@ -1,0 +1,1734 @@
+/* 쇼케이스 공통 스타일. 흰 바탕에 글과 가는 선만 쓰고, 강조색은 편집기의 테이블 머리 색에서 가져온다. */
+
+:root {
+  color-scheme: light dark;
+
+  --canvas: #ffffff;
+  /* 글 사이 가는 구분선(장식). 누를 수 있는 것의 테두리는 --rule */
+  --line: #dde2e8;
+  --surface: #ffffff;
+  --ink: #17202b;
+  --muted: #566273;
+  /* 경계선(카드·입력칸·단추 테두리, 구분선): 바탕(--canvas·--surface·--code-bg)과 3:1 이상(WCAG 1.4.11, SPEC-SITE-003 M4 F-01) */
+  --rule: #7f8a99;
+  --relation: #2b5c8a;
+  --relation-soft: #e9f0f6;
+  --code-bg: #f0f3f7;
+  /* 코드 뷰어 색(SPEC-SITE-003 REQ-DOC-006): 공용 HighlightStyle(code-viewer/highlight.ts)이 쓴다. 모두 --code-bg·--surface에 4.5:1 이상 */
+  --code-ink: #17202b;
+  --code-comment: #5b6675;
+  --code-keyword: #7a35a8;
+  --code-string: #1b6b34;
+  --code-number: #9a4400;
+  --code-name: #0b5b82;
+  --code-attr: #1f5fbf;
+  --code-op: #4d5866;
+  --code-gutter: #5b6675;
+  --code-selection: #d7e3f7;
+  /* 입력 오류(데이터 형식 칸) */
+  --danger: #b3261e;
+  --danger-soft: #fcebea;
+
+  --font-ui:
+    system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic',
+    sans-serif;
+  --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, 'D2Coding', monospace;
+
+  --gutter: 16px;
+  --content-max: 72rem;
+  /* 고정 사이트 머리 높이(좁은 화면: 이름 줄). 초점 스크롤 여백과 따라 내려오는 편집기가 같이 쓴다(SPEC-SITE-003 M4 F-02) */
+  --header-height: 3.25rem;
+  --radius-entity: 3px;
+  --radius-control: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #14191f;
+    --line: #2b343e;
+    --surface: #14191f;
+    --ink: #e4e9ef;
+    --muted: #9aa6b4;
+    --rule: #5d6b7c;
+    --relation: #7fb2dd;
+    --relation-soft: #1d2d3b;
+    --code-bg: #111820;
+    --code-ink: #e4e9ef;
+    --code-comment: #8f9bab;
+    --code-keyword: #d0a8f5;
+    --code-string: #8fd8a5;
+    --code-number: #f2b37f;
+    --code-name: #7fcbeb;
+    --code-attr: #8db4f7;
+    --code-op: #aeb8c4;
+    --code-gutter: #9aa6b4;
+    --code-selection: #263a5a;
+    --danger: #f2a19b;
+    --danger-soft: #3a1f1e;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  /* 키보드 초점이 고정 머리 밑에 가려지지 않게 스크롤을 머리 아래 8px에서 멈춘다(WCAG 2.4.11, F-02) */
+  scroll-padding-top: calc(var(--header-height) + 0.5rem);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* 한국어 사이트: 낱말 가운데에서 줄을 바꾸지 않는다("얼/마나"). 칸보다 긴 낱말만 넘침 없이 끊는다(M4 F-05) */
+:root:lang(ko) body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+#app {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+a {
+  color: var(--relation);
+}
+
+:focus-visible {
+  outline: 2px solid var(--relation);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: -100px;
+  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--relation);
+  border-radius: var(--radius-control);
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* 머리 */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.site-header-inner {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.site-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand-mark {
+  fill: none;
+  stroke: var(--relation);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.brand-mark rect {
+  fill: var(--relation-soft);
+}
+
+.brand-name {
+  font-family: var(--font-code);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.lang-option {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.site-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* 좁은 화면 메뉴 단추. 넓은 화면에서는 숨기고 메뉴를 늘 보인다(아래 48rem 미디어 쿼리) */
+.menu-toggle {
+  display: none;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.menu-toggle[aria-expanded='true'] {
+  border-color: var(--relation);
+  background: var(--relation-soft);
+}
+
+.menu-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.lang-option + .lang-option {
+  border-left: 1px solid var(--rule);
+}
+
+.lang-option[aria-pressed='true'] {
+  background: var(--relation-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.lang-option:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 페이지 메뉴: 좁은 화면에서는 가로로 밀어 본다 */
+
+.site-nav {
+  margin: 0 calc(-1 * var(--gutter));
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.nav-list {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0 var(--gutter);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.55rem 0.6rem 0.65rem;
+  border-bottom: 2px solid transparent;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+/* hover 모양은 hover가 되는 기기에서만(터치 뒤 남지 않게, M4 F-14) */
+@media (hover: hover) {
+  .nav-link:hover {
+    color: var(--ink);
+  }
+}
+
+.nav-link[aria-current='page'] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* 좁은 화면: 메뉴 단추로 여닫는 세로 목록. 지금 페이지는 왼쪽 띠로 표시한다 */
+@media (max-width: 47.99rem) {
+  .menu-toggle {
+    display: inline-flex;
+  }
+
+  /* 이름·언어 단추·메뉴 단추가 375px 한 줄에 들어가게 좁힌다 */
+  .site-bar {
+    gap: 0.5rem;
+  }
+
+  .site-bar-actions {
+    gap: 0.375rem;
+  }
+
+  .brand {
+    gap: 0.4rem;
+  }
+
+  .brand-name,
+  .lang-option,
+  .menu-toggle {
+    white-space: nowrap;
+  }
+
+  .lang-option {
+    padding-inline: 0.5rem;
+  }
+
+  .menu-toggle {
+    padding-inline: 0.55rem;
+  }
+}
+
+/* 320px: 표지 그림을 빼고 이름 글자만 남긴다 */
+@media (max-width: 22rem) {
+  .brand-mark {
+    display: none;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .site-nav[data-open='false'] {
+    display: none;
+  }
+
+  .site-nav {
+    margin: 0;
+    padding-bottom: 0.5rem;
+    overflow: visible;
+    border-top: 1px solid var(--rule);
+  }
+
+  .nav-list {
+    flex-direction: column;
+    gap: 0;
+    padding: 0.25rem 0 0;
+    white-space: normal;
+  }
+
+  .nav-link {
+    display: flex;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 0;
+    border-left: 2px solid transparent;
+  }
+
+  .nav-link[aria-current='page'] {
+    border-left-color: var(--relation);
+    background: var(--relation-soft);
+  }
+
+  /* 좁은 화면: 메뉴가 화면보다 길면 메뉴 안에서 스크롤한다(plan.md R11) */
+  .site-nav[data-open='true'] {
+    max-height: calc(100dvh - 3.5rem);
+    overflow-y: auto;
+  }
+}
+
+/* 본문 */
+
+.site-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 2rem var(--gutter) 3rem;
+}
+
+.site-main:focus {
+  outline: none;
+}
+
+/* 페이지 머리. 읽기 길이는 .page-head-lead의 max-width가 맡는다 */
+
+.page-head {
+  margin: 1.5rem 0 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.page-head h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* 페이지를 옮기면 제목이 코드로 초점을 받는다(page-focus.ts). 누를 수 있는 요소가 아니므로 테두리를 그리지 않는다 */
+.page-head h1:focus {
+  outline: none;
+}
+
+.page-head-lead {
+  margin: 0;
+  max-width: 40em;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+.text-link {
+  text-underline-offset: 0.2em;
+}
+
+/* 코드 조각 */
+
+.snippet {
+  max-width: 46rem;
+  margin: 0 0 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-entity);
+}
+
+.snippet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0.5rem 0.35rem 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* 이름도 표시도 없으면 띠를 그리지 않고 복사 단추만 코드 바탕 위에 둔다 */
+.snippet-bar:not(:has(> :not(.snippet-copy))) {
+  padding-bottom: 0;
+  border-bottom: 0;
+  background: var(--code-bg);
+}
+
+.snippet-caption {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.snippet-copy {
+  margin-left: auto;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .snippet-copy:hover {
+    border-color: var(--relation);
+  }
+}
+
+/* 긴 줄은 접는다: 좁은 기능 칸에서 가로 스크롤 막대가 보이지 않는 환경(macOS 겹침 스크롤 막대)에서도 끝까지 읽힌다.
+   복사 버튼은 원래 줄 그대로 복사한다 */
+.snippet pre {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--code-bg);
+  font-family: var(--font-code);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.snippet-status {
+  margin: 0;
+  padding: 0 1rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.snippet-status:not(:empty) {
+  padding-block: 0.4rem;
+  border-top: 1px solid var(--rule);
+}
+
+/* 바닥글 */
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.site-footer p {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 1rem var(--gutter);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* 편집기 틀: 크기가 정해진 에디터 루트. 내장 UI 부품 자리가 이 안에 겹쳐 들어온다(@erd-js/core/ui) */
+
+.erd-frame {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-entity);
+}
+
+.erd-frame--hero {
+  height: clamp(420px, 72vh, 720px);
+}
+
+.erd-frame--panel {
+  height: clamp(380px, 64vh, 640px);
+}
+
+/* 캔버스 호스트는 위치 지정 요소가 아니어야 한다. 내장 UI 부품 자리는 position:absolute(z-index 없음)로 에디터 루트에 들어가고,
+   툴바 자리는 DOM에서 캔버스 호스트보다 앞이다. 호스트를 위치 지정하면 그리기 순서상 캔버스가 툴바를 덮는다.
+   React 래퍼(@erd-js/react)와 같이 width·height 100%인 일반 블록으로 둔다(test/styles-contract.test.ts) */
+.erd-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* 내장 UI 페이지: 속성 패널(240px)과 다이어그램이 함께 들어가도록 편집기를 본문 폭 전체로 두고 기능 목록은 그 아래에 둔다.
+   아래 .demo-layout 두 칸 규칙보다 앞에 있으므로 선택자를 두 클래스로 써서 이긴다 */
+@media (min-width: 64rem) {
+  .demo-layout.demo-layout--stacked {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .demo-layout--stacked .demo-stage {
+    position: static;
+  }
+
+  .demo-layout--stacked .demo-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr));
+    align-items: start;
+    gap: 2.5rem 2rem;
+  }
+}
+
+.demo-note {
+  margin: 0 0 0.75rem;
+  max-width: 40em;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.demo-hint,
+.demo-status {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* 결과 줄은 비어 있어도 높이를 지켜 아래 내용이 들썩이지 않게 한다 */
+.demo-status {
+  min-height: 1.4em;
+}
+
+/* 기능 페이지: 넓은 화면에서는 편집기(왼쪽, 따라 내려옴) + 기능 목록(오른쪽) */
+
+.demo-layout {
+  display: grid;
+  gap: 2rem;
+}
+
+.demo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+@media (min-width: 64rem) {
+  .demo-layout {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+  }
+
+  .demo-stage {
+    position: sticky;
+    /* 고정된 사이트 머리(이름 줄 + 메뉴 두 묶음 줄, 넓은 화면 약 144px) 아래 8px. 초점 스크롤 여백과 같은 변수(M4 F-02) */
+    top: calc(var(--header-height) + 0.5rem);
+  }
+}
+
+/* 좁은 화면(64rem 미만)에서는 데모 단추가 다이어그램 아래 멀리 있어 결과가 화면 밖이다(M4 F-09, 375 px에서 1~4천 px).
+   단추가 많은 쪽(.demo-layout--pin)은 편집기 칸(다이어그램 + 안내·결과 줄)을 머리 아래에 붙여 두고 다이어그램을 낮춰,
+   아래 절의 단추를 누를 때도 결과가 보이게 한다. 화면이 낮으면(가로로 든 휴대폰) 붙이지 않는다. 넓은 화면 규칙은 그대로 */
+@media (max-width: 63.99rem) and (min-height: 36rem) {
+  .demo-layout--pin .demo-stage {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 1;
+    padding-block: 0.5rem;
+    background: var(--canvas);
+    box-shadow: 0 1px 0 var(--rule);
+  }
+
+  .demo-layout--pin .erd-frame--panel {
+    height: clamp(200px, 38vh, 340px);
+  }
+
+  /* CM6 줄 번호 칸(z-index 200) 같은 목록 안 층이 붙은 칸 위로 올라오지 않게 목록을 한 층에 가둔다 */
+  .demo-layout--pin .demo-list {
+    position: relative;
+    z-index: 0;
+  }
+
+  /* 키보드 초점 스크롤도 머리와 붙은 칸(demo-block.ts가 잰 높이) 아래에서 멈춘다(WCAG 2.4.11, F-02와 같은 뜻) */
+  html:has(.demo-layout--pin) {
+    scroll-padding-top: calc(var(--header-height) + var(--pinned-stage-height, 0px) + 0.5rem);
+  }
+}
+
+.demo-block h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.demo-block-text {
+  margin: 0 0 0.75rem;
+  max-width: 40em;
+}
+
+.demo-block .snippet {
+  max-width: none;
+  margin-bottom: 0;
+}
+
+/* 한 절에 조각이 둘 이상 이어지면 붙어 보이지 않게 절 안 간격(설명·컨트롤 줄과 같은 0.75rem)으로 띄운다(sync 감사 F11) */
+.demo-block .snippet + .snippet {
+  margin-top: 0.75rem;
+}
+
+.demo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+/* 새 기능 페이지(SPEC-SITE-003 M2). 공용 어휘(demo-block 등) 위에 꼭 필요한 것만 더한다 — 다듬기는 M4 */
+
+.publish-badge {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.demo-block-text code,
+.doc-list code,
+.doc-related code {
+  font-family: var(--font-code);
+  font-size: 0.875em;
+}
+
+.demo-block-text code,
+.doc-list code,
+.doc-related code {
+  padding: 0 0.25em;
+  border-radius: var(--radius-control);
+  background: var(--code-bg);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.doc-list {
+  max-width: 40em;
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.doc-list li + li {
+  margin-top: 0.3rem;
+}
+
+.doc-output {
+  margin-bottom: 0.75rem;
+}
+
+/* 관련 SPEC 줄: 본문 글꼴, SPEC 번호만 코드(위 .doc-related code, M4 F-12) */
+.doc-related {
+  margin: 2.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.demo-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9375rem;
+}
+
+.demo-field input[type='search'],
+.demo-field + input[type='text'],
+.demo-field input[type='text'] {
+  min-height: 2.25rem;
+}
+
+/* 화면 맞춤 페이지: 위쪽 보기 여백이 가리는 띠(포인터를 받지 않음) */
+.erd-frame--insets {
+  position: relative;
+}
+
+.inset-band {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  border-bottom: 1px dashed var(--relation);
+  background: var(--relation-soft);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* 내장 UI 옵션 페이지: 바깥 툴바 자리(비어 있으면 높이 없음) */
+.toolbar-outside:not(:empty) {
+  margin-bottom: 0.5rem;
+}
+
+/* 컨트롤 */
+
+.demo-button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .demo-button:hover {
+    background: var(--surface);
+  }
+}
+
+.demo-segment {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.demo-segment label {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.demo-segment label + label {
+  border-left: 1px solid var(--rule);
+}
+
+.demo-segment input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.demo-segment span {
+  padding: 0.35rem 0.9rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.demo-segment input:checked + span {
+  background: var(--relation-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.demo-segment input:focus-visible + span {
+  outline: 2px solid var(--relation);
+  outline-offset: -2px;
+}
+
+.demo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+
+.demo-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--relation);
+}
+
+.demo-check code {
+  font-family: var(--font-code);
+  font-size: 0.875rem;
+}
+
+.demo-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0 1rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.demo-checks legend {
+  padding: 0 0.3rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* 내장 UI 페이지의 호스트 부품(속성 패널 자리에 들어가는 선택 요약) */
+.selection-summary {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--relation);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+/* 코드 입력칸(데이터 형식 칸, DDL 출력·가져오기). 긴 줄은 접지 않고 칸 안에서 가로로 스크롤한다 */
+.code-area {
+  display: block;
+  width: 100%;
+  min-height: 16rem;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--code-bg);
+  color: var(--ink);
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre;
+  tab-size: 2;
+  resize: vertical;
+}
+
+/* 코드 뷰어(SPEC-SITE-003): CM6 편집기 틀. 올리기 전·불러오기 실패 때의 대체 요소(.snippet pre, .code-area)는 기존 규칙을 그대로 쓴다.
+   색·글꼴·줄 번호·초점 테두리는 code-viewer/highlight.ts의 테마가 --code-* 변수로 맡는다 */
+/* 접지 않는 입력칸의 긴 줄이 칸 너비를 밀어 페이지가 가로로 넘치지 않게 한다(편집기 안에서 가로로 밂) */
+.code-viewer {
+  min-width: 0;
+  contain: inline-size;
+}
+
+.snippet .cm-editor {
+  font-size: 0.875rem;
+}
+
+.snippet .cm-editor.cm-focused {
+  outline-offset: -2px;
+}
+
+/* 긴 줄은 접는다(조각은 EditorView.lineWrapping, .snippet pre와 같은 뜻) */
+.snippet .cm-content {
+  padding-block: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+/* 입력칸: 대체 textarea의 rows만큼 높이, 긴 줄은 칸 안에서 가로로 밂 */
+.code-viewer--pane .cm-editor {
+  height: calc(var(--code-viewer-rows, 12) * 1.55em + 1.5rem + 2px);
+  min-height: 16rem;
+  overflow: hidden;
+  resize: vertical;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  font-size: 0.8125rem;
+}
+
+.code-viewer--pane .cm-content {
+  padding-block: 0.75rem;
+}
+
+/* 빈 칸 안내 글(DDL 출력 등)은 접지 않는 칸에서도 칸 폭 안에서 접는다(M4 F-04).
+   width 0은 칸의 내용 폭 계산에 들어가지 않고, 그릴 때 min-width 100%가 줄 폭을 채운다 */
+.code-viewer--pane .cm-placeholder {
+  display: inline-block;
+  width: 0;
+  min-width: 100%;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.code-viewer--readonly .cm-editor {
+  --code-bg: var(--surface);
+}
+
+.code-viewer--invalid .cm-editor {
+  border-color: var(--danger);
+}
+
+.code-area:focus-visible {
+  outline: 2px solid var(--relation);
+  outline-offset: 1px;
+}
+
+.code-area[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.code-area[readonly] {
+  background: var(--surface);
+}
+
+/* 좁은 화면: 사이트가 만든 글 입력칸과 코드 칸은 16px. 16px보다 작은 칸에 초점이 가면 iOS Safari가 페이지를 확대한다(M4 F-08).
+   다이어그램 안 내장 UI(packages/core/ui)의 칸은 엔진 몫이라 여기서 바꾸지 않는다 */
+@media (max-width: 47.99rem) {
+  .code-area,
+  .code-viewer--pane .cm-editor,
+  .demo-field input[type='search'],
+  .demo-field input[type='text'],
+  .demo-field + input[type='text'] {
+    font-size: 1rem;
+  }
+}
+
+/* 데이터 형식: 좁은 화면에서는 위아래로, 넓은 화면에서는 세 칸 나란히 */
+.format-panes {
+  margin: 0 0 2.5rem;
+}
+
+.format-grid {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 0.75rem;
+}
+
+@media (min-width: 64rem) {
+  .format-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.format-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.format-pane-label {
+  font-weight: 600;
+}
+
+.format-error {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--danger);
+  background: var(--danger-soft);
+  font-size: 0.875rem;
+}
+
+.format-error p {
+  margin: 0 0 0.25rem;
+}
+
+.format-error ul,
+.result-list ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+/* DB 타입과 DDL: 다섯 DB 단추가 좁은 칸에서 줄을 바꿀 수 있게 한다 */
+.demo-segment.demo-segment--wrap {
+  flex-wrap: wrap;
+}
+
+.ddl-output,
+.ddl-import {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+}
+
+.ddl-output-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ddl-import .demo-button {
+  align-self: flex-start;
+}
+
+.result-list {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.result-list p {
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+}
+
+/* React: 제어·비제어 데모를 넓은 화면에서 나란히, 좁은 화면에서는 위아래로 */
+.react-hint {
+  margin: -1rem 0 1.5rem;
+}
+
+.react-grid {
+  display: grid;
+  gap: 3rem 2rem;
+}
+
+@media (min-width: 64rem) {
+  .react-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* ErdEditor 루트(에디터 루트) 높이. 너비는 칸을 채운다 */
+.erd-frame--react {
+  height: clamp(360px, 58vh, 480px);
+}
+
+.react-controls {
+  margin: 0.75rem 0;
+}
+
+.react-state {
+  margin: 0;
+  color: var(--ink);
+}
+
+/* Markdown: 넓은 화면에서는 원문(왼쪽)과 미리 보기(오른쪽), 좁은 화면에서는 위아래로 */
+.md-stage {
+  margin: 0 0 3rem;
+}
+
+.md-workbench {
+  display: grid;
+  gap: 1.5rem 2rem;
+  margin-top: 0.75rem;
+}
+
+@media (min-width: 64rem) {
+  .md-workbench {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+}
+
+.md-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.md-pane-label {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* 미리 보기는 문서처럼 읽힌다: 엔터티 상자 같은 틀 안의 본문 글 */
+.md-preview {
+  min-height: 28rem;
+  padding: 0.25rem 1.25rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-entity);
+}
+
+.md-preview h2,
+.md-preview h3 {
+  margin: 1.25rem 0 0.4rem;
+  line-height: 1.3;
+}
+
+.md-preview h2 {
+  font-size: 1.25rem;
+}
+
+.md-preview h3 {
+  font-size: 1.0625rem;
+}
+
+.md-preview p {
+  margin: 0 0 0.75rem;
+  max-width: 40em;
+}
+
+.md-preview code {
+  font-family: var(--font-code);
+  font-size: 0.875em;
+}
+
+.md-preview pre {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  overflow-x: auto;
+  background: var(--code-bg);
+  border-radius: var(--radius-control);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* renderErdBlocks가 만든 다이어그램 자리(크기·위치는 라이브러리가 인라인으로 정한다) */
+.md-preview .erd-js-frame {
+  margin: 0 0 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-entity);
+}
+
+.md-preview .erd-js-still pre {
+  margin: 0;
+  border-radius: 0;
+}
+
+.md-preview .erd-js-errors {
+  margin: 0 0 0.5rem;
+  color: var(--danger);
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 64rem) {
+  .md-blocks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 2.5rem 2rem;
+  }
+}
+
+.md-blocks .demo-block + .demo-block {
+  margin-top: 2.5rem;
+}
+
+@media (min-width: 64rem) {
+  .md-blocks .demo-block + .demo-block {
+    margin-top: 0;
+  }
+}
+
+/* 성능 페이지(SPEC-SITE-002): 기준 기기 안내, 결과·환경 표, 꺼진 컨트롤, 바쁨 표시 */
+.perf-disclaimer {
+  margin: -1rem 0 2rem;
+  max-width: 48em;
+}
+
+.perf-layout .demo-button:disabled,
+.perf-layout fieldset:disabled,
+.perf-layout .demo-check:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.perf-layout fieldset:disabled label {
+  cursor: not-allowed;
+}
+
+/* 이름(dt)과 값(dd)을 두 칸으로. 값은 숫자가 바뀌어도 줄이 흔들리지 않게 고정폭 숫자로 */
+.perf-table {
+  display: grid;
+  grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.perf-table dt {
+  color: var(--muted);
+}
+
+.perf-table dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.perf-approximation {
+  display: inline-block;
+  margin: 0 0 0.75rem;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--relation);
+  border-radius: var(--radius-control);
+  background: var(--relation-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* 준비·측정 중: 결과 줄 앞에 깜박이는 점. 동작 줄이기 설정에서는 깜박이지 않는다 */
+.perf-layout[aria-busy='true'] .perf-status::before {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: var(--relation);
+  animation: perf-pulse 1s ease-in-out infinite;
+}
+
+@keyframes perf-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .perf-layout[aria-busy='true'] .perf-status::before {
+    animation: none;
+  }
+}
+
+/* ───────── 한 줄 메뉴, 홈, 플레이그라운드, 하위 목차 ───────── */
+
+/* 머리 한 줄: 로고 · 메뉴 · 언어 */
+@media (min-width: 48rem) {
+  .site-bar .site-nav {
+    flex: 1;
+    margin: 0;
+  }
+  .site-bar .nav-list {
+    padding: 0;
+    justify-content: center;
+  }
+  .site-bar .nav-link {
+    padding-block: 0.95rem 0.85rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  .site-bar {
+    flex-wrap: wrap;
+  }
+  .site-bar .site-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+/* 내부 SPEC 번호는 방문자에게 보이지 않게(D8) */
+.doc-related {
+  display: none;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button--primary {
+  border-color: var(--relation);
+  background: var(--relation);
+  color: var(--surface);
+}
+@media (hover: hover) {
+  .button:hover {
+    border-color: var(--relation);
+  }
+  .button--primary:hover {
+    filter: brightness(1.08);
+  }
+}
+
+/* 홈 */
+.home-lead {
+  max-width: 44rem;
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+}
+.home-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+}
+.home-below-editor {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+}
+.home-what {
+  margin-block: 3rem 2rem;
+}
+.home-what h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+}
+.home-facts {
+  width: 100%;
+  border-collapse: collapse;
+}
+.home-facts th,
+.home-facts td {
+  padding: 0.65rem 1.5rem 0.65rem 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+}
+.home-facts th {
+  width: 9rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.home-facts a {
+  display: inline-block;
+  padding: 0.2rem 0;
+}
+.home-facts td:last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 47.99rem) {
+  .home-facts tr {
+    display: block;
+    padding: 0.65rem 0;
+    border-top: 1px solid var(--line);
+  }
+  .home-facts th,
+  .home-facts td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .home-facts td:last-child {
+    text-align: left;
+  }
+}
+
+/* 하위 목차가 있는 묶음 */
+.section-layout {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+@media (min-width: 64rem) {
+  .section-layout {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+  .section-nav {
+    position: sticky;
+    top: calc(var(--header-height) + 1rem);
+    align-self: start;
+  }
+}
+.section-nav-head {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.section-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 64rem) {
+  .section-nav ul {
+    flex-direction: column;
+  }
+}
+.section-nav a {
+  display: block;
+  padding: 0.3rem 0.75rem 0.3rem 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+.section-nav a[aria-current='page'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.section-body > .page-head:first-child {
+  margin-top: 0;
+}
+
+/* 플레이그라운드 */
+.playground-head {
+  margin: 1.5rem 0 1rem;
+}
+.playground-head h1 {
+  margin: 0 0 0.25rem;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.playground-head p {
+  margin: 0;
+  color: var(--muted);
+}
+.playground-layout {
+  display: grid;
+  gap: 1.25rem;
+}
+@media (min-width: 64rem) {
+  .playground-layout {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+  .playground-rail {
+    position: sticky;
+    top: calc(var(--header-height) + 1rem);
+    align-self: start;
+  }
+}
+.task-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: task;
+}
+@media (min-width: 64rem) {
+  .task-list {
+    flex-direction: column;
+  }
+}
+.task-list a {
+  display: block;
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+.task-list li {
+  counter-increment: task;
+}
+.task-list a::before {
+  content: counter(task) '. ';
+}
+.task-list a[aria-current='step'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.task-guide {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.task-guide h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+.task-goal {
+  margin: 0 0 0.75rem;
+}
+.task-steps {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+.task-steps li + li {
+  margin-top: 0.4rem;
+}
+.task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.model-check {
+  margin-top: 1rem;
+}
+.model-check h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+.model-check p {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+.model-check-text {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+}
+
+/* 글 문서·단축키 */
+.doc-page-section {
+  margin: 2rem 0;
+  scroll-margin-top: calc(var(--header-height) + 1rem);
+}
+/* 주소로 옮겨 온 절은 탭으로 닿는 곳이 아니라 초점 테두리를 그리지 않는다 */
+.doc-page-section:focus {
+  outline: none;
+}
+.doc-page-section h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.doc-page-section p {
+  max-width: 44rem;
+}
+.doc-page-section h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.0625rem;
+}
+.doc-page-contents ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.doc-page-contents a {
+  display: inline-block;
+  padding: 0.25rem 0;
+}
+.shortcut-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.shortcut-table th,
+.shortcut-table td {
+  padding: 0.45rem 0.6rem 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.shortcut-table th {
+  width: 40%;
+  font-weight: 500;
+}
+.shortcut-table kbd {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--code-bg);
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+}
+.playground-layout > *,
+.section-layout > * {
+  min-width: 0;
+}
+
+/* 홈 첫 화면: 왼쪽 소개, 오른쪽 편집기(화면 오른쪽 끝까지). 좁으면 위아래로 */
+.home-top {
+  margin: 1.5rem 0 0;
+}
+.home-editor {
+  min-width: 0;
+}
+.home-intro {
+  margin-bottom: 1.5rem;
+}
+.home-intro h1 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.site-main:has(.home-top) {
+  max-width: none;
+}
+.home-what {
+  width: 100%;
+  max-width: calc(var(--content-max) - 2 * var(--gutter));
+  margin-inline: auto;
+}
+@media (max-width: 79.99rem) {
+  .home-top {
+    width: 100%;
+    max-width: calc(var(--content-max) - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+}
+/* 80rem부터 두 칸: 그보다 좁으면 미니맵이 예제 테이블을 가린다 */
+@media (min-width: 80rem) {
+  .home-top {
+    display: grid;
+    grid-template-columns: 20rem minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+    padding-left: max(0px, calc((100vw - var(--content-max)) / 2));
+  }
+  .home-intro {
+    margin: 0;
+  }
+  .home-ctas {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .home-top .erd-frame--hero {
+    height: clamp(440px, calc(100vh - 13rem), 780px);
+    margin-right: calc(-1 * var(--gutter));
+    border-right: 0;
+    border-radius: var(--radius-entity) 0 0 var(--radius-entity);
+  }
+}
+.home-fullscreen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  width: 100%;
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.home-fullscreen[hidden] {
+  display: none;
+}
+.home-fullscreen .button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.8rem;
+}
+/* 전체 화면에서는 틀 장식을 걷는다 */
+.erd-frame:fullscreen {
+  border: 0;
+  border-radius: 0;
+}
+
+/* 편집기를 클릭하기 전에 휠을 굴리면 잠깐 보이는 안내 */
+.wheel-hint {
+  position: absolute;
+  z-index: 3;
+  bottom: 6rem;
+  left: 50%;
+  width: max-content;
+  max-width: 90%;
+  margin: 0;
+  padding: 0.4rem 0.8rem;
+  transform: translateX(-50%);
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+/* 터치 화면: 단추를 누르기 전에는 손가락이 페이지를 내린다 */
+.touch-cover {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .touch-cover {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+/* 터치 화면에는 Esc도 휠도 없다 */
+@media (hover: none) and (pointer: coarse) {
+  .home-fullscreen span,
+  .home-below-editor .demo-hint {
+    display: none;
+  }
+}
+
+/* 아직 아무것도 불러오지 않은 편집기 자리 */
+.frame-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+.erd-canvas:not(:empty) ~ .frame-empty {
+  display: none;
+}

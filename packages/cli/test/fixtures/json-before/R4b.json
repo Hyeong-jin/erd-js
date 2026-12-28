@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "exitCode": 0,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "clean",
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "diagnostics": [],
+      "error": null
+    }
+  ]
+}

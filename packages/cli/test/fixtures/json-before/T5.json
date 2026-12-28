@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 3,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD20",
+          "source": "syntax",
+          "message": "unexpected \"{\"",
+          "line": 4,
+          "column": 11,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "column",
+            "name": "table"
+          },
+          "details": {},
+          "sourceLine": "  table b {",
+          "hint": "A table line cannot stand inside another table block. End the block above with \"}\" first.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        },
+        {
+          "severity": "error",
+          "code": "ERD13",
+          "source": "syntax",
+          "message": "unknown line \"y INT\"",
+          "line": 7,
+          "column": 1,
+          "path": null,
+          "drop": "line",
+          "skipped": null,
+          "suppressed": null,
+          "element": null,
+          "details": {},
+          "sourceLine": "  y INT",
+          "hint": "This indented line is outside any table block. A \"}\" or a failed table line above ended the block early, so this line was read as a top-level line.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        },
+        {
+          "severity": "error",
+          "code": "ERD13",
+          "source": "syntax",
+          "message": "unknown line \"}\"",
+          "line": 8,
+          "column": 1,
+          "path": null,
+          "drop": "line",
+          "skipped": null,
+          "suppressed": null,
+          "element": null,
+          "details": {},
+          "sourceLine": "}",
+          "hint": "This \"}\" has no open table block. A failed line above, or an earlier \"}\", already ended the block.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

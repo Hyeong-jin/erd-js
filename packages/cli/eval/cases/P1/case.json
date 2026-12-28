@@ -1,0 +1,16 @@
+{
+  "id": "P1",
+  "kind": "edit",
+  "intent": "Add a table coupon for coupons that belong to a member (one member has many coupons), and add the relationship from member to coupon.",
+  "assertions": [
+    ["tableCount", 4],
+    ["table", "coupon"],
+    ["relationship", "member", "coupon"],
+    ["columns", "member", ["member_id", "email", "grade", "joined_at"]],
+    ["columns", "order", ["order_id", "member_id", "total"]],
+    ["columns", "order_item", ["order_id", "line_no", "qty"]],
+    ["relationship", "member", "order"],
+    ["relationship", "order", "order_item"]
+  ],
+  "source": "research.md §9 blind pilot E1"
+}

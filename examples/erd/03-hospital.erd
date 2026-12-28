@@ -1,0 +1,66 @@
+erd 1
+table patient "환자" {
+  patient_id "환자번호" BIGINT [pk, auto]
+  name "이름" VARCHAR(50) [nn]
+  birth_date "생년월일" DATE [nn]
+  gender "성별" CHAR(1) [nn]
+  phone "전화번호" VARCHAR(20)
+}
+table insurance "보험" {
+  insurance_id "보험번호" BIGINT [pk, auto]
+  patient_id "환자번호" BIGINT [nn]
+  provider "보험사" VARCHAR(50) [nn]
+  policy_no "증권번호" VARCHAR(40) [nn]
+}
+table department "진료과" {
+  dept_code "진료과코드" CHAR(4) [pk]
+  name "진료과명" VARCHAR(40) [nn]
+}
+table doctor "의사" {
+  doctor_id "의사번호" INTEGER [pk, auto]
+  dept_code "진료과코드" CHAR(4) [nn]
+  name "이름" VARCHAR(50) [nn]
+  license_no "면허번호" VARCHAR(20) [nn, unique]
+}
+table appointment "진료 예약" {
+  appointment_id "예약번호" BIGINT [pk, auto]
+  patient_id "환자번호" BIGINT [nn]
+  doctor_id "의사번호" INTEGER [nn]
+  reserved_at "예약일시" TIMESTAMP [nn]
+  status "상태" VARCHAR(20) [nn]
+}
+table prescription "처방" {
+  prescription_id "처방번호" BIGINT [pk, auto]
+  appointment_id "예약번호" BIGINT [nn]
+  issued_at "발행일시" TIMESTAMP [nn]
+}
+table prescription_item "처방 항목" {
+  prescription_id "처방번호" BIGINT [pk]
+  medicine_code "약품코드" CHAR(9) [pk]
+  dose "1회 용량" VARCHAR(20) [nn]
+  days "일수" SMALLINT [nn]
+}
+table medicine "약품" {
+  medicine_code "약품코드" CHAR(9) [pk]
+  name "약품명" VARCHAR(100) [nn]
+  maker "제조사" VARCHAR(50)
+}
+rel patient(patient_id) ||..o{ insurance(patient_id)
+rel department(dept_code) ||..o{ doctor(dept_code)
+rel patient(patient_id) ||..o{ appointment(patient_id)
+rel doctor(doctor_id) ||..o{ appointment(doctor_id)
+rel appointment(appointment_id) ||..o{ prescription(appointment_id)
+rel prescription(prescription_id) ||--|{ prescription_item(prescription_id)
+rel medicine(medicine_code) ||--o{ prescription_item(medicine_code)
+group patient_area "환자 (어두운 바탕 → 밝은 제목)" [color: "#14B8A6", fill: "#134E4A"] { patient, insurance }
+group care "진료" [color: "#60A5FA", fill: "#1E293B"] { department, doctor, appointment }
+group rx "처방·약제" [color: "#F59E0B", fill: "#3B2A12"] { prescription, prescription_item, medicine }
+---
+@pos patient 40 80
+@pos insurance 40 330
+@pos department 520 80
+@pos doctor 860 80
+@pos appointment 520 290
+@pos prescription 1320 80
+@pos prescription_item 1320 260
+@pos medicine 1700 260

@@ -1,0 +1,23 @@
+{
+  "manifestVersion": 1,
+  "id": "@erd-js/plugin-domain",
+  "version": "0.1.0",
+  "name": "Domains",
+  "api": "^0.1.0",
+  "parts": { "core": "core.mjs", "web": "web.mjs" },
+  "contributes": [
+    { "slot": "data", "scope": ["editor", "headless"] },
+    { "slot": "checks", "scope": ["editor", "headless"] },
+    { "slot": "ddl", "scope": ["headless"] },
+    { "slot": "clipboard", "scope": ["editor"] },
+    { "slot": "inspector", "scope": ["editor"] },
+    { "slot": "panel", "scope": ["editor"] },
+    { "slot": "dialog", "scope": ["editor"] },
+    { "slot": "command", "scope": ["editor"] },
+    { "slot": "decoration", "scope": ["editor"] },
+    { "slot": "theme", "scope": ["editor"] }
+  ],
+  "permissions": {},
+  "data": { "version": 1 },
+  "requires": []
+}

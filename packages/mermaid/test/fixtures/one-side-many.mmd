@@ -1,0 +1,13 @@
+%% 한쪽만 다수: 왼쪽이 다수면 뒤집어 다수가 아닌 쪽이 부모. 낱말 꼴 섞음
+erDiagram
+    ORDER {
+        int id PK
+        int CUSTOMER_id FK
+    }
+    CUSTOMER {
+        int id PK
+    }
+    ORDER }o--|| CUSTOMER : "placed by"
+    LINE }|..o| ORDER : belongs
+    PAYMENT many to only one ORDER : pays
+    SHIPMENT one or more optionally to zero or one ORDER : ships

@@ -1,0 +1,77 @@
+erd 1
+table company "회사" {
+  company_id "회사번호" INTEGER [pk, auto]
+  name "회사명" VARCHAR(100) [nn]
+  biz_no "사업자번호" CHAR(10) [nn, unique]
+}
+table department "부서" {
+  dept_id "부서번호" INTEGER [pk, auto]
+  company_id "회사번호" INTEGER [nn]
+  parent_id "상위부서번호" INTEGER
+  name "부서명" VARCHAR(50) [nn]
+}
+table employee "직원" {
+  emp_no "사번" CHAR(7) [pk]
+  dept_id "부서번호" INTEGER [nn]
+  name "이름" VARCHAR(50) [nn]
+  title "직급" VARCHAR(20) [nn]
+  hired_on "입사일" DATE [nn]
+}
+table employee_history "인사 이력" {
+  emp_no "사번" CHAR(7) [pk]
+  seq "순번" SMALLINT [pk]
+  changed_on "변경일" DATE [nn]
+  note "내용" VARCHAR(200) [nn]
+}
+table salary "연봉 계약" {
+  emp_no "사번" CHAR(7) [pk]
+  year "연도" SMALLINT [pk]
+  amount "연봉" DECIMAL(12,0) [nn]
+}
+table payroll "급여 지급" {
+  payroll_id "지급번호" BIGINT [pk, auto]
+  emp_no "사번" CHAR(7) [nn]
+  pay_month "지급월" CHAR(6) [nn]
+  gross "총지급액" DECIMAL(12,0) [nn]
+}
+table deduction "공제" {
+  payroll_id "지급번호" BIGINT [pk]
+  kind "공제 종류" VARCHAR(20) [pk]
+  amount "금액" DECIMAL(12,0) [nn]
+}
+table attendance "출퇴근" {
+  emp_no "사번" CHAR(7) [pk]
+  work_date "근무일" DATE [pk]
+  check_in "출근" TIME
+  check_out "퇴근" TIME
+}
+table leave_request "휴가 신청" {
+  leave_id "신청번호" BIGINT [pk, auto]
+  emp_no "사번" CHAR(7) [nn]
+  start_on "시작일" DATE [nn]
+  end_on "종료일" DATE [nn]
+  approved "승인" BOOLEAN [nn]
+}
+rel company(company_id) ||..o{ department(company_id)
+rel department(dept_id) |o..o{ department(parent_id)
+rel department(dept_id) ||..o{ employee(dept_id)
+rel employee(emp_no) ||--o{ employee_history(emp_no)
+rel employee(emp_no) ||--o{ salary(emp_no)
+rel employee(emp_no) ||..o{ payroll(emp_no)
+rel payroll(payroll_id) ||--o{ deduction(payroll_id)
+rel employee(emp_no) ||--o{ attendance(emp_no)
+rel employee(emp_no) ||..o{ leave_request(emp_no)
+group org "조직" [color: "#0284C7", fill: "#E0F2FE"] { company, department }
+group staff "직원" [color: "#16A34A", fill: "#DCFCE7"] { employee, employee_history }
+group pay "급여" [color: "#D97706", fill: "#FEF3C7"] { salary, payroll, deduction }
+group time "근태·휴가" [color: "#E11D48", fill: "#FFE4E6"] { attendance, leave_request }
+---
+@pos company 40 80
+@pos department 40 260
+@pos employee 520 80
+@pos employee_history 520 330
+@pos salary 1000 80
+@pos payroll 1000 250
+@pos deduction 1360 250
+@pos attendance 520 640
+@pos leave_request 880 640

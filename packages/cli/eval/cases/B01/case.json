@@ -1,0 +1,11 @@
+{
+  "id": "B01",
+  "kind": "repair",
+  "intent": "Table member has a unique index on (email, grade).",
+  "assertions": [
+    ["uniqueIndex", "member", ["email", "grade"]],
+    ["columns", "member", ["id", "email", "grade", "joined_at"]],
+    ["columnCount", "member", 4]
+  ],
+  "source": "research.md §4 I2, §9 blind pilot E3"
+}

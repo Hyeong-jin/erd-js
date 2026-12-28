@@ -1,0 +1,15 @@
+# 빌드 결과물과 잠금 파일
+node_modules/
+dist/
+coverage/
+.local/
+pnpm-lock.yaml
+.next/
+next-env.d.ts
+# VS Code 시험이 내려받는 VS Code와 설치본, 바이트까지 고정한 시험 데이터
+.vscode-test/
+*.vsix
+apps/vscode-extension/smoke/fixtures/
+apps/vscode-markdown/smoke/fixtures/
+# 측정 기록
+bench/engine-device/reports/

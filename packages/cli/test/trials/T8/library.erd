@@ -1,0 +1,375 @@
+erd 1
+@target postgresql
+// 도서관 통합 관리 시스템: 회원, 자료, 대출/반납, 예약, 구매, 시설
+
+// ---- 회원 ----
+table member "회원" [color: "#3b82f6", note: "도서관 회원"] {
+  id "회원 ID" BIGINT [pk, auto]
+  member_no "회원번호" VARCHAR(20) [nn, unique]
+  name "이름" VARCHAR(50) [nn]
+  birth_date "생년월일" DATE
+  phone "연락처" VARCHAR(20)
+  email "이메일" VARCHAR(255) [unique]
+  grade_id "등급 ID" INT [nn]
+  joined_at "가입일시" TIMESTAMP [nn, default: "now()"]
+  status "상태" VARCHAR(10) [nn, default: "ACTIVE"]
+  index ix_member_name (name)
+}
+table member_grade "회원등급" [color: "#3b82f6"] {
+  id "등급 ID" INT [pk, auto]
+  name "등급명" VARCHAR(30) [nn]
+  max_loan_count "최대 대출 권수" SMALLINT [nn, default: "5"]
+  loan_days "대출 기간(일)" SMALLINT [nn, default: "14"]
+}
+table library_card "도서관 회원증" [color: "#3b82f6"] {
+  id "회원증 ID" BIGINT [pk, auto]
+  member_id "회원 ID" BIGINT [nn]
+  card_no "회원증 번호" VARCHAR(30) [nn, unique]
+  issued_on "발급일" DATE [nn]
+  expires_on "만료일" DATE
+  status "상태" VARCHAR(10) [nn, default: "ACTIVE"]
+}
+table member_restriction "이용 제한" [color: "#3b82f6"] {
+  id "제한 ID" BIGINT [pk, auto]
+  member_id "회원 ID" BIGINT [nn]
+  staff_id "처리 직원 ID" BIGINT
+  reason "사유" VARCHAR(200) [nn]
+  started_on "시작일" DATE [nn]
+  ended_on "종료일" DATE
+}
+table staff "직원" [color: "#3b82f6"] {
+  id "직원 ID" BIGINT [pk, auto]
+  branch_id "근무 도서관 ID" INT [nn]
+  name "이름" VARCHAR(50) [nn]
+  position "직위" VARCHAR(30)
+  email "이메일" VARCHAR(255) [unique]
+  hired_on "입사일" DATE
+}
+
+// ---- 자료 ----
+table library_branch "도서관" [color: "#10b981"] {
+  id "도서관 ID" INT [pk, auto]
+  name "도서관명" VARCHAR(100) [nn]
+  address "주소" VARCHAR(200)
+  phone "전화번호" VARCHAR(20)
+  opened_on "개관일" DATE
+}
+table category "분류" [color: "#10b981", note: "한국십진분류(KDC)"] {
+  id "분류 ID" INT [pk, auto]
+  kdc_code "분류 기호" VARCHAR(10) [nn, unique]
+  name "분류명" VARCHAR(100) [nn]
+}
+table publisher "출판사" [color: "#10b981"] {
+  id "출판사 ID" BIGINT [pk, auto]
+  name "출판사명" VARCHAR(100) [nn]
+  phone "전화번호" VARCHAR(20)
+}
+table author "저자" [color: "#10b981"] {
+  id "저자 ID" BIGINT [pk, auto]
+  name "저자명" VARCHAR(100) [nn]
+  birth_year "출생 연도" SMALLINT
+}
+table material "자료" [color: "#10b981", note: "서지 정보(책 한 종류)"] {
+  id "자료 ID" BIGINT [pk, auto]
+  isbn "ISBN" VARCHAR(20) [unique]
+  title "제목" VARCHAR(300) [nn]
+  material_type "자료 유형" VARCHAR(10) [nn, default: "BOOK"]
+  category_id "분류 ID" INT [nn]
+  publisher_id "출판사 ID" BIGINT
+  published_on "출판일" DATE
+  index ix_material_title (title)
+}
+table material_author "자료 저자" [color: "#10b981"] {
+  material_id "자료 ID" BIGINT [pk]
+  author_id "저자 ID" BIGINT [pk]
+  role "역할" VARCHAR(20)
+}
+table holding "소장 자료" [color: "#10b981", note: "실물 한 권(등록번호 단위)"] {
+  id "소장 ID" BIGINT [pk, auto]
+  material_id "자료 ID" BIGINT [nn]
+  branch_id "소장 도서관 ID" INT [nn]
+  acquisition_id "입수 ID" BIGINT
+  registration_no "등록번호" VARCHAR(20) [nn, unique]
+  call_number "청구기호" VARCHAR(30)
+  shelf_code "서가 위치" VARCHAR(20)
+  status "상태" VARCHAR(10) [nn, default: "AVAILABLE"]
+  registered_on "등록일" DATE [nn]
+}
+
+// ---- 대출/반납 ----
+table loan "대출" [color: "#f59e0b"] {
+  id "대출 ID" BIGINT [pk, auto]
+  holding_id "소장 ID" BIGINT [nn]
+  member_id "회원 ID" BIGINT [nn]
+  staff_id "처리 직원 ID" BIGINT
+  loaned_at "대출일시" TIMESTAMP [nn]
+  due_on "반납 예정일" DATE [nn]
+  returned_at "반납일시" TIMESTAMP
+  renewal_count "연장 횟수" SMALLINT [nn, default: "0"]
+  index ix_loan_member (member_id, loaned_at)
+}
+table loan_renewal "대출 연장" [color: "#f59e0b"] {
+  id "연장 ID" BIGINT [pk, auto]
+  loan_id "대출 ID" BIGINT [nn]
+  renewed_at "연장일시" TIMESTAMP [nn]
+  new_due_on "새 반납 예정일" DATE [nn]
+}
+table overdue "연체" [color: "#f59e0b"] {
+  id "연체 ID" BIGINT [pk, auto]
+  loan_id "대출 ID" BIGINT [nn, unique]
+  overdue_days "연체 일수" INT [nn]
+  fine_amount "연체료" DECIMAL(10,2) [nn, default: "0"]
+  status "상태" VARCHAR(10) [nn, default: "OPEN"]
+}
+table fine_payment "연체료 납부" [color: "#f59e0b"] {
+  id "납부 ID" BIGINT [pk, auto]
+  overdue_id "연체 ID" BIGINT [nn]
+  paid_amount "납부 금액" DECIMAL(10,2) [nn]
+  paid_at "납부일시" TIMESTAMP [nn]
+  method "납부 방법" VARCHAR(20) [nn]
+}
+
+// ---- 예약 ----
+table reservation "도서 예약" [color: "#8b5cf6"] {
+  id "예약 ID" BIGINT [pk, auto]
+  member_id "회원 ID" BIGINT [nn]
+  material_id "자료 ID" BIGINT [nn]
+  pickup_branch_id "수령 도서관 ID" INT [nn]
+  reserved_at "예약일시" TIMESTAMP [nn]
+  queue_no "예약 순번" INT [nn]
+  status "상태" VARCHAR(10) [nn, default: "WAITING"]
+  expires_on "수령 기한" DATE
+}
+table reservation_notice "예약 알림" [color: "#8b5cf6"] {
+  id "알림 ID" BIGINT [pk, auto]
+  reservation_id "예약 ID" BIGINT [nn]
+  sent_at "발송일시" TIMESTAMP [nn]
+  channel "발송 수단" VARCHAR(10) [nn]
+  message "내용" VARCHAR(500)
+}
+table interlibrary_loan "상호대차" [color: "#8b5cf6", note: "다른 도서관 소장 자료를 받아 보는 신청"] {
+  id "상호대차 ID" BIGINT [pk, auto]
+  member_id "회원 ID" BIGINT [nn]
+  holding_id "소장 ID" BIGINT [nn]
+  dest_branch_id "수령 도서관 ID" INT [nn]
+  requested_at "신청일시" TIMESTAMP [nn]
+  received_at "수령일시" TIMESTAMP
+  status "상태" VARCHAR(10) [nn, default: "REQUESTED"]
+}
+
+// ---- 구매 ----
+table supplier "공급업체" [color: "#ef4444"] {
+  id "업체 ID" BIGINT [pk, auto]
+  name "업체명" VARCHAR(100) [nn]
+  business_no "사업자번호" VARCHAR(20) [unique]
+  contact_name "담당자" VARCHAR(50)
+  phone "전화번호" VARCHAR(20)
+}
+table purchase_request "희망도서 신청" [color: "#ef4444"] {
+  id "신청 ID" BIGINT [pk, auto]
+  member_id "신청 회원 ID" BIGINT
+  title "도서명" VARCHAR(300) [nn]
+  author_name "저자" VARCHAR(100)
+  isbn "ISBN" VARCHAR(20)
+  requested_at "신청일시" TIMESTAMP [nn]
+  status "상태" VARCHAR(10) [nn, default: "RECEIVED"]
+}
+table purchase_order "구매 발주" [color: "#ef4444"] {
+  id "발주 ID" BIGINT [pk, auto]
+  supplier_id "업체 ID" BIGINT [nn]
+  staff_id "담당 직원 ID" BIGINT [nn]
+  ordered_on "발주일" DATE [nn]
+  total_amount "총액" DECIMAL(12,2) [nn, default: "0"]
+  status "상태" VARCHAR(10) [nn, default: "ORDERED"]
+}
+table purchase_order_item "발주 상세" [color: "#ef4444"] {
+  id "발주 상세 ID" BIGINT [pk, auto]
+  order_id "발주 ID" BIGINT [nn]
+  material_id "자료 ID" BIGINT
+  request_id "희망도서 신청 ID" BIGINT
+  title "도서명" VARCHAR(300) [nn]
+  quantity "수량" INT [nn]
+  unit_price "단가" DECIMAL(10,2) [nn]
+}
+table acquisition "입수" [color: "#ef4444", note: "납품 검수와 입수 기록"] {
+  id "입수 ID" BIGINT [pk, auto]
+  order_item_id "발주 상세 ID" BIGINT [nn]
+  received_on "입수일" DATE [nn]
+  received_qty "입수 수량" INT [nn]
+  note "비고" VARCHAR(200)
+}
+
+// ---- 시설 ----
+table facility "시설" [color: "#14b8a6", note: "열람실, 세미나실 등"] {
+  id "시설 ID" INT [pk, auto]
+  branch_id "도서관 ID" INT [nn]
+  name "시설명" VARCHAR(100) [nn]
+  kind "종류" VARCHAR(20) [nn]
+  capacity "수용 인원" SMALLINT
+}
+table facility_reservation "시설 예약" [color: "#14b8a6"] {
+  id "시설 예약 ID" BIGINT [pk, auto]
+  facility_id "시설 ID" INT [nn]
+  member_id "회원 ID" BIGINT [nn]
+  starts_at "시작일시" TIMESTAMP [nn]
+  ends_at "종료일시" TIMESTAMP [nn]
+  headcount "이용 인원" SMALLINT
+  status "상태" VARCHAR(10) [nn, default: "BOOKED"]
+}
+table seat "좌석" [color: "#14b8a6"] {
+  id "좌석 ID" BIGINT [pk, auto]
+  facility_id "시설 ID" INT [nn]
+  seat_no "좌석 번호" VARCHAR(10) [nn]
+  is_active "사용 가능" BOOLEAN [nn, default: "true"]
+}
+table seat_usage "좌석 이용" [color: "#14b8a6"] {
+  id "이용 ID" BIGINT [pk, auto]
+  seat_id "좌석 ID" BIGINT [nn]
+  member_id "회원 ID" BIGINT [nn]
+  checked_in_at "입실일시" TIMESTAMP [nn]
+  checked_out_at "퇴실일시" TIMESTAMP
+}
+table facility_closure "시설 휴관" [color: "#14b8a6"] {
+  id "휴관 ID" BIGINT [pk, auto]
+  facility_id "시설 ID" INT [nn]
+  closed_on "휴관일" DATE [nn]
+  reason "사유" VARCHAR(200)
+}
+
+// ---- 관계: 회원 ----
+rel member_grade(id) ||..o{ member(grade_id) "등급"
+rel member(id) ||..o{ library_card(member_id) "발급" [on_delete: "CASCADE"]
+rel member(id) ||..o{ member_restriction(member_id) "제한"
+rel staff(id) |o..o{ member_restriction(staff_id) "처리"
+rel library_branch(id) ||..o{ staff(branch_id) "근무"
+
+// ---- 관계: 자료 ----
+rel category(id) ||..o{ material(category_id) "분류"
+rel publisher(id) |o..o{ material(publisher_id) "출판"
+rel material(id) ||--o{ material_author(material_id) [on_delete: "CASCADE"]
+rel author(id) ||--o{ material_author(author_id)
+rel material(id) ||..o{ holding(material_id) "소장"
+rel library_branch(id) ||..o{ holding(branch_id) "보관"
+rel acquisition(id) |o..o{ holding(acquisition_id) "입수"
+
+// ---- 관계: 대출/반납 ----
+rel holding(id) ||..o{ loan(holding_id) "대출"
+rel member(id) ||..o{ loan(member_id) "빌림"
+rel staff(id) |o..o{ loan(staff_id) "처리"
+rel loan(id) ||..o{ loan_renewal(loan_id) "연장" [on_delete: "CASCADE"]
+rel loan(id) ||..o| overdue(loan_id) "연체"
+rel overdue(id) ||..o{ fine_payment(overdue_id) "납부"
+
+// ---- 관계: 예약 ----
+rel member(id) ||..o{ reservation(member_id) "예약"
+rel material(id) ||..o{ reservation(material_id) "대상"
+rel library_branch(id) ||..o{ reservation(pickup_branch_id) "수령"
+rel reservation(id) ||..o{ reservation_notice(reservation_id) "알림" [on_delete: "CASCADE"]
+rel member(id) ||..o{ interlibrary_loan(member_id) "신청"
+rel holding(id) ||..o{ interlibrary_loan(holding_id) "대상"
+rel library_branch(id) ||..o{ interlibrary_loan(dest_branch_id) "수령"
+
+// ---- 관계: 구매 ----
+rel member(id) |o..o{ purchase_request(member_id) "신청"
+rel supplier(id) ||..o{ purchase_order(supplier_id) "납품"
+rel staff(id) ||..o{ purchase_order(staff_id) "담당"
+rel purchase_order(id) ||..o{ purchase_order_item(order_id) "포함" [on_delete: "CASCADE"]
+rel material(id) |o..o{ purchase_order_item(material_id) "대상"
+rel purchase_request(id) |o..o{ purchase_order_item(request_id) "반영"
+rel purchase_order_item(id) ||..o{ acquisition(order_item_id) "입수"
+
+// ---- 관계: 시설 ----
+rel library_branch(id) ||..o{ facility(branch_id) "보유"
+rel facility(id) ||..o{ facility_reservation(facility_id) "예약"
+rel member(id) ||..o{ facility_reservation(member_id) "신청"
+rel facility(id) ||..o{ seat(facility_id) "배치"
+rel seat(id) ||..o{ seat_usage(seat_id) "이용"
+rel member(id) ||..o{ seat_usage(member_id) "이용"
+rel facility(id) ||..o{ facility_closure(facility_id) "휴관"
+
+group g_member "회원" [color: "#3b82f6", fill: "#eff6ff"] { member, member_grade, library_card, member_restriction, staff }
+group g_material "자료" [color: "#10b981", fill: "#ecfdf5"] { library_branch, category, publisher, author, material, material_author, holding }
+group g_loan "대출/반납" [color: "#f59e0b", fill: "#fffbeb"] { loan, loan_renewal, overdue, fine_payment }
+group g_reserve "예약" [color: "#8b5cf6", fill: "#f5f3ff"] { reservation, reservation_notice, interlibrary_loan }
+group g_purchase "구매" [color: "#ef4444", fill: "#fef2f2"] { supplier, purchase_request, purchase_order, purchase_order_item, acquisition }
+group g_facility "시설" [color: "#14b8a6", fill: "#f0fdfa"] { facility, facility_reservation, seat, seat_usage, facility_closure }
+
+area a_member "회원" { member, member_grade, library_card, member_restriction, staff, library_branch }
+area a_material "자료" { material, category, publisher, author, material_author, holding, library_branch }
+area a_loan "대출/반납" { loan, loan_renewal, overdue, fine_payment, member, holding, staff }
+area a_reserve "예약" { reservation, reservation_notice, interlibrary_loan, member, material, holding, library_branch }
+area a_purchase "구매" { supplier, purchase_request, purchase_order, purchase_order_item, acquisition, member, staff, material, holding }
+area a_facility "시설" { facility, facility_reservation, seat, seat_usage, facility_closure, member, library_branch }
+---
+@pos member 2676 60
+@pos member_grade 2980 60
+@pos library_card 2366 60
+@pos member_restriction 2672 396
+@pos staff 2997 396
+@pos library_branch 955 352
+@pos category 361 60
+@pos publisher 954 60
+@pos author 60 352
+@pos material 658 60
+@pos material_author 370 352
+@pos holding 655 352
+@pos loan 1353 60
+@pos loan_renewal 1661 60
+@pos overdue 1369 374
+@pos fine_payment 1663 374
+@pos reservation 1654 838
+@pos reservation_notice 1353 838
+@pos interlibrary_loan 1955 838
+@pos supplier 65 838
+@pos purchase_request 60 1108
+@pos purchase_order 380 838
+@pos purchase_order_item 368 1108
+@pos acquisition 700 1108
+@pos facility 2674 838
+@pos facility_reservation 2366 838
+@pos seat 2678 1130
+@pos seat_usage 2975 1130
+@pos facility_closure 2987 838
+@apos a_member member 370 60
+@apos a_member member_grade 674 60
+@apos a_member library_card 60 60
+@apos a_member member_restriction 366 396
+@apos a_member staff 691 396
+@apos a_member library_branch 697 666
+@apos a_material material 658 60
+@apos a_material category 361 60
+@apos a_material publisher 954 60
+@apos a_material author 60 352
+@apos a_material material_author 370 352
+@apos a_material holding 655 352
+@apos a_material library_branch 955 352
+@apos a_loan loan 364 330
+@apos a_loan loan_renewal 60 666
+@apos a_loan overdue 380 666
+@apos a_loan fine_payment 672 666
+@apos a_loan member 62 330
+@apos a_loan holding 673 330
+@apos a_loan staff 369 60
+@apos a_reserve reservation 361 396
+@apos a_reserve reservation_notice 60 396
+@apos a_reserve interlibrary_loan 963 396
+@apos a_reserve member 662 396
+@apos a_reserve material 365 60
+@apos a_reserve holding 964 60
+@apos a_reserve library_branch 669 732
+@apos a_purchase supplier 65 60
+@apos a_purchase purchase_request 60 330
+@apos a_purchase purchase_order 380 60
+@apos a_purchase purchase_order_item 368 330
+@apos a_purchase acquisition 380 622
+@apos a_purchase member 64 622
+@apos a_purchase holding 700 622
+@apos a_purchase staff 700 60
+@apos a_purchase material 703 330
+@apos a_facility facility 368 60
+@apos a_facility facility_reservation 60 308
+@apos a_facility seat 673 308
+@apos a_facility seat_usage 669 644
+@apos a_facility facility_closure 681 60
+@apos a_facility member 368 308
+@apos a_facility library_branch 71 60

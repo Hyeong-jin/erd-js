@@ -1,0 +1,13 @@
+{
+  "id": "B10",
+  "kind": "repair",
+  "intent": "A table 회원 with the primary key id; orders.member_id refers to it; 회원 keeps its saved position.",
+  "assertions": [
+    ["columns", "회원", ["id"]],
+    ["relationshipCount", 1],
+    ["oneToMany", "회원", "orders"],
+    ["positioned", "회원"],
+    ["columns", "orders", ["member_id"]]
+  ],
+  "source": "research.md §4 X2"
+}

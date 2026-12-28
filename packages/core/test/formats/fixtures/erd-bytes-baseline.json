@@ -1,0 +1,177 @@
+{
+  "note": "SPEC-AREA-001 M1: 이 SPEC 코드가 들어가기 전 빌드(1dc65a2)로 git ls-files *.erd를 읽어 .erd·JSON으로 다시 쓴 출력의 SHA-256",
+  "files": {
+    "apps/vscode-extension/smoke/fixtures/broken.erd": {
+      "erd": "9438f959f2193b41de6d309ee94c3a313c0bd42ebb485edc7fac5a6e98862fee",
+      "json": "cf69c81f4a31b5d66f319c92c612bb340353b7a7173f97384f2671d27495da00"
+    },
+    "apps/vscode-extension/smoke/fixtures/crlf.erd": {
+      "erd": "ecba91accdac1c99673e0dfb1d79e769ac3d47d38efdc4766bdc9c12475bb16b",
+      "json": "e8e5e2636b44a878dcd6f3cdae51aba1d4fe444be290b11739449770019eac37"
+    },
+    "apps/vscode-extension/smoke/fixtures/positioned.erd": {
+      "erd": "ecba91accdac1c99673e0dfb1d79e769ac3d47d38efdc4766bdc9c12475bb16b",
+      "json": "e8e5e2636b44a878dcd6f3cdae51aba1d4fe444be290b11739449770019eac37"
+    },
+    "apps/vscode-extension/smoke/fixtures/unpositioned.erd": {
+      "erd": "89947f89f635c26b0aa5a5d9f0c0f57d17b239785c0f15c1a21ffce06b2f0e40",
+      "json": "a084595866c7e614eb5efa249c75c6bd4c9a82c4fbf1dc3baf032e7ba486632c"
+    },
+    "examples/erd/01-shop.erd": {
+      "erd": "ffb49c5075bd5df0288bc322da12695e85388ef4fc87c14ef7749a06056157dc",
+      "json": "5e9f4546a9dbefcfeeec4fd9a44dfeba213e32e74b6c2052e53664c76e7f7e32"
+    },
+    "examples/erd/02-blog.erd": {
+      "erd": "9dd1125a09da0ab7bd08d020e481237707a7b619ee24efcb2141d4d4df4b9840",
+      "json": "c3f6982c7e9bb01408362d4477fde17984009482435a7e586e3c9bb5fd682ee4"
+    },
+    "examples/erd/03-hospital.erd": {
+      "erd": "a069df772a69ac76d769f16962a6eff0c4ce1cd211793d7e4589976150b17fc8",
+      "json": "aad6977c82f5d99f2ca5a86cc6ca2ba6578436d7c96dcc2fe4d97a452f8b7d1e"
+    },
+    "examples/erd/04-school.erd": {
+      "erd": "cdfdd84ebfbcf57719a757ccd80f6b8a38892f0e90262c9865f9543f495cdb8d",
+      "json": "559711daf62842c6aac40756287d36881695fe37a9ca306ee417bf3b8884dd55"
+    },
+    "examples/erd/05-hr.erd": {
+      "erd": "870ec940f34b23fd86a967091a9030163cb1ab26b253bd62bfd0bf1b6cb25ff4",
+      "json": "06e6e4aca1a184269b01073c6124ae5e28454d2b0435cd0dfdf2cc9d9b84d464"
+    },
+    "packages/cli/eval/cases/B01/fixed.erd": {
+      "erd": "0a23d5b300e23c6d413a22a6ab657838a298cc5f3d1daf8faeeda7ba5ecf0138",
+      "json": "d5e0a119afad4162d2c0adcf765abefb8b96ce1ae4d341d26cdf508ac927216b"
+    },
+    "packages/cli/eval/cases/B01/input.erd": {
+      "erd": "c0051993b6ff11260ab22ceb6e3c3b7b72bce12c20b30fa3546488354dbbbaf3",
+      "json": "c7680d28451b1bd0a8a29beda3184a01a711ee720d515666f2e25ec623c34b2b"
+    },
+    "packages/cli/eval/cases/B02/fixed.erd": {
+      "erd": "1103539c2c0fa3a200009795147b79bef446259589e1fe1340f92dc08c0cc848",
+      "json": "1975bc92a76e171a3a65a612b85d2cfd7ce239599ea9f198992baf5df76c72fe"
+    },
+    "packages/cli/eval/cases/B02/input.erd": {
+      "erd": "8fed14cea1ce1b7223ff8945077e6317bd882b9a18deff246885a1723c93b651",
+      "json": "39f5945e76d74d84ca0dbe4cea2410a193d8e4abb6a0d87b55066aa3570e3a56"
+    },
+    "packages/cli/eval/cases/B03/fixed.erd": {
+      "erd": "57bfd793b89ab89fd1617df54b5a9626a2b36939ee0a496dfb5f842dd7ceb73b",
+      "json": "4b1e819ccf160533317432b1d0b74e74de4664a1df36894d199c3bbdd9c08114"
+    },
+    "packages/cli/eval/cases/B03/input.erd": {
+      "erd": "8fed14cea1ce1b7223ff8945077e6317bd882b9a18deff246885a1723c93b651",
+      "json": "39f5945e76d74d84ca0dbe4cea2410a193d8e4abb6a0d87b55066aa3570e3a56"
+    },
+    "packages/cli/eval/cases/B04/fixed.erd": {
+      "erd": "0d120a37e85cf798c376c9e55d2f28e194d7b85c80ed9787b34c4d7836a9a7ee",
+      "json": "38e1c6789aa7f882afaa7b2bdad44b7129a60b72fc19546bc0944c71378b13f8"
+    },
+    "packages/cli/eval/cases/B04/input.erd": {
+      "erd": "dc278ff12809e893292f27a6d04adfce930edab07c4e8dd3c7ec68b829e62aa5",
+      "json": "bda4e34252717b5708b334fb104b89a15f9cb31a0df9872403f7a15fc6c1a8dd"
+    },
+    "packages/cli/eval/cases/B05/fixed.erd": {
+      "erd": "5e1e645255a3a18f3a430b81cce1e1fd0bcf100202e669a6c8905a659cf78897",
+      "json": "ebd761f17b214c2f66a145b8205f6c3b77d20041e4302c0606eeda742abed28c"
+    },
+    "packages/cli/eval/cases/B05/input.erd": {
+      "erd": "57bfd793b89ab89fd1617df54b5a9626a2b36939ee0a496dfb5f842dd7ceb73b",
+      "json": "4b1e819ccf160533317432b1d0b74e74de4664a1df36894d199c3bbdd9c08114"
+    },
+    "packages/cli/eval/cases/B06/fixed.erd": {
+      "erd": "a0799796c87ff20a6bd66b71c0c0146fd76de3f078f1b288555179febdc6bd9e",
+      "json": "58f6cdfb8e0ccf65a010750067733c25d69bdd97f800e06a5e23523a12824c80"
+    },
+    "packages/cli/eval/cases/B06/input.erd": {
+      "erd": "b142e719dcffd72168ac825a3f7debab750927e90d19cfa0f9ec0ddfdfa5318c",
+      "json": "cbc070ebee23ad1c578be381a08775b85ea332ef611573f5cf193a80c6ad0398"
+    },
+    "packages/cli/eval/cases/B07/fixed.erd": {
+      "erd": "70f70e1f35a3fa7f1a9008b20347282ebb8b8287a2aaf5c2ab59757ad54f55ea",
+      "json": "88ac9bbd8e79592d9134c0ee034f8f251d096256b2257e97a5ed09a3078914cb"
+    },
+    "packages/cli/eval/cases/B07/input.erd": {
+      "erd": "dd69fa76bc50690aa671550ee5b7268e3fd994eb3149c38d24c84d8b54abd7aa",
+      "json": "8b957abe5ec6808a1bba51048cb2406bf54debc652e3efe10c175fd54d48b0fa"
+    },
+    "packages/cli/eval/cases/B08/fixed.erd": {
+      "erd": "e052fa7804a2df45b2b8409b361c66af1424bceb4acf9580a37afee8b408a5ee",
+      "json": "3366e42a17924941cfcc90f84b964bd47becc1c87ee9aaebdc17b9327f8a9038"
+    },
+    "packages/cli/eval/cases/B08/input.erd": {
+      "erd": "57bfd793b89ab89fd1617df54b5a9626a2b36939ee0a496dfb5f842dd7ceb73b",
+      "json": "4b1e819ccf160533317432b1d0b74e74de4664a1df36894d199c3bbdd9c08114"
+    },
+    "packages/cli/eval/cases/B09/fixed.erd": {
+      "erd": "5a50f4a3d2b434e1c3b1e8aa783a445321eaa1eaa06e093feefcdebcce0ebaaf",
+      "json": "28ae48f0c8c25082302bc7730d401e47945789e0d93ac94ef809cf9676f5a145"
+    },
+    "packages/cli/eval/cases/B09/input.erd": {
+      "erd": "dc278ff12809e893292f27a6d04adfce930edab07c4e8dd3c7ec68b829e62aa5",
+      "json": "bda4e34252717b5708b334fb104b89a15f9cb31a0df9872403f7a15fc6c1a8dd"
+    },
+    "packages/cli/eval/cases/B10/fixed.erd": {
+      "erd": "649281bf2f2a755ac2d7d22c0d2a2c64e6894164bd9793eeafc7d146d14ae4f0",
+      "json": "d0e24c216c65a44686e28960e4e6e71768ce214269f0d44a63cadec182c1aa84"
+    },
+    "packages/cli/eval/cases/B10/input.erd": {
+      "erd": "3f5b62f8f9332a8ac8b34d77aa4cc44a73b558a6ff38e0403dd2bf3f2d6dd7c3",
+      "json": "029b0c19823af164ddff9c611f6b28ed7dda8e35d879d20ca1db03d9109700eb"
+    },
+    "packages/cli/eval/cases/B11/fixed.erd": {
+      "erd": "3921875271419d4336db1c100b54163e42a7f2aa24917165eab1cb08379723d0",
+      "json": "f787c912ff9b28ee8ae567d944d43bc360bfcb1f35132a08d3f0a64fa295d47d"
+    },
+    "packages/cli/eval/cases/B11/input.erd": {
+      "erd": "721a00482e5619c3495a0dea446b152756c5733864f68adb6c734ffe1d3344bc",
+      "json": "1f899c98dd4fc9075bf071bec9ee2d5cb3821d09bf38316ef6e844bcfda7a673"
+    },
+    "packages/cli/eval/cases/B12/fixed.erd": {
+      "erd": "ce325e92c54992b9ee315fae419765a78f7cf9b1e55fa1deeb19b13e14b6a415",
+      "json": "6d70504e558890597d1a5f34755fcf4294cafb206276a44b81562e17b809a202"
+    },
+    "packages/cli/eval/cases/B12/input.erd": {
+      "erd": "764067d6a0743b9f150efa461591ff6dd782300c7df106ddc56f6ab72cc75c55",
+      "json": "ef4aec81cca87d2d6c62a588449ffa96f8a2f69b0711fc2f18244610039581d6"
+    },
+    "packages/cli/eval/cases/P1/fixed.erd": {
+      "erd": "ffd8cee925a1343099b149c0ebe0d3d1771d802f78c523651aa586b266449924",
+      "json": "95a22d01f99a7bc95347146f252d434bbf334404f95735474ce97c12c1e18670"
+    },
+    "packages/cli/eval/cases/P1/input.erd": {
+      "erd": "ecd67139e400e49bada15f61aaea96fb2a6477ab5024d58bf2a1d2a01c5bb9aa",
+      "json": "08c11ad4ed4421d830a4bb22cdcfe3edb5881ef645078091f3c214a31de5c367"
+    },
+    "packages/cli/eval/cases/P2/fixed.erd": {
+      "erd": "6902c338511fa13c515de8400c592bb9bfeba8047f3fbaa6e4bfd08467f0dd76",
+      "json": "2a6a09c8ee3f08b7945a43d22c45de2da336e1f9b6dcdb1e8bf7515670da5a53"
+    },
+    "packages/cli/eval/cases/P2/input.erd": {
+      "erd": "ecd67139e400e49bada15f61aaea96fb2a6477ab5024d58bf2a1d2a01c5bb9aa",
+      "json": "08c11ad4ed4421d830a4bb22cdcfe3edb5881ef645078091f3c214a31de5c367"
+    },
+    "packages/cli/eval/cases/P3/fixed.erd": {
+      "erd": "379f890d464b2c244175767268bd190a5f0b7905ea06cef92782dde7a7fe871e",
+      "json": "be47d89743a41ae96560be60a6b101a37e4b2e79f8062b9b244633678ce27ee8"
+    },
+    "packages/cli/eval/cases/P3/input.erd": {
+      "erd": "ecd67139e400e49bada15f61aaea96fb2a6477ab5024d58bf2a1d2a01c5bb9aa",
+      "json": "08c11ad4ed4421d830a4bb22cdcfe3edb5881ef645078091f3c214a31de5c367"
+    },
+    "packages/cli/test/fixtures/clean.erd": {
+      "erd": "246349d47a1bf235f346061e3099c82cb9ba217f20e2b56334ad5348cdcc65fc",
+      "json": "702b2f1b419899d653072fe11c57ffe8845ba88ad301fb70521912e39f15cd09"
+    },
+    "packages/cli/test/fixtures/i2-unique-index.erd": {
+      "erd": "7875d9e6227f5bf760e58ddf0a7c0fa5ad8e1df01c5b909eca5995ab78f52407",
+      "json": "48434d0872ada2e62d00c68773a286daf300bd574ef502946515831d943244c7"
+    },
+    "packages/cli/test/fixtures/warn-only.erd": {
+      "erd": "2d3c6eb2d093b2619b3d458e6c7c9328d48e669b4de1c858aecc9e9665fe8620",
+      "json": "bd9f2b926e223e857c0d2d8b329e792b27db169db2781e9f5c4a6d0246c913e4"
+    },
+    "packages/ddl/test/fixtures/golden.erd": {
+      "erd": "a5f04c4dc0053fb1f930c245a420058425bee638a2deaae425051285aaa552f5",
+      "json": "72083a896399f0e9c200341527c2f07b219bf4e48e09f93eb47e85de724bc337"
+    }
+  }
+}

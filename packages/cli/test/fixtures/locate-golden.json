@@ -1,0 +1,1402 @@
+{
+  "files": [
+    {
+      "file": "packages/cli/test/fixtures/clean.erd",
+      "rows": []
+    },
+    {
+      "file": "packages/cli/test/fixtures/clean.erd.json",
+      "rows": []
+    },
+    {
+      "file": "packages/cli/test/fixtures/clean.erd.yaml",
+      "rows": []
+    },
+    {
+      "file": "packages/cli/test/fixtures/i2-unique-index.erd",
+      "rows": [
+        {
+          "code": "ERD20",
+          "severity": "error",
+          "line": 6,
+          "column": 16,
+          "elementId": null,
+          "relatedIds": null,
+          "message": "unexpected \"ux_member_\""
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/json-struct.erd.json",
+      "rows": [
+        {
+          "code": "ERD92",
+          "severity": "error",
+          "line": null,
+          "column": null,
+          "elementId": null,
+          "relatedIds": null,
+          "message": "Invalid schema at $.tables[0].physicalName: expected string"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/overlap-many.erd",
+      "rows": [
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 29,
+          "column": 1,
+          "elementId": "m1",
+          "relatedIds": ["m0"],
+          "message": "table \"m1\" overlaps table \"m0\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 29,
+          "column": 1,
+          "elementId": "m1",
+          "relatedIds": ["m0"],
+          "message": "table \"m1\" overlaps table \"m0\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 30,
+          "column": 1,
+          "elementId": "m2",
+          "relatedIds": ["m0"],
+          "message": "table \"m2\" overlaps table \"m0\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 30,
+          "column": 1,
+          "elementId": "m2",
+          "relatedIds": ["m1"],
+          "message": "table \"m2\" overlaps table \"m1\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 30,
+          "column": 1,
+          "elementId": "m2",
+          "relatedIds": ["m0"],
+          "message": "table \"m2\" overlaps table \"m0\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 30,
+          "column": 1,
+          "elementId": "m2",
+          "relatedIds": ["m1"],
+          "message": "table \"m2\" overlaps table \"m1\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 31,
+          "column": 1,
+          "elementId": "m3",
+          "relatedIds": ["m0"],
+          "message": "table \"m3\" overlaps table \"m0\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 31,
+          "column": 1,
+          "elementId": "m3",
+          "relatedIds": ["m1"],
+          "message": "table \"m3\" overlaps table \"m1\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 31,
+          "column": 1,
+          "elementId": "m3",
+          "relatedIds": ["m2"],
+          "message": "table \"m3\" overlaps table \"m2\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 31,
+          "column": 1,
+          "elementId": "m3",
+          "relatedIds": ["m0"],
+          "message": "table \"m3\" overlaps table \"m0\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 31,
+          "column": 1,
+          "elementId": "m3",
+          "relatedIds": ["m1"],
+          "message": "table \"m3\" overlaps table \"m1\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 31,
+          "column": 1,
+          "elementId": "m3",
+          "relatedIds": ["m2"],
+          "message": "table \"m3\" overlaps table \"m2\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 32,
+          "column": 1,
+          "elementId": "m4",
+          "relatedIds": ["m0"],
+          "message": "table \"m4\" overlaps table \"m0\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 32,
+          "column": 1,
+          "elementId": "m4",
+          "relatedIds": ["m1"],
+          "message": "table \"m4\" overlaps table \"m1\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 32,
+          "column": 1,
+          "elementId": "m4",
+          "relatedIds": ["m2"],
+          "message": "table \"m4\" overlaps table \"m2\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 32,
+          "column": 1,
+          "elementId": "m4",
+          "relatedIds": ["m3"],
+          "message": "table \"m4\" overlaps table \"m3\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 32,
+          "column": 1,
+          "elementId": "m4",
+          "relatedIds": ["m0"],
+          "message": "table \"m4\" overlaps table \"m0\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 32,
+          "column": 1,
+          "elementId": "m4",
+          "relatedIds": ["m1"],
+          "message": "table \"m4\" overlaps table \"m1\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 32,
+          "column": 1,
+          "elementId": "m4",
+          "relatedIds": ["m2"],
+          "message": "table \"m4\" overlaps table \"m2\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 32,
+          "column": 1,
+          "elementId": "m4",
+          "relatedIds": ["m3"],
+          "message": "table \"m4\" overlaps table \"m3\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 33,
+          "column": 1,
+          "elementId": "m5",
+          "relatedIds": ["m0"],
+          "message": "table \"m5\" overlaps table \"m0\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 33,
+          "column": 1,
+          "elementId": "m5",
+          "relatedIds": ["m1"],
+          "message": "table \"m5\" overlaps table \"m1\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 33,
+          "column": 1,
+          "elementId": "m5",
+          "relatedIds": ["m2"],
+          "message": "table \"m5\" overlaps table \"m2\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 33,
+          "column": 1,
+          "elementId": "m5",
+          "relatedIds": ["m3"],
+          "message": "table \"m5\" overlaps table \"m3\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 33,
+          "column": 1,
+          "elementId": "m5",
+          "relatedIds": ["m4"],
+          "message": "table \"m5\" overlaps table \"m4\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 33,
+          "column": 1,
+          "elementId": "m5",
+          "relatedIds": ["m0"],
+          "message": "table \"m5\" overlaps table \"m0\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 33,
+          "column": 1,
+          "elementId": "m5",
+          "relatedIds": ["m1"],
+          "message": "table \"m5\" overlaps table \"m1\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 33,
+          "column": 1,
+          "elementId": "m5",
+          "relatedIds": ["m2"],
+          "message": "table \"m5\" overlaps table \"m2\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 33,
+          "column": 1,
+          "elementId": "m5",
+          "relatedIds": ["m3"],
+          "message": "table \"m5\" overlaps table \"m3\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 33,
+          "column": 1,
+          "elementId": "m5",
+          "relatedIds": ["m4"],
+          "message": "table \"m5\" overlaps table \"m4\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m0"],
+          "message": "table \"m6\" overlaps table \"m0\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m1"],
+          "message": "table \"m6\" overlaps table \"m1\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m2"],
+          "message": "table \"m6\" overlaps table \"m2\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m3"],
+          "message": "table \"m6\" overlaps table \"m3\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m4"],
+          "message": "table \"m6\" overlaps table \"m4\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m5"],
+          "message": "table \"m6\" overlaps table \"m5\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m0"],
+          "message": "table \"m6\" overlaps table \"m0\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m1"],
+          "message": "table \"m6\" overlaps table \"m1\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m2"],
+          "message": "table \"m6\" overlaps table \"m2\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m3"],
+          "message": "table \"m6\" overlaps table \"m3\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m4"],
+          "message": "table \"m6\" overlaps table \"m4\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 34,
+          "column": 1,
+          "elementId": "m6",
+          "relatedIds": ["m5"],
+          "message": "table \"m6\" overlaps table \"m5\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m0"],
+          "message": "table \"m7\" overlaps table \"m0\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m1"],
+          "message": "table \"m7\" overlaps table \"m1\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m2"],
+          "message": "table \"m7\" overlaps table \"m2\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m3"],
+          "message": "table \"m7\" overlaps table \"m3\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m4"],
+          "message": "table \"m7\" overlaps table \"m4\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m5"],
+          "message": "table \"m7\" overlaps table \"m5\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m6"],
+          "message": "table \"m7\" overlaps table \"m6\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m0"],
+          "message": "table \"m7\" overlaps table \"m0\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m1"],
+          "message": "table \"m7\" overlaps table \"m1\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m2"],
+          "message": "table \"m7\" overlaps table \"m2\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m3"],
+          "message": "table \"m7\" overlaps table \"m3\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m4"],
+          "message": "table \"m7\" overlaps table \"m4\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m5"],
+          "message": "table \"m7\" overlaps table \"m5\" in subject area \"all\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 35,
+          "column": 1,
+          "elementId": "m7",
+          "relatedIds": ["m6"],
+          "message": "table \"m7\" overlaps table \"m6\" in subject area \"all\""
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/overlap/s0-apos.erd",
+      "rows": [
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 20,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g1"],
+          "message": "group \"g1\" box covers table \"member\" that is not in the group in subject area \"sales\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 22,
+          "column": 1,
+          "elementId": "orders",
+          "relatedIds": ["member"],
+          "message": "table \"orders\" overlaps table \"member\" in subject area \"sales\""
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/overlap/s0-collapsed-table.erd",
+      "rows": [
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 20,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g1"],
+          "message": "group \"g1\" box covers table \"member\" that is not in the group on the main canvas"
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 20,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g1"],
+          "message": "group \"g1\" box covers table \"member\" that is not in the group in subject area \"sales\""
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/overlap/s0-edge.erd",
+      "rows": [
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 20,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g1"],
+          "message": "group \"g1\" box covers table \"member\" that is not in the group on the main canvas"
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 20,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g1"],
+          "message": "group \"g1\" box covers table \"member\" that is not in the group in subject area \"sales\""
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/overlap/s0-group-collapsed.erd",
+      "rows": []
+    },
+    {
+      "file": "packages/cli/test/fixtures/overlap/s0-group.erd",
+      "rows": [
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 21,
+          "column": 1,
+          "elementId": "item",
+          "relatedIds": ["g1"],
+          "message": "group \"g1\" box covers table \"item\" that is not in the group on the main canvas"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/overlap/s0-objects.erd",
+      "rows": [
+        {
+          "code": "CANVAS_OBJECT_OVER_TABLE",
+          "severity": "warning",
+          "line": 26,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["n1"],
+          "message": "note \"n1\" covers table \"member\" on the main canvas"
+        },
+        {
+          "code": "CANVAS_OBJECT_OVER_TABLE",
+          "severity": "warning",
+          "line": 28,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["z2"],
+          "message": "shape \"z2\" covers table \"member\" on the main canvas"
+        },
+        {
+          "code": "CANVAS_OBJECT_OVER_TABLE",
+          "severity": "warning",
+          "line": 29,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["t1"],
+          "message": "text \"t1\" covers table \"member\" on the main canvas"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/overlap/s0-overlap.erd",
+      "rows": [
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 20,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g1"],
+          "message": "group \"g1\" box covers table \"member\" that is not in the group on the main canvas"
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 20,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g1"],
+          "message": "group \"g1\" box covers table \"member\" that is not in the group in subject area \"sales\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 21,
+          "column": 1,
+          "elementId": "orders",
+          "relatedIds": ["member"],
+          "message": "table \"orders\" overlaps table \"member\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 21,
+          "column": 1,
+          "elementId": "orders",
+          "relatedIds": ["member"],
+          "message": "table \"orders\" overlaps table \"member\" in subject area \"sales\""
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/overlap/s0-unplaced.erd",
+      "rows": []
+    },
+    {
+      "file": "packages/cli/test/fixtures/t3-duplicate.erd.json",
+      "rows": [
+        {
+          "code": "DUPLICATE_TABLE_ID",
+          "severity": "error",
+          "line": 18,
+          "column": 7,
+          "elementId": "a",
+          "relatedIds": ["a"],
+          "message": "2 tables share the ID \"a\""
+        },
+        {
+          "code": "DUPLICATE_NAME",
+          "severity": "warning",
+          "line": 18,
+          "column": 7,
+          "elementId": "a",
+          "relatedIds": ["a", "a"],
+          "message": "Tables \"a\", \"a\" share a physical name"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/t3-duplicate.erd.yaml",
+      "rows": [
+        {
+          "code": "DUPLICATE_TABLE_ID",
+          "severity": "error",
+          "line": 11,
+          "column": 3,
+          "elementId": "a",
+          "relatedIds": ["a"],
+          "message": "2 tables share the ID \"a\""
+        },
+        {
+          "code": "DUPLICATE_NAME",
+          "severity": "warning",
+          "line": 11,
+          "column": 3,
+          "elementId": "a",
+          "relatedIds": ["a", "a"],
+          "message": "Tables \"a\", \"a\" share a physical name"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/warn-only.erd",
+      "rows": [
+        {
+          "code": "FK_NULL_RULE",
+          "severity": "warning",
+          "line": 11,
+          "column": 1,
+          "elementId": "p(p.a,p.b)-c(c.pa,c.pb)",
+          "relatedIds": ["c.pa", "c.pb"],
+          "message": "FK nullability of relationship \"p(p.a,p.b)-c(c.pa,c.pb)\" does not match its identifying flag and parent cardinality"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/fixtures/yaml-struct.erd.yml",
+      "rows": [
+        {
+          "code": "ERD92",
+          "severity": "error",
+          "line": null,
+          "column": null,
+          "elementId": null,
+          "relatedIds": null,
+          "message": "Invalid schema at $.tables: expected array"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/trials/T1/order.erd",
+      "rows": [
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 37,
+          "column": 3,
+          "elementId": "orders.status",
+          "relatedIds": [],
+          "message": "default value PENDING is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 83,
+          "column": 1,
+          "elementId": "order_item",
+          "relatedIds": ["orders"],
+          "message": "table \"order_item\" overlaps table \"orders\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 83,
+          "column": 1,
+          "elementId": "order_item",
+          "relatedIds": ["orders"],
+          "message": "table \"order_item\" overlaps table \"orders\" in subject area \"order_area\""
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/trials/T1h/order.erd",
+      "rows": []
+    },
+    {
+      "file": "packages/cli/test/trials/T2/academy.erd",
+      "rows": [
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 13,
+          "column": 3,
+          "elementId": "student.status",
+          "relatedIds": [],
+          "message": "default value ACTIVE is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 24,
+          "column": 3,
+          "elementId": "instructor.status",
+          "relatedIds": [],
+          "message": "default value ACTIVE is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 49,
+          "column": 3,
+          "elementId": "class_offering.status",
+          "relatedIds": [],
+          "message": "default value OPEN is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 58,
+          "column": 3,
+          "elementId": "enrollment.status",
+          "relatedIds": [],
+          "message": "default value APPLIED is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 85,
+          "column": 3,
+          "elementId": "invoice.status",
+          "relatedIds": [],
+          "message": "default value UNPAID is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 95,
+          "column": 3,
+          "elementId": "payment.status",
+          "relatedIds": [],
+          "message": "default value DONE is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 110,
+          "column": 1,
+          "elementId": "instructor",
+          "relatedIds": ["lessons"],
+          "message": "group \"lessons\" box covers table \"instructor\" that is not in the group on the main canvas"
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 112,
+          "column": 1,
+          "elementId": "student",
+          "relatedIds": ["lessons"],
+          "message": "group \"lessons\" box covers table \"student\" that is not in the group on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 113,
+          "column": 1,
+          "elementId": "class_offering",
+          "relatedIds": ["student"],
+          "message": "table \"class_offering\" overlaps table \"student\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 114,
+          "column": 1,
+          "elementId": "class_session",
+          "relatedIds": ["class_offering"],
+          "message": "table \"class_session\" overlaps table \"class_offering\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 116,
+          "column": 1,
+          "elementId": "attendance",
+          "relatedIds": ["enrollment"],
+          "message": "table \"attendance\" overlaps table \"enrollment\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 118,
+          "column": 1,
+          "elementId": "payment",
+          "relatedIds": ["invoice"],
+          "message": "table \"payment\" overlaps table \"invoice\" on the main canvas"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/trials/T3/hospital.erd",
+      "rows": [
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 27,
+          "column": 3,
+          "elementId": "department.use_yn",
+          "relatedIds": [],
+          "message": "default value Y is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 34,
+          "column": 3,
+          "elementId": "doctor.use_yn",
+          "relatedIds": [],
+          "message": "default value Y is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 82,
+          "column": 3,
+          "elementId": "diagnosis.main_yn",
+          "relatedIds": [],
+          "message": "default value N is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 109,
+          "column": 3,
+          "elementId": "payment.refund_yn",
+          "relatedIds": [],
+          "message": "default value N is a bare word; DDL reads it as a name, not as text"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/trials/T3h/hospital.erd",
+      "rows": [
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 38,
+          "column": 3,
+          "elementId": "appointment.status",
+          "relatedIds": [],
+          "message": "default value BOOKED is a bare word; DDL reads it as a name, not as text"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/trials/T4/board.erd",
+      "rows": [
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 25,
+          "column": 3,
+          "elementId": "post.status",
+          "relatedIds": [],
+          "message": "default value DRAFT is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 90,
+          "column": 1,
+          "elementId": "comment",
+          "relatedIds": ["post"],
+          "message": "table \"comment\" overlaps table \"post\" on the main canvas"
+        },
+        {
+          "code": "CANVAS_OBJECT_OVER_TABLE",
+          "severity": "warning",
+          "line": 105,
+          "column": 1,
+          "elementId": "post",
+          "relatedIds": ["memo_comment"],
+          "message": "note \"memo_comment\" covers table \"post\" on the main canvas"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/trials/T5/shop.erd",
+      "rows": [
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 115,
+          "column": 1,
+          "elementId": "member_coupon",
+          "relatedIds": ["coupon"],
+          "message": "table \"member_coupon\" overlaps table \"coupon\" on the main canvas"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/trials/T6/inventory.erd",
+      "rows": []
+    },
+    {
+      "file": "packages/cli/test/trials/T7/blog.erd",
+      "rows": [
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 71,
+          "column": 1,
+          "elementId": "post_tag",
+          "relatedIds": ["talk"],
+          "message": "group \"talk\" box covers table \"post_tag\" that is not in the group on the main canvas"
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 72,
+          "column": 1,
+          "elementId": "comment",
+          "relatedIds": ["content"],
+          "message": "group \"content\" box covers table \"comment\" that is not in the group on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 73,
+          "column": 1,
+          "elementId": "reaction",
+          "relatedIds": ["post_tag"],
+          "message": "table \"reaction\" overlaps table \"post_tag\" on the main canvas"
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 73,
+          "column": 1,
+          "elementId": "reaction",
+          "relatedIds": ["content"],
+          "message": "group \"content\" box covers table \"reaction\" that is not in the group on the main canvas"
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/trials/T8/library.erd",
+      "rows": [
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 15,
+          "column": 3,
+          "elementId": "member.status",
+          "relatedIds": [],
+          "message": "default value ACTIVE is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 30,
+          "column": 3,
+          "elementId": "library_card.status",
+          "relatedIds": [],
+          "message": "default value ACTIVE is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 76,
+          "column": 3,
+          "elementId": "material.material_type",
+          "relatedIds": [],
+          "message": "default value BOOK is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 95,
+          "column": 3,
+          "elementId": "holding.status",
+          "relatedIds": [],
+          "message": "default value AVAILABLE is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 122,
+          "column": 3,
+          "elementId": "overdue.status",
+          "relatedIds": [],
+          "message": "default value OPEN is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 140,
+          "column": 3,
+          "elementId": "reservation.status",
+          "relatedIds": [],
+          "message": "default value WAITING is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 157,
+          "column": 3,
+          "elementId": "interlibrary_loan.status",
+          "relatedIds": [],
+          "message": "default value REQUESTED is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 175,
+          "column": 3,
+          "elementId": "purchase_request.status",
+          "relatedIds": [],
+          "message": "default value RECEIVED is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 183,
+          "column": 3,
+          "elementId": "purchase_order.status",
+          "relatedIds": [],
+          "message": "default value ORDERED is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 217,
+          "column": 3,
+          "elementId": "facility_reservation.status",
+          "relatedIds": [],
+          "message": "default value BOOKED is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 315,
+          "column": 1,
+          "elementId": "holding",
+          "relatedIds": ["library_branch"],
+          "message": "table \"holding\" overlaps table \"library_branch\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 322,
+          "column": 1,
+          "elementId": "interlibrary_loan",
+          "relatedIds": ["reservation"],
+          "message": "table \"interlibrary_loan\" overlaps table \"reservation\" on the main canvas"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 344,
+          "column": 1,
+          "elementId": "holding",
+          "relatedIds": ["library_branch"],
+          "message": "table \"holding\" overlaps table \"library_branch\" in subject area \"a_material\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 346,
+          "column": 1,
+          "elementId": "loan",
+          "relatedIds": ["g_member"],
+          "message": "group \"g_member\" box covers table \"loan\" that is not in the group in subject area \"a_loan\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 350,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g_loan"],
+          "message": "group \"g_loan\" box covers table \"member\" that is not in the group in subject area \"a_loan\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 351,
+          "column": 1,
+          "elementId": "holding",
+          "relatedIds": ["g_loan"],
+          "message": "group \"g_loan\" box covers table \"holding\" that is not in the group in subject area \"a_loan\""
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 353,
+          "column": 1,
+          "elementId": "reservation",
+          "relatedIds": ["member"],
+          "message": "table \"reservation\" overlaps table \"member\" in subject area \"a_reserve\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 353,
+          "column": 1,
+          "elementId": "reservation",
+          "relatedIds": ["g_member"],
+          "message": "group \"g_member\" box covers table \"reservation\" that is not in the group in subject area \"a_reserve\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 353,
+          "column": 1,
+          "elementId": "reservation",
+          "relatedIds": ["g_material"],
+          "message": "group \"g_material\" box covers table \"reservation\" that is not in the group in subject area \"a_reserve\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 355,
+          "column": 1,
+          "elementId": "interlibrary_loan",
+          "relatedIds": ["g_material"],
+          "message": "group \"g_material\" box covers table \"interlibrary_loan\" that is not in the group in subject area \"a_reserve\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 356,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g_material"],
+          "message": "group \"g_material\" box covers table \"member\" that is not in the group in subject area \"a_reserve\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 356,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g_reserve"],
+          "message": "group \"g_reserve\" box covers table \"member\" that is not in the group in subject area \"a_reserve\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 360,
+          "column": 1,
+          "elementId": "supplier",
+          "relatedIds": ["g_member"],
+          "message": "group \"g_member\" box covers table \"supplier\" that is not in the group in subject area \"a_purchase\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 361,
+          "column": 1,
+          "elementId": "purchase_request",
+          "relatedIds": ["g_member"],
+          "message": "group \"g_member\" box covers table \"purchase_request\" that is not in the group in subject area \"a_purchase\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 362,
+          "column": 1,
+          "elementId": "purchase_order",
+          "relatedIds": ["g_member"],
+          "message": "group \"g_member\" box covers table \"purchase_order\" that is not in the group in subject area \"a_purchase\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 363,
+          "column": 1,
+          "elementId": "purchase_order_item",
+          "relatedIds": ["g_member"],
+          "message": "group \"g_member\" box covers table \"purchase_order_item\" that is not in the group in subject area \"a_purchase\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 364,
+          "column": 1,
+          "elementId": "acquisition",
+          "relatedIds": ["g_member"],
+          "message": "group \"g_member\" box covers table \"acquisition\" that is not in the group in subject area \"a_purchase\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 365,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g_purchase"],
+          "message": "group \"g_purchase\" box covers table \"member\" that is not in the group in subject area \"a_purchase\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 366,
+          "column": 1,
+          "elementId": "holding",
+          "relatedIds": ["g_member"],
+          "message": "group \"g_member\" box covers table \"holding\" that is not in the group in subject area \"a_purchase\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 368,
+          "column": 1,
+          "elementId": "material",
+          "relatedIds": ["g_member"],
+          "message": "group \"g_member\" box covers table \"material\" that is not in the group in subject area \"a_purchase\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 374,
+          "column": 1,
+          "elementId": "member",
+          "relatedIds": ["g_facility"],
+          "message": "group \"g_facility\" box covers table \"member\" that is not in the group in subject area \"a_facility\""
+        },
+        {
+          "code": "GROUP_OVER_TABLE",
+          "severity": "warning",
+          "line": 375,
+          "column": 1,
+          "elementId": "library_branch",
+          "relatedIds": ["g_facility"],
+          "message": "group \"g_facility\" box covers table \"library_branch\" that is not in the group in subject area \"a_facility\""
+        }
+      ]
+    },
+    {
+      "file": "packages/cli/test/trials/probe-overlap.erd",
+      "rows": [
+        {
+          "code": "DEFAULT_UNQUOTED",
+          "severity": "warning",
+          "line": 4,
+          "column": 3,
+          "elementId": "a.status",
+          "relatedIds": [],
+          "message": "default value ACTIVE is a bare word; DDL reads it as a name, not as text"
+        },
+        {
+          "code": "TABLE_OVERLAP",
+          "severity": "warning",
+          "line": 11,
+          "column": 1,
+          "elementId": "b",
+          "relatedIds": ["a"],
+          "message": "table \"b\" overlaps table \"a\" on the main canvas"
+        }
+      ]
+    }
+  ]
+}

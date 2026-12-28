@@ -1,0 +1,12 @@
+erd 1
+table obj {
+  x INT
+}
+area sales "sales" { obj }
+note note_1 "memo" [size: 16]
+---
+@box note_1 120 80 200 120
+@ext obj {"t":1}
+@ext obj.x {"c":2}
+@ext area sales {"a":4}
+@ext obj note_1 {"o":3}

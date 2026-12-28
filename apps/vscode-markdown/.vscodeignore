@@ -1,0 +1,16 @@
+# .vsix에는 package.json, dist/(확장 호스트, 미리보기 스크립트, 있으면 제3자 고지문), README.md, LICENSE, images/icon.png만 든다.
+# 작업 공간 패키지는 dist/에 묶여 있다
+src/**
+test/**
+smoke/**
+scripts/**
+out/**
+coverage/**
+node_modules/**
+.vscode-test/**
+**/*.map
+**/*.ts
+.vscode-test.mjs
+tsconfig.json
+vitest.config.ts
+*.vsix

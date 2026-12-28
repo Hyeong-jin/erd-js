@@ -1,0 +1,56 @@
+erd 1
+table student "학생" {
+  student_no "학번" CHAR(8) [pk]
+  name "이름" VARCHAR(50) [nn]
+  major "전공" VARCHAR(50) [nn]
+  admitted_year "입학년도" SMALLINT [nn]
+}
+table professor "교수" {
+  professor_id "교수번호" INTEGER [pk, auto]
+  name "이름" VARCHAR(50) [nn]
+  office "연구실" VARCHAR(20)
+}
+table course "교과목" {
+  course_code "과목코드" CHAR(7) [pk]
+  title "과목명" VARCHAR(100) [nn]
+  credits "학점" SMALLINT [nn]
+}
+table section "분반" {
+  section_id "분반번호" INTEGER [pk, auto]
+  course_code "과목코드" CHAR(7) [nn]
+  professor_id "교수번호" INTEGER [nn]
+  room_code "강의실코드" CHAR(6) [nn]
+  term "학기" CHAR(6) [nn]
+}
+table classroom "강의실" {
+  room_code "강의실코드" CHAR(6) [pk]
+  building "건물" VARCHAR(30) [nn]
+  seats "좌석 수" SMALLINT [nn]
+}
+table enrollment "수강·성적" {
+  student_no "학번" CHAR(8) [pk]
+  section_id "분반번호" INTEGER [pk]
+  grade "성적" CHAR(2)
+  enrolled_at "신청일시" TIMESTAMP [nn]
+}
+table notice "공지 (그룹 없음)" {
+  notice_id "공지번호" INTEGER [pk, auto]
+  title "제목" VARCHAR(200) [nn]
+  posted_at "게시일시" TIMESTAMP [nn]
+}
+rel course(course_code) ||..o{ section(course_code)
+rel professor(professor_id) ||..o{ section(professor_id)
+rel classroom(room_code) ||..o{ section(room_code)
+rel student(student_no) ||--o{ enrollment(student_no)
+rel section(section_id) ||--o{ enrollment(section_id)
+group people "Students & Faculty" [color: "#7C3AED", fill: "#F3E8FF"] { student, professor }
+group lecture "개설 강의 및 강의실 배정 정보 — 2026학년도 2학기 (긴 제목은 상자 폭에서 잘림)" [color: "#CA8A04", fill: "#FEF9C3"] { course, section, classroom }
+group grade "성적 (테이블 하나)" [color: "#DB2777", fill: "#FCE7F3"] { enrollment }
+---
+@pos student 40 80
+@pos professor 40 300
+@pos course 520 80
+@pos section 520 260
+@pos classroom 880 80
+@pos enrollment 1360 80
+@pos notice 1360 330

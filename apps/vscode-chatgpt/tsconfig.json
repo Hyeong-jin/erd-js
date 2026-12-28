@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // esbuild가 묶는 코드다. 확장 호스트 결과물은 CJS 하나(dist/extension.js)
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    // DOM은 @erd-js/ai가 쓰는 fetch·crypto 타입 때문에 둔다
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "vscode"],
+    // 패키지를 빌드하지 않고도 타입 검사가 돌도록 소스를 직접 가리킨다(apps/vscode-extension과 같은 방식)
+    "paths": {
+      "@erd-js/core/model": ["../../packages/core/src/model/index.ts"],
+      "@erd-js/core/layout": ["../../packages/core/src/layout/index.ts"]
+    }
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

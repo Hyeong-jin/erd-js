@@ -1,0 +1,26 @@
+{
+  "name": "@erd-js/dummy-adapter",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Test-only third-party format adapter for SPEC-CORE-001 AC-CORE-007 / AC-CORE-025. Not published; @erd-js/core never depends on it.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@erd-js/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@erd-js/core": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  }
+}

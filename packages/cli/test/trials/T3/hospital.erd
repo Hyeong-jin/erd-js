@@ -1,0 +1,155 @@
+erd 1
+@target oracle
+// Hospital outpatient appointment system (Oracle)
+table patient "환자" [note: "환자 기본 정보"] {
+  patient_id "환자ID" BIGINT [pk, auto]
+  chart_no "차트번호" VARCHAR(20) [nn, unique]
+  patient_name "환자명" VARCHAR(100) [nn]
+  birth_date "생년월일" DATE [nn]
+  gender_cd "성별" CHAR(1) [nn]
+  phone_no "연락처" VARCHAR(20)
+  address "주소" VARCHAR(300)
+  created_at "등록일시" TIMESTAMP [nn]
+  index ix_patient_name (patient_name)
+}
+table patient_insurance "환자보험" {
+  insurance_id "보험ID" BIGINT [pk, auto]
+  patient_id "환자ID" BIGINT [nn]
+  insurer_cd "보험자구분" VARCHAR(10) [nn]
+  insurance_no "보험증번호" VARCHAR(30) [nn]
+  valid_from "적용시작일" DATE [nn]
+  valid_to "적용종료일" DATE
+  index ix_patient_insurance_pat (patient_id)
+}
+table department "진료과" {
+  dept_id "진료과ID" BIGINT [pk, auto]
+  dept_name "진료과명" VARCHAR(50) [nn, unique]
+  use_yn "사용여부" CHAR(1) [nn, default: "Y"]
+}
+table doctor "의사" {
+  doctor_id "의사ID" BIGINT [pk, auto]
+  dept_id "진료과ID" BIGINT [nn]
+  doctor_name "의사명" VARCHAR(100) [nn]
+  license_no "면허번호" VARCHAR(20) [nn, unique]
+  use_yn "사용여부" CHAR(1) [nn, default: "Y"]
+  index ix_doctor_dept (dept_id)
+}
+table doctor_schedule "의사진료일정" {
+  schedule_id "일정ID" BIGINT [pk, auto]
+  doctor_id "의사ID" BIGINT [nn]
+  weekday_no "요일" CHAR(1) [nn]
+  start_hhmm "시작시각" CHAR(5) [nn]
+  end_hhmm "종료시각" CHAR(5) [nn]
+  slot_minutes "예약단위분" INT [nn, default: "15"]
+  index ix_doctor_schedule_doc (doctor_id)
+}
+table appointment "예약" {
+  appt_id "예약ID" BIGINT [pk, auto]
+  patient_id "환자ID" BIGINT [nn]
+  doctor_id "의사ID" BIGINT [nn]
+  appt_start_at "예약시작일시" TIMESTAMP [nn]
+  appt_end_at "예약종료일시" TIMESTAMP [nn]
+  appt_status_cd "예약상태" VARCHAR(10) [nn]
+  channel_cd "예약경로" VARCHAR(10) [nn]
+  cancel_reason "취소사유" VARCHAR(200)
+  created_at "접수일시" TIMESTAMP [nn]
+  index ux_appointment_slot (doctor_id, appt_start_at) [unique]
+  index ix_appointment_patient (patient_id, appt_start_at)
+}
+table appointment_history "예약상태이력" {
+  history_id "이력ID" BIGINT [pk, auto]
+  appt_id "예약ID" BIGINT [nn]
+  appt_status_cd "변경상태" VARCHAR(10) [nn]
+  changed_at "변경일시" TIMESTAMP [nn]
+  changed_by "변경자" VARCHAR(50) [nn]
+  index ix_appointment_history_appt (appt_id)
+}
+table visit "진료" {
+  visit_id "진료ID" BIGINT [pk, auto]
+  appt_id "예약ID" BIGINT
+  patient_id "환자ID" BIGINT [nn]
+  doctor_id "의사ID" BIGINT [nn]
+  visit_at "내원일시" TIMESTAMP [nn]
+  visit_status_cd "진료상태" VARCHAR(10) [nn]
+  chief_complaint "주호소" VARCHAR(500)
+  index ix_visit_patient (patient_id, visit_at)
+  index ix_visit_appt (appt_id)
+}
+table diagnosis "진단" {
+  diagnosis_id "진단ID" BIGINT [pk, auto]
+  visit_id "진료ID" BIGINT [nn]
+  icd_cd "상병코드" VARCHAR(10) [nn]
+  main_yn "주상병여부" CHAR(1) [nn, default: "N"]
+  index ix_diagnosis_visit (visit_id)
+}
+table charge "진료비" {
+  charge_id "진료비ID" BIGINT [pk, auto]
+  visit_id "진료ID" BIGINT [nn]
+  total_amt "총진료비" DECIMAL(12,0) [nn, default: "0"]
+  insured_amt "공단부담금" DECIMAL(12,0) [nn, default: "0"]
+  patient_amt "본인부담금" DECIMAL(12,0) [nn, default: "0"]
+  charge_status_cd "수납상태" VARCHAR(10) [nn]
+  index ix_charge_visit (visit_id)
+}
+table charge_item "진료비항목" {
+  item_id "항목ID" BIGINT [pk, auto]
+  charge_id "진료비ID" BIGINT [nn]
+  fee_cd "수가코드" VARCHAR(20) [nn]
+  qty "수량" INT [nn, default: "1"]
+  unit_price "단가" DECIMAL(12,0) [nn]
+  amount "금액" DECIMAL(12,0) [nn]
+  index ix_charge_item_charge (charge_id)
+}
+table payment "수납" {
+  payment_id "수납ID" BIGINT [pk, auto]
+  charge_id "진료비ID" BIGINT [nn]
+  paid_at "수납일시" TIMESTAMP [nn]
+  pay_method_cd "결제수단" VARCHAR(10) [nn]
+  paid_amt "수납금액" DECIMAL(12,0) [nn]
+  refund_yn "환불여부" CHAR(1) [nn, default: "N"]
+  index ix_payment_charge (charge_id)
+}
+rel patient(patient_id) ||..o{ patient_insurance(patient_id)
+rel department(dept_id) ||..o{ doctor(dept_id)
+rel doctor(doctor_id) ||..o{ doctor_schedule(doctor_id)
+rel patient(patient_id) ||..o{ appointment(patient_id)
+rel doctor(doctor_id) ||..o{ appointment(doctor_id)
+rel appointment(appt_id) ||..o{ appointment_history(appt_id)
+rel appointment(appt_id) |o..o{ visit(appt_id)
+rel patient(patient_id) ||..o{ visit(patient_id)
+rel doctor(doctor_id) ||..o{ visit(doctor_id)
+rel visit(visit_id) ||..o{ diagnosis(visit_id)
+rel visit(visit_id) ||..o{ charge(visit_id)
+rel charge(charge_id) ||..o{ charge_item(charge_id)
+rel charge(charge_id) ||..o{ payment(charge_id)
+group grp_patient "환자" [color: "#2563eb", fill: "#eff6ff"] { patient, patient_insurance }
+group grp_clinic "진료" [color: "#16a34a", fill: "#f0fdf4"] { department, doctor, doctor_schedule, visit, diagnosis }
+group grp_appt "예약" [color: "#d97706", fill: "#fffbeb"] { appointment, appointment_history }
+group grp_billing "수납" [color: "#9333ea", fill: "#faf5ff"] { charge, charge_item, payment }
+area area_patient "환자" { patient, patient_insurance }
+area area_clinic "진료" { department, doctor, doctor_schedule, visit, diagnosis }
+area area_appt "예약" { appointment, appointment_history }
+area area_billing "수납" { charge, charge_item, payment }
+note n_oracle "[설계 시 주의 - 오라클 공통]\n1. 오라클은 빈 문자열('')을 NULL로 취급합니다. NOT NULL 문자열 컬럼에 빈 값을 넣지 마세요.\n2. 식별자(테이블·컬럼·제약 이름)는 30바이트 이하로 쓰고(12.1 이하), 예약어(DATE, LEVEL, COMMENT 등)는 피합니다.\n3. VARCHAR2는 바이트 기준이 기본이라 한글이 3바이트입니다. VARCHAR2(n CHAR)로 지정하거나 길이를 넉넉히 잡으세요.\n4. TIME, BOOLEAN 타입이 없어 시각은 CHAR(5) 'HH24:MI', 여부는 CHAR(1) 'Y'/'N' + CHECK 제약으로 둡니다.\n5. 자동 증가 ID는 IDENTITY(12c 이상) 또는 시퀀스를 씁니다." [fill: "#fef9c3"]
+note n_patient "[환자]\n- 주민등록번호는 가능하면 저장하지 말고, 꼭 필요하면 암호화한 별도 테이블에 둡니다.\n- 차트번호는 병원 안에서 유일(UNIQUE)해야 합니다.\n- 보험 자격은 기간이 바뀌므로 환자 테이블에 넣지 않고 이력으로 두며, 적용 기간이 겹치지 않게 막습니다." [fill: "#dbeafe"]
+note n_appt "[예약]\n- 같은 의사·같은 시각에 중복 예약이 안 되도록 (의사ID, 예약시작일시) 유일 인덱스를 둡니다.\n- 취소된 예약 때문에 슬롯이 막히지 않게, 취소는 상태값으로 바꾸되 유일 조건을 어떻게 풀지 정하세요(예: 함수 기반 인덱스).\n- 상태가 바뀔 때마다 이력 테이블에 남깁니다(노쇼·변경 분석용)." [fill: "#fef3c7"]
+note n_clinic "[진료]\n- 예약 없이 오는 환자(당일 접수)가 있으므로 진료.예약ID는 NULL을 허용합니다.\n- 진료 기록은 법정 보존 기간이 있으므로 물리 삭제 대신 상태값으로 관리합니다.\n- 주상병은 진료당 하나만 허용하도록 제약을 둡니다. 상병코드는 표준 코드표를 참조하세요.\n- 의사 진료일정은 휴진·대진 예외를 따로 둘지 미리 정하세요." [fill: "#dcfce7"]
+note n_billing "[수납]\n- 금액은 원 단위 정수(NUMBER(12))로 저장하고 소수는 쓰지 않습니다.\n- 총진료비 = 공단부담금 + 본인부담금이 항상 맞도록 검증하세요.\n- 분할 수납과 환불이 있으므로 진료비 1건에 수납 여러 건이 달릴 수 있고, 환불은 음수 행이 아니라 환불여부로 구분합니다." [fill: "#f3e8ff"]
+---
+@pos patient 100 320
+@pos patient_insurance 100 640
+@pos appointment 560 320
+@pos appointment_history 560 640
+@pos department 1020 320
+@pos doctor 1020 480
+@pos doctor_schedule 1020 680
+@pos visit 1380 320
+@pos diagnosis 1380 600
+@pos charge 1840 320
+@pos charge_item 1840 580
+@pos payment 1840 800
+@box n_oracle 100 40 1900 170
+@box n_patient 100 1080 400 240
+@box n_appt 560 1080 400 260
+@box n_clinic 1020 1080 720 220
+@box n_billing 1840 1080 420 250

@@ -1,0 +1,10 @@
+{
+  "id": "B06",
+  "kind": "repair",
+  "intent": "Table a has a unique index on column a, and column b belongs to table a.",
+  "assertions": [
+    ["uniqueIndex", "a", ["a"]],
+    ["columns", "a", ["id", "a", "b"]]
+  ],
+  "source": "research.md §4 I5"
+}

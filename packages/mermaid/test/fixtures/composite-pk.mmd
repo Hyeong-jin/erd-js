@@ -1,0 +1,13 @@
+%% 복합 PK 부모와 맞춤 규칙 2, 식별 관계 사슬(받은 키 이름)
+erDiagram
+    ORDER {
+        int no PK
+        string region PK
+    }
+    LINE {
+        int ORDER_no FK
+        string ORDER_region FK
+        int seq PK
+    }
+    ORDER ||--|{ LINE : has
+    LINE ||--o{ NOTE : annotates

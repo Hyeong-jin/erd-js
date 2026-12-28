@@ -1,0 +1,7 @@
+schema.erd:2:7: error ERD22: expected table name
+  > table 회원 {
+  dropped: table "회원" and its 2 body lines (lines 3-4)
+  hint: Names that are not ASCII letters, digits, or "_" must be written in backticks. Use the same backticks wherever the name is referenced.
+  example: table `회원` {
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

@@ -1,0 +1,7 @@
+schema.erd:3:15: error ERD21: expected "]"
+  >   id INT [not null]
+  dropped: this column (line 3)
+  hint: Attribute keys are single words. NOT NULL is the attribute nn; columns are nullable by default.
+  example:   id INT [nn]
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

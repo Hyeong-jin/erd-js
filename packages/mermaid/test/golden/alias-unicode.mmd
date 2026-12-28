@@ -1,0 +1,26 @@
+erDiagram
+    CUSTOMER["고객"] {
+        string name "이름"
+        int id PK
+        string memo
+    }
+    "LINE ITEM"["줄 항목"] {
+        int no PK
+        string memo "a; b"
+        string note "x } y: z"
+    }
+    주문 {
+        int 번호 PK
+        varchar(255) email UK "주소"
+    }
+    "a.b" {
+        string c
+    }
+    a {
+        string b.c
+    }
+    CUSTOMER ||--o{ 주문 : "주문한다"
+    주문 ||--|{ "LINE ITEM" : "담는다"
+    %% erd-js:meta 1
+    %% erd-js:rel 1 "CUSTOMER"("id") "주문"(+"CUSTOMER_id")
+    %% erd-js:rel 2 "주문"("번호", +"CUSTOMER_id") "LINE ITEM"(+"주문_번호", +"CUSTOMER_id")

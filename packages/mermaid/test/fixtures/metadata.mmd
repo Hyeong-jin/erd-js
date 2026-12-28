@@ -1,0 +1,10 @@
+%% 메타데이터가 있는 글. M1은 %% 줄을 주석으로 보고 이슈 없이 건너뛴다(메타데이터 적용은 M2)
+erDiagram
+    CUSTOMER {
+        int id PK
+    }
+    CUSTOMER ||--o{ ORDER : places
+    %% erd-js:meta 1
+    %% erd-js:pos "CUSTOMER" 120 12.5
+    %% erd-js:pos "ORDER" -30 0
+    %% erd-js:rel 1 "CUSTOMER"("id") "ORDER"(+"CUSTOMER_id")

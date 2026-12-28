@@ -1,0 +1,6 @@
+schema.erd:4:1: error ERD43: unknown column "nope" in index
+  >   index ix (nope)
+  dropped: this index (line 4)
+  hint: The index lists column "nope", which table "a" does not have.
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

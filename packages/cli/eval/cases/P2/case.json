@@ -1,0 +1,17 @@
+{
+  "id": "P2",
+  "kind": "edit",
+  "intent": "Rename the table order to orders.",
+  "assertions": [
+    ["table", "orders"],
+    ["noTable", "order"],
+    ["relationshipCount", 2],
+    ["relationship", "member", "orders"],
+    ["relationship", "orders", "order_item"],
+    ["positionAt", "orders", 400, 40],
+    ["columns", "member", ["member_id", "email", "grade", "joined_at"]],
+    ["columns", "orders", ["order_id", "member_id", "total"]],
+    ["columns", "order_item", ["order_id", "line_no", "qty"]]
+  ],
+  "source": "research.md §9 blind pilot E2"
+}

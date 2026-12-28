@@ -1,0 +1,6 @@
+schema.erd:5:1: error ERD40: unknown table "zz"
+  > group g "G" { zz, yy, a }
+  dropped: member "zz" of this group; 1 more problem on this line not shown, fix this one and run again
+  hint: No table "zz" is defined in this file. Table names are case-sensitive; use the name written after "table".
+schema.erd: 1 error, 0 warnings
+syntax reference: npx @erd-js/cli syntax

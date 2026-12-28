@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "tables": [
+    {
+      "id": "member",
+      "logicalName": "회원",
+      "physicalName": "member",
+      "columns": [
+        {
+          "id": "member.member_id",
+          "logicalName": "회원번호",
+          "physicalName": "member_id",
+          "dataType": "BIGINT",
+          "nullable": false,
+          "primaryKey": true
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 40
+      }
+    }
+  ],
+  "relationships": [],
+  "groups": [],
+  "subjectAreas": []
+}

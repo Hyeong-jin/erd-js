@@ -1,0 +1,28 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // esbuild가 묶는 코드다: 번들러 해석(확장자 없는 상대 import)을 쓴다. 확장 호스트 결과물은 CJS 하나(design.md §1.2).
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    // 시험이 논리 모듈을 확장자째(.ts) import한다(scripts/build.mjs가 Node 형식 제거로 같은 파일을 부른다)
+    "allowImportingTsExtensions": true,
+    // 웹뷰(src/webview)는 DOM, 확장 호스트(src/host)는 Node·vscode 타입을 쓴다. 스모크 시험(smoke/)은 mocha 전역을 쓴다
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "vscode", "mocha"],
+    // 패키지를 빌드하지 않고도 타입 검사가 돌도록 각 패키지 소스를 직접 가리킨다(design.md §8, 쇼케이스 선례).
+    // CI는 빌드보다 타입 검사를 먼저 돌리므로 dist/에 기대면 안 된다. scripts/build.mjs의 esbuild도 이 대응을 따른다.
+    // 공용 모듈 @erd-js/vscode-common은 package.json exports가 이미 .ts 소스를 가리키므로 paths가 필요 없다.
+    "paths": {
+      "@erd-js/core": ["../../packages/core/src/index.ts"],
+      "@erd-js/core/model": ["../../packages/core/src/model/index.ts"],
+      "@erd-js/core/yaml": ["../../packages/core/src/yaml/index.ts"],
+      "@erd-js/core/ui": ["../../packages/core/src/ui/index.ts"],
+      "@erd-js/core/image": ["../../packages/core/src/image/index.ts"],
+      "@erd-js/core/layout": ["../../packages/core/src/layout/index.ts"],
+      "@erd-js/core/dialects": ["../../packages/core/src/dialects/index.ts"],
+      "@erd-js/ddl": ["../../packages/ddl/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "smoke", "vitest.config.ts"]
+}

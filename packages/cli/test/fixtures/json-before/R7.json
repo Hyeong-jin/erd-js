@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 1
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "REL_COLUMN_COUNT",
+          "source": "finding",
+          "message": "Relationship \"p(p.a,p.b)-c(c.pa)\" has 2 parent columns and 1 child columns",
+          "line": 9,
+          "column": 1,
+          "path": null,
+          "drop": null,
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "relationship",
+            "name": "p(p.a,p.b)-c(c.pa)"
+          },
+          "details": {
+            "elementKind": "relationship",
+            "elementId": "p(p.a,p.b)-c(c.pa)",
+            "tableId": null,
+            "relatedIds": ["p.b"]
+          },
+          "sourceLine": "rel p(a, b) ||..o{ c(pa)",
+          "hint": "List as many child columns as parent columns, in the same order.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        },
+        {
+          "severity": "warning",
+          "code": "FK_NULL_RULE",
+          "source": "finding",
+          "message": "FK nullability of relationship \"p(p.a,p.b)-c(c.pa)\" does not match its identifying flag and parent cardinality",
+          "line": 9,
+          "column": 1,
+          "path": null,
+          "drop": null,
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "relationship",
+            "name": "p(p.a,p.b)-c(c.pa)"
+          },
+          "details": {
+            "elementKind": "relationship",
+            "elementId": "p(p.a,p.b)-c(c.pa)",
+            "tableId": null,
+            "relatedIds": ["c.pa"]
+          },
+          "sourceLine": "rel p(a, b) ||..o{ c(pa)",
+          "hint": "The nullability of the FK columns does not match the relationship: check [nn] on the child columns against the parent side (|| or |o) and the line (-- or ..).",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

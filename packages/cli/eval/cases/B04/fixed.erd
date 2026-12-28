@@ -1,0 +1,5 @@
+erd 1
+table a {
+  id INT [pk]
+  name VARCHAR(50) [nn]
+}

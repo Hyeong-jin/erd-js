@@ -1,0 +1,350 @@
+# CI — erd-js pnpm 워크스페이스 품질 게이트 (SPEC-CORE-001 M8b, acceptance.md §3)
+#
+# 필수 검사: 린트, 형식, 타입, 빌드, 테스트 + 커버리지 85% 게이트,
+# 빌드 결과물 Node import 검사(AC-CORE-024), 번들 예산·증가 상한·0바이트 증가 검사(AC-CORE-025).
+#
+# 액션은 커밋 SHA로 고정한다(태그는 옮겨질 수 있다). 주석의 버전은 SHA를 고른 시점의 릴리스다.
+# pnpm 버전은 package.json의 packageManager(pnpm@10.28.2) 하나로 정한다 — pnpm/action-setup에 version을 주지 않는다.
+#
+# 실행 조건(2026-11-17, Actions 비용 절감): push·pull_request로는 자동 실행하지 않는다.
+# PR 머지 기준은 같은 검사를 로컬에서 돌리는 `pnpm ci:local`(scripts/ci-local.sh)이다. 이 워크플로는 안전망이다.
+# - 정기 실행(schedule): 매주 일요일 18:00 UTC(월요일 03:00 KST)에 main에서 모든 작업과 Node 24를 돈다.
+#   Linux·Node 24에서만 깨지는 문제를 여기서 잡는다. 지난 7일 동안 main에 새 커밋이 없으면 변경 감지 작업만 돌고 끝난다.
+# - 수동 실행(workflow_dispatch): 필요할 때 `gh workflow run ci.yml --ref <브랜치>`. changes 작업이
+#   scripts/ci-changes.sh로 바뀐 파일을 보고 돌릴 작업을 고른다(로컬 CI와 같은 판단). 문서만 바뀌면 나머지는 건너뛴다.
+#   full: true를 주거나 main에서 실행하면 변경 감지 없이 모든 작업과 Node 24까지 돈다.
+
+name: CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 변경 감지를 무시하고 모든 작업과 Node 24까지 돈다
+        type: boolean
+        default: false
+  schedule:
+    - cron: '0 18 * * 0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 바뀐 파일로 돌릴 작업을 고른다(약 20초). 판단 규칙과 출력(code, engine, e2e, vscode, nodes)은 scripts/ci-changes.sh에 있다.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+      engine: ${{ steps.detect.outputs.engine }}
+      e2e: ${{ steps.detect.outputs.e2e }}
+      vscode: ${{ steps.detect.outputs.vscode }}
+      nodes: ${{ steps.detect.outputs.nodes }}
+    steps:
+      - name: Checkout (full history to compare with origin/main)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Classify changed files against origin/main
+        id: detect
+        env:
+          FULL: ${{ github.event_name == 'schedule' || inputs.full == true || github.ref_name == 'main' }}
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
+        run: bash scripts/ci-changes.sh origin/main
+
+  check:
+    name: Check (Node ${{ matrix.node }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # 루트 engines.node >=22.18.0. 지원 중인 LTS 두 줄 중 24.x는 전체 실행(정기·full·main)에서만 돈다.
+        node: ${{ fromJSON(needs.changes.outputs.nodes) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm (version from package.json packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      # SPEC-SITE-001 M5 (REQ-SITE-011·013, AC-SITE-011·012): 쇼케이스(apps/showcase)의 린트·타입·빌드·시험은 위 루트 단계
+      # (pnpm lint·typecheck·build·test:coverage)가 이미 재귀로 돈다. 여기서는 Cloudflare Pages 배포 조건만 본다:
+      # 빌드 출력에 index.html이 있고 최상위 404.html이 없어야 Pages가 SPA로 다뤄 모르는 경로에 index.html을 내준다.
+      - name: Showcase build output is a Pages SPA (index.html, no top-level 404.html)
+        run: |
+          test -f apps/showcase/dist/index.html
+          test ! -e apps/showcase/dist/404.html
+
+      - name: Test with coverage gate (85%)
+        run: pnpm test:coverage
+
+      - name: Node import of built entries (AC-CORE-024)
+        run: pnpm test:node
+
+      - name: Bundle-size script tests
+        run: pnpm test:scripts
+
+      # scripts/ui-tables의 동작 대응표·기능 표면표 형식과, 내장 UI가 쓰는 엔진 함수가 공개 목록 안인지 본다.
+      - name: UI tables and public engine API
+        run: pnpm check:ui-tables
+
+      # SPEC-UI-001 M6 (REQ-UI-020, AC-UI-021): 기능 표면표(design.md §3.1 F-01~F-30)의 모든 항목에 [F-xx]를 단 E2E 시험이 있고,
+      # 그 시험(과 시험이 부르는 도우미)이 엔진 공개 API를 직접 부르지 않는다(초기 데이터 불러오기와 결과 읽기 제외).
+      - name: Feature surface E2E coverage and no direct engine API calls (AC-UI-021)
+        run: pnpm check:e2e-features
+
+      - name: Bundle size, growth cap, zero-byte growth (AC-CORE-025)
+        run: pnpm bundle-size
+
+      # SPEC-DB-001 M4 (REQ-DB-024, AC-DB-024, design.md §9.2): DDL 어댑터 패키지로도 0바이트 증가 검사를 돈다. 어댑터가 import하는
+      # core 공개 진입점(/model, /dialects)은 두 소비자 번들에 똑같이 넣고, 어댑터 패키지 안에서 재는 ddl 행은 (가)·(나)에서 뺀다.
+      - name: Zero-byte growth with the DDL adapter package (AC-DB-024)
+        run: node scripts/bundle-size.mjs --adapter packages/ddl
+
+      # SPEC-MERMAID-001 M1 (REQ-MMD-022, AC-MMD-022, design.md §12.3): Mermaid 어댑터 패키지로도 0바이트 증가 검사를 돈다.
+      # 크기 행(mermaid, 10 KB)은 M4에서 더했고, 이 실행에서 mermaid 행은 (가)·(나)에서 빠진다(design.md §12.2).
+      - name: Zero-byte growth with the Mermaid adapter package (AC-MMD-022)
+        run: node scripts/bundle-size.mjs --adapter packages/mermaid
+
+      # SPEC-UI-001 M6 (AC-UI-020): 시험 변경 실행. 실제 결과물에서 진입점 하나를 max(1 KB, 3%) 넘게 키운 것으로 치면(--grow, 파일은 그대로)
+      # 검사가 실패해야 한다(종료 코드 1이어야 통과). SPEC-UI-001 진입점 다섯 행과 SPEC-DB-001 dialects·ddl 행(AC-DB-025),
+      # SPEC-MERMAID-001 mermaid 행(AC-MMD-021)을 하나씩 돈다.
+      - name: Bundle-size guard self-test — growing one entry past max(1 KB, 3%) must fail (AC-UI-020, AC-DB-025)
+        run: |
+          set +e
+          for entry in ui react markdown markdown-it remark dialects ddl mermaid; do
+            node scripts/bundle-size.mjs --grow "$entry"
+            code=$?
+            echo "--grow $entry exit code $code (expected 1)"
+            test "$code" -eq 1 || exit 1
+          done
+
+  # SPEC-ENGINE-001 M8a (T-066, REQ-ENG-023, AC-ENG-023): CI 대리 지표 회귀 감시.
+  # 버전 고정 Chromium(Playwright 1.64.1 headless shell) + SwiftShader로 엔진 시나리오를 재생해 bench/engine-ci/baseline.json과 비교한다.
+  # 결정적 지표(그리기 호출·인스턴스·업로드 바이트·글리프 생성 수)는 허용 오차 0, CPU 프레임 시간 p95와 불러오기 시간은 +25%.
+  # 기준선은 환경(플랫폼-아키텍처)별이다(결정적 지표도 플랫폼마다 조금 다르다). 이 러너는 environments["linux-x64"]와 비교한다.
+  # 그 환경의 시간 기준선(timing)이 없으면 비교 단계가 실패하고, 이 실행에서 잰 값을 후보로 로그에 남긴다
+  # (baseline.json environments["linux-x64"].timing에 옮겨 커밋 — 같은 종류 러너에서 잰 값만 쓴다).
+  # 마지막 두 단계는 시험 변경(그리기 호출 +1, 매 프레임 전체 업로드)으로 돌려 감시가 실제로 실패하는지 확인한다(종료 코드 1이어야 통과).
+  engine-proxy-metrics:
+    name: Engine proxy metrics (AC-ENG-023)
+    needs: changes
+    if: needs.changes.outputs.engine == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm (version from package.json packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.x'
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install pinned Chromium headless shell
+        run: pnpm --filter @erd-js/core exec playwright install --with-deps --only-shell chromium
+
+      - name: Compare proxy metrics with baseline (3 runs, CPU throttling x4)
+        run: pnpm --filter @erd-js/engine-ci check
+
+      - name: Guard self-test — extra draw call must fail
+        run: |
+          set +e
+          pnpm --filter @erd-js/engine-ci check --runs 1 --deterministic-only --regression extra-draw
+          code=$?
+          echo "exit code $code (expected 1)"
+          test "$code" -eq 1
+
+      - name: Guard self-test — full upload every frame must fail
+        run: |
+          set +e
+          pnpm --filter @erd-js/engine-ci check --runs 1 --deterministic-only --regression full-upload
+          code=$?
+          echo "exit code $code (expected 1)"
+          test "$code" -eq 1
+
+  # 브라우저 E2E 네 가지를 한 작업에서 차례로 돈다(2026-11-17, 작업마다 붙는 설치 시간과 분 단위 올림을 한 번으로 줄임).
+  # 전체 E2E(pnpm test:e2e)는 부하에 민감한 성능 단언이 있어 여기서는 돌리지 않는다(로컬 마일스톤 검증).
+  # 페이지 하네스는 global-setup이 소스에서 직접 묶으므로, Next.js 예제를 빼면 빌드 단계가 없다.
+  #
+  # SPEC-UI-001 M4 (REQ-UI-012, AC-UI-012·024): 내장 UI 접근성 브라우저 시험. axe-core(@axe-core/playwright)로
+  # WCAG 2.1 A·AA 규칙(wcag2a·wcag2aa·wcag21a·wcag21aa)을 밝은·어두운 테마와 읽기 전용 장면에서 돌리고(위반 0건),
+  # F6 구역 이동·Escape 복귀·키보드만의 편집 경로를 확인한다.
+  # SPEC-UI-001 M5 (REQ-UI-013, AC-UI-013): @erd-js/react ErdEditor 브라우저 시험. React 18과 19 페이지마다
+  # 서버 렌더 HTML(빈 자리표시) → StrictMode 하이드레이션(경고 없음) → 엔진·WebGL 컨텍스트·내장 UI 하나씩,
+  # schema 속성 교체(원인 replace, 실행 취소 기록 비움), 마운트·언마운트 반복 뒤 살아 있는 엔진·컨텍스트 하나를 본다.
+  # SPEC-UI-001 M2 (REQ-UI-014~017·024, AC-UI-014·015·016·025): @erd-js/markdown 브라우저 시험. Node에서 markdown-it와 어댑터로 만든
+  # 페이지에서 renderErdBlocks를 실제 엔진(SwiftShader WebGL2)으로 돌린다: onChange 표준 텍스트와 줄 번호, 블록 20개 스크롤 동안 동시 엔진
+  # 상한(6, 3)과 정지 이미지, 손실 덮개·자체 복원·재부착·복원 대기 시간 상한(5초), 실시간 미리보기, WebGL2 미지원 블록(결정 O8),
+  # 컨텍스트 축출 관찰(plan.md B-2).
+  # SPEC-UI-001 M6 (REQ-UI-025, AC-UI-019, plan.md B-1): Next.js App Router 예제(examples/nextjs, 비공개). 서버 컴포넌트가 @erd-js/core/model로
+  # erd → JSON, 클라이언트 컴포넌트가 ErdEditor를 그린다(/), 서버 컴포넌트가 ErdEditor를 직접 그린다(/direct, 결과물의 "use client" 경계).
+  # next build가 성공하고, next start로 연 두 페이지에 에디터가 그려지며 서버 로그에 window·document 오류가 없는지 본다.
+  # 이어서 다른 번들러(esbuild·rollup·vite)를 거친 뒤의 지시어 잔존을 기록하고, Next.js 경계·완화 경로를 판정한다.
+  e2e:
+    name: Browser E2E (AC-UI-012, 013, 014, 015, 016, 019, 025)
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm (version from package.json packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.x'
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install pinned Chromium headless shell
+        run: pnpm --filter @erd-js/core exec playwright install --with-deps --only-shell chromium
+
+      - name: Accessibility E2E (AC-UI-012; axe-core WCAG 2.1 A·AA, F6 regions, keyboard-only editing)
+        run: pnpm --filter @erd-js/core exec playwright test e2e/ui-a11y.spec.ts
+
+      - name: Install pinned Chromium headless shell (react)
+        run: pnpm --filter @erd-js/react exec playwright install --with-deps --only-shell chromium
+
+      - name: React 18 and 19 E2E (AC-UI-013; SSR placeholder, hydration, StrictMode, controlled schema)
+        run: pnpm --filter @erd-js/react test:e2e
+
+      - name: Install pinned Chromium headless shell (markdown)
+        run: pnpm --filter @erd-js/markdown exec playwright install --with-deps --only-shell chromium
+
+      - name: Markdown E2E (AC-UI-014, 015, 016, 025; engine pool and cap, still images, context-loss cover, restore timeout, live preview, unsupported WebGL2)
+        run: pnpm --filter @erd-js/markdown test:e2e
+
+      - name: Build the Next.js example and the packages it uses (AC-UI-019, next build)
+        run: pnpm --filter "@erd-js/example-nextjs..." run build
+
+      - name: Install pinned Chromium headless shell (Next.js example)
+        run: pnpm --filter @erd-js/example-nextjs exec playwright install --with-deps --only-shell chromium
+
+      - name: Next.js example E2E (server HTML placeholder, editor drawn, no window/document errors in the server log)
+        run: pnpm --filter @erd-js/example-nextjs test:e2e
+
+      - name: '"use client" after consumer bundlers (esbuild, rollup, vite) and the Next.js client boundary'
+        run: pnpm --filter @erd-js/example-nextjs check:use-client
+
+  # SPEC-VSCODE-001 M5 (REQ-VSC-025, AC-VSC-001·025, design.md §7.3): VS Code 확장 패키징과 실제 VS Code 스모크 시험.
+  # Marketplace 항목 셋을 한 작업에서 다룬다: ERD 편집기(erd-js-vscode), 마크다운 미리보기(erd-js-markdown), 확장 팩(erd-js-pack).
+  # 린트·형식·dist 없는 타입 검사·빌드·단위 시험은 check 작업의 루트 단계가 재귀로 이미 돈다. 여기서는 세 .vsix를 만들어
+  # 파일 목록을 허용 목록과 비교하고 크기를 기록한 뒤(각 패키지 scripts/check-vsix.mjs), 고정한 VS Code를 내려받아 xvfb-run -a로
+  # 두 확장의 스모크 시험을 돈다. vsce는 표준 입력을 닫아 묻는 창에서 멈추지 않게 한다.
+  # check 작업과 나눈 까닭: VS Code 내려받기(수백 MB)와 Electron 시작이 check 작업의 20분 상한을 위협하고, 스모크 실패가
+  # 다른 검사 결과를 가리지 않게 한다. 확장 호스트는 VS Code의 Node를 쓰므로 Node 행렬 없이 한 번만 돈다.
+  # 작업을 하나로 둔다(작업마다 준비 시간과 분 단위 올림이 붙는다). VS Code 사본은 두 확장의 .vscode-test.mjs가 같은
+  # VSCODE_VERSION을 쓰므로 그 값을 키로 두 폴더를 함께 캐시한다(사용자 데이터 폴더는 캐시하지 않는다).
+  vscode-extension:
+    name: VS Code extensions package and smoke (AC-VSC-001, 025)
+    needs: changes
+    if: needs.changes.outputs.vscode == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm (version from package.json packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.x'
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build both extensions (editor dist/extension.js + dist/webview.js, markdown dist/extension.js + dist/preview.js)
+        run: pnpm --filter erd-js-vscode --filter erd-js-markdown build
+
+      - name: Package the three .vsix files (vsce package --no-dependencies, stdin closed)
+        run: |
+          pnpm --filter erd-js-vscode package < /dev/null
+          pnpm --filter erd-js-markdown package < /dev/null
+          pnpm --filter erd-js-pack package < /dev/null
+
+      - name: Check each .vsix file list against its allow list and record its size
+        run: |
+          pnpm --filter erd-js-vscode check:vsix
+          pnpm --filter erd-js-markdown check:vsix
+          pnpm --filter erd-js-pack check:vsix
+
+      - name: Read the pinned VS Code version for the smoke tests (both extensions must pin the same one)
+        id: vscode-version
+        run: |
+          version=$(sed -n "s/^const VSCODE_VERSION = '\(.*\)';$/\1/p" apps/vscode-extension/.vscode-test.mjs)
+          markdown=$(sed -n "s/^const VSCODE_VERSION = '\(.*\)';$/\1/p" apps/vscode-markdown/.vscode-test.mjs)
+          test -n "$version"
+          test "$version" = "$markdown"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the downloaded VS Code
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            apps/vscode-extension/.vscode-test/vscode-*
+            apps/vscode-markdown/.vscode-test/vscode-*
+          key: vscode-test-${{ runner.os }}-${{ steps.vscode-version.outputs.version }}
+
+      - name: Smoke tests in a real VS Code (xvfb-run -a)
+        run: |
+          xvfb-run -a pnpm --filter erd-js-vscode test:smoke
+          xvfb-run -a pnpm --filter erd-js-markdown test:smoke

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 2,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD20",
+          "source": "syntax",
+          "message": "unexpected \",\"",
+          "line": 3,
+          "column": 14,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "column",
+            "name": "id"
+          },
+          "details": {},
+          "sourceLine": "  id INT [pk],",
+          "hint": "Columns are separated by line breaks, not commas. Remove the trailing comma.",
+          "suggestion": null,
+          "example": "  id INT [pk]",
+          "related": null
+        },
+        {
+          "severity": "error",
+          "code": "ERD20",
+          "source": "syntax",
+          "message": "unexpected \",\"",
+          "line": 4,
+          "column": 8,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "column",
+            "name": "a"
+          },
+          "details": {},
+          "sourceLine": "  a INT,",
+          "hint": "Columns are separated by line breaks, not commas. Remove the trailing comma.",
+          "suggestion": null,
+          "example": "  a INT",
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

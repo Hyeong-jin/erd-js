@@ -1,0 +1,11 @@
+{
+  "id": "B05",
+  "kind": "repair",
+  "intent": "In table a, column n defaults to 0 and column at defaults to now().",
+  "assertions": [
+    ["defaultValue", "a", "n", "0"],
+    ["defaultValue", "a", "at", "now()"],
+    ["columns", "a", ["id", "n", "at"]]
+  ],
+  "source": "research.md §4 C20, C21"
+}

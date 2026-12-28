@@ -1,0 +1,42 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // Vite가 묶는 브라우저 앱이다: 번들러 해석(확장자 없는 상대 import, JSON import)과 DOM 타입을 쓴다.
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    // vitest.config.ts가 vite.config.ts를 확장자째 가져온다(Vite 네이티브 설정 로더가 요구하는 형태)
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    // React 페이지 데모(src/demos/react-demos.tsx)만 JSX를 쓴다. React 17+ 자동 런타임(React를 import하지 않는다)
+    "jsx": "react-jsx",
+    // vite/client: CSS import·import.meta.env 선언
+    "types": ["vite/client"],
+    // 패키지를 빌드하지 않고도 타입 검사가 돌도록 각 패키지 소스를 직접 가리킨다(vite.config.ts alias와 같은 대응).
+    // CI는 빌드보다 타입 검사를 먼저 돌리므로 dist/에 기대면 안 된다.
+    "paths": {
+      "@erd-js/core": ["../../packages/core/src/index.ts"],
+      "@erd-js/core/model": ["../../packages/core/src/model/index.ts"],
+      "@erd-js/core/yaml": ["../../packages/core/src/yaml/index.ts"],
+      "@erd-js/core/ui": ["../../packages/core/src/ui/index.ts"],
+      "@erd-js/core/image": ["../../packages/core/src/image/index.ts"],
+      "@erd-js/core/dialects": ["../../packages/core/src/dialects/index.ts"],
+      "@erd-js/core/layout": ["../../packages/core/src/layout/index.ts"],
+      "@erd-js/bench-data": ["../../packages/bench-data/src/index.ts"],
+      "@erd-js/ddl": ["../../packages/ddl/src/index.ts"],
+      "@erd-js/react": ["../../packages/react/src/index.ts"],
+      "@erd-js/markdown": ["../../packages/markdown/src/index.ts"],
+      "@erd-js/markdown/markdown-it": ["../../packages/markdown/src/markdown-it.ts"],
+      "@erd-js/mermaid": ["../../packages/mermaid/src/index.ts"],
+      // 플러그인 페이지(SPEC-PLUGIN-002 M6): 런타임 진입점, 도메인 플러그인이 쓰는 플러그인 API 형, 도메인 플러그인의 배포 파일.
+      // 도메인 플러그인은 exports 없이 dist/를 배포하므로 페이지는 배포 파일 경로로 가져오고, 여기서는 소스를 가리킨다
+      "@erd-js/core/plugins": ["../../packages/core/src/plugins/index.ts"],
+      "@erd-js/plugin-api": ["../../packages/plugin-api/src/index.ts"],
+      "@erd-js/plugin-domain/dist/core.mjs": ["../../packages/plugin-domain/src/core.ts"],
+      "@erd-js/plugin-domain/dist/web.mjs": ["../../packages/plugin-domain/src/web.ts"],
+      "@erd-js/plugin-domain/dist/erd-plugin.json": ["../../packages/plugin-domain/erd-plugin.json"]
+    }
+  },
+  "include": ["src", "test", "vite-plugins", "vite.config.ts", "vitest.config.ts"]
+}

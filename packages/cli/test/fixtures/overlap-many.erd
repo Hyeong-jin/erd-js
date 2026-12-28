@@ -1,0 +1,35 @@
+erd 1
+table m0 {
+  id INT [pk]
+}
+table m1 {
+  id INT [pk]
+}
+table m2 {
+  id INT [pk]
+}
+table m3 {
+  id INT [pk]
+}
+table m4 {
+  id INT [pk]
+}
+table m5 {
+  id INT [pk]
+}
+table m6 {
+  id INT [pk]
+}
+table m7 {
+  id INT [pk]
+}
+area all "All" { m0, m1, m2, m3, m4, m5, m6, m7 }
+---
+@pos m0 0 0
+@pos m1 0 0
+@pos m2 0 0
+@pos m3 0 0
+@pos m4 0 0
+@pos m5 0 0
+@pos m6 0 0
+@pos m7 0 0

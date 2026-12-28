@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "file": "schema.erd",
+      "format": "erd",
+      "status": "errors",
+      "counts": {
+        "error": 1,
+        "warning": 0
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "ERD43",
+          "source": "syntax",
+          "message": "unknown column \"nope\" in index",
+          "line": 4,
+          "column": 1,
+          "path": null,
+          "drop": "element",
+          "skipped": null,
+          "suppressed": null,
+          "element": {
+            "kind": "index",
+            "name": "ix"
+          },
+          "details": {
+            "column": "nope",
+            "table": "a"
+          },
+          "sourceLine": "  index ix (nope)",
+          "hint": "The index lists column \"nope\", which table \"a\" does not have.",
+          "suggestion": null,
+          "example": null,
+          "related": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}

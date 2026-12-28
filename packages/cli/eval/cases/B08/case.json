@@ -1,0 +1,7 @@
+{
+  "id": "B08",
+  "kind": "repair",
+  "intent": "Table a has an INT column named index.",
+  "assertions": [["columns", "a", ["id", "index"]]],
+  "source": "research.md §4 C8b"
+}

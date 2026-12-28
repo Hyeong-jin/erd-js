@@ -1,0 +1,42 @@
+{
+  "name": "erd-js-pack",
+  "displayName": "erd-js 확장 모음",
+  "description": "erd-js ERD 편집기와 마크다운 ERD 미리보기를 한 번에 설치합니다.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "erd-js",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hyeong-jin/erd-js.git",
+    "directory": "apps/vscode-extension-pack"
+  },
+  "homepage": "https://github.com/Hyeong-jin/erd-js/tree/main/apps/vscode-extension-pack#readme",
+  "bugs": "https://github.com/Hyeong-jin/erd-js/issues",
+  "icon": "images/icon.png",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Extension Packs"
+  ],
+  "keywords": [
+    "erd",
+    "er diagram",
+    "markdown",
+    "database",
+    "erd-js"
+  ],
+  "extensionPack": [
+    "erd-js.erd-js-vscode",
+    "erd-js.erd-js-markdown"
+  ],
+  "scripts": {
+    "package": "vsce package --no-dependencies",
+    "check:vsix": "node scripts/check-vsix.mjs"
+  },
+  "devDependencies": {
+    "@erd-js/vscode-common": "workspace:*",
+    "@vscode/vsce": "4.1.1"
+  }
+}

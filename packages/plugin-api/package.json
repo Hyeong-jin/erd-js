@@ -1,0 +1,45 @@
+{
+  "name": "@erd-js/plugin-api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "erd-js plugin author types — manifest, module shape and context (types only)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hyeong-jin/erd-js.git",
+    "directory": "packages/plugin-api"
+  },
+  "homepage": "https://erd.gs-soft.app",
+  "bugs": "https://github.com/Hyeong-jin/erd-js/issues",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@erd-js/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@erd-js/core": "workspace:*",
+    "@types/node": "^22.20.5",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  }
+}

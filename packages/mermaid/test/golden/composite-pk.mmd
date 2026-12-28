@@ -1,0 +1,16 @@
+erDiagram
+    ORDER {
+        int no PK
+        string region PK
+    }
+    LINE {
+        int ORDER_no PK, FK
+        string ORDER_region PK, FK
+        int seq PK
+    }
+    NOTE
+    ORDER ||--|{ LINE : "has"
+    LINE ||--o{ NOTE : "annotates"
+    %% erd-js:meta 1
+    %% erd-js:rel 1 "ORDER"("no", "region") "LINE"("ORDER_no", "ORDER_region")
+    %% erd-js:rel 2 "LINE"("ORDER_no", "ORDER_region", "seq") "NOTE"(+"ORDER_no", +"ORDER_region", +"LINE_seq")

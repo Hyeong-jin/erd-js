@@ -1,0 +1,75 @@
+erd 1
+@target postgresql
+// 재고 관리 시스템: 기준 정보 / 재고 / 발주
+table warehouse "창고" {
+  warehouse_id "창고 ID" INTEGER [pk, auto]
+  code "창고 코드" VARCHAR(10) [nn, unique]
+  name "창고명" VARCHAR(100) [nn]
+  address "주소" VARCHAR(300)
+}
+table supplier "공급처" {
+  supplier_id "공급처 ID" INTEGER [pk, auto]
+  name "공급처명" VARCHAR(100) [nn]
+  business_no "사업자번호" CHAR(10) [nn, unique]
+  phone "전화번호" VARCHAR(20)
+}
+table item "품목" {
+  item_id "품목 ID" BIGINT [pk, auto]
+  sku "SKU" VARCHAR(40) [nn, unique]
+  name "품목명" VARCHAR(200) [nn]
+  unit "단위" VARCHAR(10) [nn, default: "'EA'"]
+  supplier_id "공급처 ID" INTEGER
+}
+table stock "재고" {
+  warehouse_id "창고 ID" INTEGER [pk]
+  item_id "품목 ID" BIGINT [pk]
+  quantity "수량" INTEGER [nn, default: "0"]
+  updated_at "수정 시각" TIMESTAMP [nn, default: "now()"]
+}
+table stock_movement "입출고 이력" [note: "입출고 이력"] {
+  movement_id "이동 ID" BIGINT [pk, auto]
+  warehouse_id "창고 ID" INTEGER [nn]
+  item_id "품목 ID" BIGINT [nn]
+  kind "구분" VARCHAR(10) [nn]
+  quantity "수량" INTEGER [nn]
+  moved_at "이동 시각" TIMESTAMP [nn]
+  po_id "발주 ID" BIGINT
+  index ix_movement_item_time (item_id, moved_at)
+}
+table purchase_order "발주" {
+  po_id "발주 ID" BIGINT [pk, auto]
+  supplier_id "공급처 ID" INTEGER [nn]
+  warehouse_id "창고 ID" INTEGER [nn]
+  ordered_at "발주 시각" TIMESTAMP [nn]
+  status "상태" VARCHAR(20) [nn]
+}
+table purchase_order_line "발주 상세" {
+  po_id "발주 ID" BIGINT [pk]
+  line_no "줄 번호" SMALLINT [pk]
+  item_id "품목 ID" BIGINT [nn]
+  quantity "수량" INTEGER [nn]
+  unit_cost "단가" DECIMAL(12,2) [nn]
+}
+rel supplier(supplier_id) |o..o{ item(supplier_id) [on_delete: "SET NULL"]
+rel warehouse(warehouse_id) ||--o{ stock(warehouse_id)
+rel item(item_id) ||--o{ stock(item_id)
+rel stock(warehouse_id, item_id) ||..o{ stock_movement(warehouse_id, item_id)
+rel purchase_order(po_id) |o..o{ stock_movement(po_id)
+rel supplier(supplier_id) ||..o{ purchase_order(supplier_id)
+rel warehouse(warehouse_id) ||..o{ purchase_order(warehouse_id)
+rel purchase_order(po_id) ||--o{ purchase_order_line(po_id) [on_delete: "CASCADE"]
+rel item(item_id) ||..o{ purchase_order_line(item_id)
+group g_master "기준 정보" [color: "#3b82f6", fill: "#eff6ff"] { warehouse, supplier, item }
+group g_stock "재고" [color: "#16a34a", fill: "#f0fdf4"] { stock, stock_movement }
+group g_order "발주" [color: "#ea580c", fill: "#fff7ed"] { purchase_order, purchase_order_line }
+area master "기준 정보" { warehouse, supplier, item }
+area inventory "재고" { stock, stock_movement }
+area ordering "발주" { purchase_order, purchase_order_line }
+---
+@pos stock 60 100
+@pos stock_movement 60 480
+@pos supplier 400 100
+@pos item 400 300
+@pos warehouse 400 520
+@pos purchase_order 740 100
+@pos purchase_order_line 740 340

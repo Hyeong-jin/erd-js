@@ -1,0 +1,51 @@
+{
+  "name": "erd-js-monorepo",
+  "private": true,
+  "description": "A WebGL2 ERD editor for the web, with DDL, Mermaid, CLI and VS Code support",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hyeong-jin/erd-js.git"
+  },
+  "type": "module",
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "pnpm -r run build",
+    "test": "pnpm -r run test",
+    "test:coverage": "pnpm -r run test:coverage",
+    "test:node": "pnpm -r run test:node",
+    "test:e2e": "pnpm -r --workspace-concurrency=1 --no-bail run test:e2e",
+    "test:e2e:baselines": "pnpm --filter @erd-js/core test:e2e:baselines",
+    "test:scripts": "node --test scripts/bundle-size.test.mjs scripts/check-ui-tables.test.mjs scripts/check-e2e-features.test.mjs",
+    "bundle-size": "node scripts/bundle-size.mjs",
+    "check:ui-tables": "node scripts/check-ui-tables.mjs",
+    "check:e2e-features": "node scripts/check-e2e-features.mjs",
+    "bench:device": "pnpm --filter @erd-js/layout-device device",
+    "bench:engine-device": "pnpm --filter @erd-js/engine-device device",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "ci:local": "bash scripts/ci-local.sh"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.14.0",
+    "prettier": "^3.9.10",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ],
+    "overrides": {
+      "cross-spawn@7": "^7.1.1",
+      "ws@8": "^8.23.0"
+    }
+  }
+}
