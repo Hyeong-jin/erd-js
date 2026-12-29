@@ -380,7 +380,8 @@ describe('AC-LAY-028 가운데 맞춤과 밀어내기', () => {
       if (root[2 * i] !== before[2 * i] || root[2 * i + 1] !== before[2 * i + 1]) movedOutside++;
     }
     expect(movedOutside).toBe(0);
-  }, 240_000);
+    // 제한은 멈춤을 잡는 용도다. GitHub 러너에서 183~324초로 크게 흔들려 넉넉히 둔다
+  }, 600_000);
 
   it('(c) 영역 탭에서 소속 넷 선택: 영역 자리만 바뀌고 Table.position은 그대로', () => {
     const base = schemaOf(

@@ -301,7 +301,7 @@ test.describe('AC-MDV-008 비활성 블록 위 휠·터치 스크롤', () => {
     expect(log.errors).toEqual([]);
   });
 
-  test('AC-MDV-008 (2) 터치 스크롤 제스처(CDP Input.synthesizeScrollGesture)는 페이지를 스크롤하고 엔진을 붙이지 않는다', async ({
+  test('AC-MDV-008 (2) 터치로 밀면(CDP Input.dispatchTouchEvent) 페이지가 스크롤되고 엔진을 붙이지 않는다', async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -316,13 +316,18 @@ test.describe('AC-MDV-008 비활성 블록 위 휠·터치 스크롤', () => {
       const p = await page.evaluate(() => window.erdMd.imagePoint('b03'));
       const y0 = await page.evaluate(() => scrollY);
       const cdp = await context.newCDPSession(page);
-      await cdp.send('Input.synthesizeScrollGesture', {
-        x: Math.round(p.x),
-        y: Math.round(Math.min(p.y, 700)),
-        yDistance: -600,
-        gestureSourceType: 'touch',
-      });
-      // 제스처가 끝난 뒤에 페이지가 움직이는 환경(리눅스 헤드리스)이 있어 움직일 때까지 기다린다
+      // synthesizeScrollGesture는 리눅스 헤드리스에서 페이지를 움직이지 않아 터치 이벤트를 하나씩 보낸다
+      const x = Math.round(p.x);
+      const y = Math.round(Math.min(p.y, 700));
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', dy = 0) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x, y: y - dy }],
+        });
+      await touch('touchStart');
+      for (let dy = 20; dy <= Math.min(600, y - 10); dy += 20) await touch('touchMove', dy);
+      await touch('touchEnd');
+      // 스크롤은 합성 스레드에서 일어나므로 scrollY에 비칠 때까지 기다린다
       await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y0);
       const y1 = await page.evaluate(() => scrollY);
       console.log(`[AC-MDV-008 (2)] scrollY ${y0} → ${y1}`);
