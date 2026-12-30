@@ -79,12 +79,13 @@ export type HostMessage =
 export const DIALECTS = ['oracle', 'mssql', 'postgresql', 'mysql', 'sqlite'] as const;
 export type Dialect = (typeof DIALECTS)[number];
 
-/** 내보내기 대상 형식: 문서 형식 셋과 DDL 다섯 */
+/** 내보내기 대상 형식: 문서 형식 넷과 DDL 다섯 */
 export type ExportFormat = DocumentFormat | `${Dialect}.sql`;
 export const EXPORT_FORMATS: readonly ExportFormat[] = [
   'erd',
   'json',
   'yaml',
+  'mermaid',
   ...DIALECTS.map((db): ExportFormat => `${db}.sql`),
 ];
 
@@ -131,7 +132,7 @@ const HOST_COMMANDS: readonly HostCommand[] = [
   'erdJs.reopenAsText',
 ];
 const WORKERS: readonly SpikeReport['worker'][] = ['module', 'classic', 'failed', 'none'];
-const FORMATS: readonly DocumentFormat[] = ['erd', 'json', 'yaml'];
+const FORMATS: readonly DocumentFormat[] = ['erd', 'json', 'yaml', 'mermaid'];
 
 type Fields = Record<string, unknown>;
 

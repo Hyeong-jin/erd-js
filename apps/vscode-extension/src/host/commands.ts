@@ -119,7 +119,7 @@ export function registerCommands(
       const picked = await vscode.window.showSaveDialog({
         title: 'ERD: 새 다이어그램',
         ...defaultUri(folder && vscode.Uri.joinPath(folder, 'diagram.erd')),
-        filters: { 'ERD 다이어그램': ['erd', 'erd.json', 'erd.yaml', 'erd.yml'] },
+        filters: { 'ERD 다이어그램': ['erd', 'erd.json', 'erd.yaml', 'erd.yml', 'mmd'] },
       });
       if (!picked) return CANCELLED;
       target = picked;
@@ -129,7 +129,7 @@ export function registerCommands(
     if (format === null) {
       return fail(
         'newDiagram',
-        `이름이 .erd·.erd.json·.erd.yaml·.erd.yml로 끝나야 합니다: ${fileName(target)}`,
+        `이름이 .erd·.erd.json·.erd.yaml·.erd.yml·.mmd로 끝나야 합니다: ${fileName(target)}`,
       );
     }
     if (!confirmed && (await exists(target))) {
@@ -356,7 +356,7 @@ export function registerCommands(
         title: 'ERD: 가져오기',
         canSelectMany: false,
         ...defaultUri(besideDocument(uri, '')),
-        filters: { 'ERD·DDL': ['sql', 'erd', 'json', 'yaml', 'yml'] },
+        filters: { 'ERD·DDL': ['sql', 'erd', 'json', 'yaml', 'yml', 'mmd', 'mermaid'] },
       });
       const first = picked?.[0];
       if (!first) return CANCELLED;
@@ -366,7 +366,7 @@ export function registerCommands(
     if (kind === null) {
       return fail(
         'import',
-        `가져올 수 없는 파일입니다(.sql·.erd·.json·.yaml·.yml): ${fileName(source)}`,
+        `가져올 수 없는 파일입니다(.sql·.erd·.json·.yaml·.yml·.mmd): ${fileName(source)}`,
       );
     }
     if (kind === 'ddl' && dialect === undefined) {

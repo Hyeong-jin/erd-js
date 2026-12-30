@@ -290,7 +290,7 @@ syntax reference: npx @erd-js/cli syntax
 
 ## 코드 표
 
-`ERD10`~`ERD80`은 core `.erd` 파서의 오류 코드이고, `ERD00`·`ERD90`~`ERD92`는 CLI가 정한 코드입니다. 십의 자리가 갈래입니다: 1x 구조, 2x 낱말, 3x 속성·모양, 4x 참조, 5x~6x 중복·충돌, 7x 끝 구역 값. 66~69·78~80은 캔버스 물건(메모·도형·글자·선) 오류입니다.
+`ERD10`~`ERD81`은 core `.erd` 파서의 오류 코드이고, `ERD00`·`ERD90`~`ERD92`는 CLI가 정한 코드입니다. 십의 자리가 갈래입니다: 1x 구조, 2x 낱말, 3x 속성·모양, 4x 참조, 5x~6x 중복·충돌, 7x 끝 구역 값. 66~69·78~80은 캔버스 물건(메모·도형·글자·선) 오류입니다.
 
 | 코드    | 메시지 틀                                                                          | 잃은 범위             |
 | ------- | ---------------------------------------------------------------------------------- | --------------------- |
@@ -359,6 +359,7 @@ syntax reference: npx @erd-js/cli syntax
 | `ERD78` | `id "<id>" is already used`                                                        | element               |
 | `ERD79` | `canvas object value out of range for "<키>"`                                      | element               |
 | `ERD80` | `unknown line route "<값>"`                                                        | key                   |
+| `ERD81` | `a relationship with a many parent end takes no columns`                           | element               |
 | `ERD00` | 코드 없는 이슈(파서의 예상하지 못한 예외), 문장 그대로                             | 받은 값 그대로        |
 | `ERD90` | YAML 문법 오류(js-yaml 문장 그대로)                                                | —                     |
 | `ERD91` | JSON 문법 오류(문장의 `position N`으로 줄·열을 셈)                                 | —                     |

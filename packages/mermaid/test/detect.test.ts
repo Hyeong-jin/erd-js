@@ -62,7 +62,8 @@ describe('AC-MMD-003 판별: erDiagram인 글', () => {
   it('머리줄 뒤 같은 줄의 글은 문장으로 읽고 열은 그 줄 기준이다', () => {
     const { schema, errors } = read('erDiagram A ||--o{ B : x\n');
     expect(schema.relationships).toHaveLength(1);
-    expect(errors[0]).toMatchObject({ line: 1, column: 11 });
+    expect(errors).toEqual([]);
+    expect(read('erDiagram @\n').errors[0]).toMatchObject({ line: 1, column: 11 });
   });
 });
 

@@ -171,10 +171,8 @@ describe('AC-MMD-011 쓰기 규칙', () => {
     ]);
   });
 
-  it('키: FK로 쓰이는 컬럼에만 FK, 순서 PK, FK, UK. 지은 컬럼은 쓰지 않는다', () => {
-    expect(block('LINE-ITEM')).toEqual(['int a FK', 'int b UK', 'int k PK, FK, UK']);
-    expect(text).not.toMatch(/^ {8}int s\b/m);
-    expect(text).toContain('%% erd-js:rel 2 "회원"("id") "LINE-ITEM"(+"s")');
+  it('키: FK로 쓰이는 컬럼에만 FK, 순서 PK, FK, UK.', () => {
+    expect(block('LINE-ITEM')).toEqual(['int a FK', 'int b UK', 'int k PK, FK, UK', 'int s FK']);
   });
 
   it('다시 읽으면 이슈 0건, 테이블 아홉, _PK·_pk는 키 아님, 설명·라벨이 돌아오고 두 번째 쓰기가 같다', () => {

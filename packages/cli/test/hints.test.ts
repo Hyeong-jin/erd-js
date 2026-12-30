@@ -37,9 +37,10 @@ describe('AC-CLI-018 (1) 힌트 목록 덮기', () => {
   // SPEC-AREA-001 M1(M5 앞당김): @apos 오류 63·64·65를 더해 core 코드 55 → 58
   // SPEC-CANVAS-001 §2.5: 캔버스 물건 오류 66~69·78·79·80을 더해 58 → 65
   // SPEC-AGENT-002 AC-AG2-007: M2가 CLI 검사(lint.ts) 코드 둘을, M3이 겹침 코드 셋을 더한다(2 → 5)
-  it('core 코드 65개, CLI 코드 4개, 검사 결과 코드 19개, CLI 검사 코드 6개를 모두 담고 남는 키가 없다', () => {
+  // 부모 끝이 여럿인 관계에 컬럼을 적은 오류 81을 더해 65 → 66
+  it('core 코드 66개, CLI 코드 4개, 검사 결과 코드 19개, CLI 검사 코드 6개를 모두 담고 남는 키가 없다', () => {
     expect(LINT_CODES).toHaveLength(6);
-    expect(coreCodes).toHaveLength(65);
+    expect(coreCodes).toHaveLength(66);
     expect(findingCodes()).toHaveLength(19);
     const expected = [...coreCodes, ...CLI_CODES, ...findingCodes(), ...LINT_CODES].sort();
     const missing = expected.filter((code) => !(code in HINTS));

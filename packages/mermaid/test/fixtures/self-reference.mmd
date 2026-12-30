@@ -1,9 +1,0 @@
-%% 자기 참조(롤네임 parent_<PK>)
-erDiagram
-    EMPLOYEE {
-        int id PK
-        string name
-        int parent_id FK
-    }
-    EMPLOYEE |o..o{ EMPLOYEE : manages
-    CATEGORY |o..o{ CATEGORY : contains

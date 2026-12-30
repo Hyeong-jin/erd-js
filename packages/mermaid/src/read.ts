@@ -1,543 +1,383 @@
-// 문장 읽기: 엔티티·속성·관계, 지원하지 않는 문장 건너뛰기, 이슈 목록 (SPEC-MERMAID-001 design.md §3, §4, §7).
-// 입력은 신뢰할 수 없는 글이다. 코드를 실행하지 않고, 재귀 없이 줄마다 한 번 훑는다.
-import { ErdError } from '@erd-js/core/model';
-import type { ErdDropScope, ErdSyntaxIssue, FormatReadResult } from '@erd-js/core/model';
-import { buildSchema } from './build.js';
-import { readMetadata } from './meta.js';
-import type { CommentLine, Metadata } from './meta.js';
-import { Cursor, directiveEnd, isSpace, scanHeader, stripTrailingSemicolon } from './scan.js';
-import type { HeaderScan } from './scan.js';
+// 문장(source.ts) → 스키마. 글에 없는 테이블·컬럼을 짓지 않는다: 다대다는 양쪽 끝이 여럿인 관계 하나, FK를 적지 않은 관계는 컬럼 쌍 없는 관계다.
+// 원문의 어느 문장이 어느 요소가 되었는지(Reading)를 함께 돌려주어 쓰기(write.ts)가 바뀐 곳만 고친다.
+import { ErdError, FOREIGN_KEY_MARK, sameColumnType } from '@erd-js/core/model';
+import type {
+  Column,
+  FormatReadResult,
+  Group,
+  ParentCardinality,
+  Relationship,
+  Schema,
+  Table,
+} from '@erd-js/core/model';
 import {
-  CARDINALITY_WORDS,
-  LEFT_SYMBOLS,
-  REL_SYMBOLS,
-  REL_WORDS,
-  RIGHT_SYMBOLS,
-} from './symbols.js';
-import type { Cardinality, MermaidIssueKind } from './symbols.js';
+  lineColumns,
+  parseSource,
+  type Attribute,
+  type RelationshipStatement,
+  type Source,
+  type SourceIssue,
+  type StyleStatement,
+  type Subgraph,
+} from './source.js';
+import { free, isErrorKind, isMany } from './symbols.js';
 
-/** 속성 줄 하나(design.md §3.3) */
-export interface AttributeDraft {
-  readonly type: string;
-  /** 타입 끝 `?`가 있었다(DD9) */
-  readonly optional: boolean;
+/** 글에 나온 엔티티 하나. subgraph ID와 같은 이름은 엔티티가 아니다(Mermaid도 그리지 않는다) */
+export interface Entity {
   readonly name: string;
-  readonly pk: boolean;
-  readonly uk: boolean;
-  /** FK 표시. 모델 필드가 아니라 FK 대응의 맞춤 후보 표시다(design.md §6.2) */
-  readonly fk: boolean;
-  readonly comment?: string;
+  readonly table: Table;
+  /** 테이블 컬럼과 같은 순서의 속성(이름이 겹쳐 버린 것은 뺀다) */
+  readonly attributes: readonly Attribute[];
+  /** 바로 든 subgraph(먼저 닫힌 것이 갖는다) */
+  readonly subgraph: Subgraph | null;
 }
 
-export interface EntityDraft {
-  readonly name: string;
-  alias?: string;
-  readonly attributes: AttributeDraft[];
+export interface Edge {
+  readonly statement: RelationshipStatement;
+  readonly relationship: Relationship;
+  /** 오른쪽이 부모인가 */
+  readonly flipped: boolean;
 }
 
-/** 관계 문장 하나. 방향은 아직 정하지 않았다(design.md §4.2는 build.ts) */
-export interface RelationshipDraft {
-  readonly left: string;
-  readonly right: string;
-  readonly leftCard: Cardinality;
-  readonly rightCard: Cardinality;
-  readonly identifying: boolean;
-  /** 빈 라벨은 빈 문자열 */
-  readonly label: string;
-  readonly line: number;
-  readonly column: number;
+export interface Reading {
+  readonly source: Source;
+  readonly schema: Schema;
+  readonly issues: readonly SourceIssue[];
+  readonly entities: ReadonlyMap<string, Entity>;
+  readonly edges: readonly Edge[];
+  /** 그룹과 같은 순서의 subgraph */
+  readonly subgraphs: readonly Subgraph[];
+  /** 글이 선택 타입 `?`를 쓰는가. 쓰면 표시 없는 속성은 NOT NULL이다 */
+  readonly marksOptional: boolean;
 }
 
-export interface MermaidDocument {
-  /** 넣은 순서 = 글에 처음 나온 순서(엔티티 문장이든 관계든) */
-  readonly entities: Map<string, EntityDraft>;
-  readonly relationships: RelationshipDraft[];
-  readonly issues: ErdSyntaxIssue[];
-  /** `%% erd-js:` 메타데이터(design.md §8). 적용은 build.ts가 모든 문장을 읽은 뒤에 한다 */
-  readonly meta: Metadata;
-}
-
-interface EntityRef {
-  readonly name: string;
-  readonly alias: string | undefined;
-}
-
-interface AttributeToken {
-  readonly text: string;
-  readonly col: number;
-  readonly quoted: boolean;
-}
-
-/** 문장 첫 낱말이 키워드인지 볼 때 쓴다(대소문자 무시, design.md §3.1) */
-const KEYWORD = /^([A-Za-z]+)(?=$|[ \t\f\v:{])/;
-const SKIPPED = new Set(['direction', 'style', 'classdef', 'class', 'acctitle', 'accdescr']);
-/** 따옴표 없는 엔티티 이름(design.md §3.2) */
-const ENTITY_NAME = /(?:[^\p{ASCII}]|[\w*.-])+/uy;
-/** 속성 이름(이름 앞 `*` 하나는 PK 표시, design.md §3.3) */
-const ATTRIBUTE_NAME = /^\*?(?:[^\p{ASCII}]|[\w\-[\]().,])+$/u;
-const CLASS_NAME = /[^ \t\f\v:;{}"]*/y;
-const ARROW = /^([^ \t\f\v]{1,2}?)(--|\.\.|\.-|-\.)([^ \t\f\v]{1,2})/;
-
-const phrase = (words: string): RegExp =>
-  new RegExp(
-    words
-      .split(' ')
-      .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .join('[ \\t]+') + '(?=[ \\t\\f\\v]|$)',
-    'iy',
-  );
-const CARD_WORDS = CARDINALITY_WORDS.map(([w, c]) => [phrase(w), c] as const);
-const REL_WORD_RES = REL_WORDS.map(([w, identifying]) => [phrase(w), identifying] as const);
-
-// @MX:NOTE: [AUTO] read는 erDiagram인 글에는 어떤 글이 와도 던지지 않는다(REQ-MMD-003). erDiagram이 아닐 때만 ErdError(INVALID_SCHEMA)를 던지고,
-// 호스트는 이 던짐을 판별로 쓴다(DD17). 이슈 목록은 줄·열 순서다.
+// @MX:NOTE: [AUTO] read는 erDiagram인 글에는 어떤 글이 와도 던지지 않는다. erDiagram이 아닐 때만 ErdError(INVALID_SCHEMA)를 던지고,
+// 호스트는 이 던짐을 판별로 쓴다. 이슈 목록은 줄·열 순서다.
 /** Mermaid 글을 읽어 스키마와 이슈 목록을 돌려준다 */
 export function readMermaid(text: string): FormatReadResult {
-  const scan = scanHeader(text);
-  if (scan === null) {
+  const reading = readSource(text);
+  if (reading === null) {
     throw new ErdError(
       'INVALID_SCHEMA',
       'Not a Mermaid erDiagram: the first meaningful line does not start with erDiagram',
     );
   }
-  const doc = readDocument(scan);
-  const built = buildSchema(doc);
-  const errors = [...doc.issues, ...built.issues].sort(
-    (a, b) => a.line - b.line || a.column - b.column,
-  );
-  return { schema: built.schema, errors };
-}
-
-/** 머리줄 뒤 본문을 줄마다 읽는다 */
-export function readDocument(scan: HeaderScan): MermaidDocument {
-  const { lines, header } = scan;
-  const reader = new Reader();
-  const comments: CommentLine[] = [];
-  const head = lines[header] as string;
-  // 머리줄 뒤 같은 줄의 글은 문장으로 읽는다(design.md §2)
-  const after = head.indexOf('erDiagram') + 'erDiagram'.length;
-  reader.line(head.slice(after), header + 1, after + 1);
-  for (let i = header + 1; i < lines.length; i++) {
-    const raw = lines[i] as string;
-    if (raw.trim() === '') continue;
-    if (reader.skipping) {
-      reader.line(raw, i + 1, 1);
-      continue;
-    }
-    const t = raw.trimStart();
-    if (t.startsWith('%%{')) {
-      // 본문의 지시문도 이슈 없이 건너뛴다. 닫지 않았으면 글 끝까지
-      const end = directiveEnd(lines, i);
-      i = end < 0 ? lines.length : end;
-      continue;
-    }
-    // %% 줄은 메타데이터 후보로 모은다. erd-js: 메타데이터가 아닌 주석은 이슈 없이 무시된다
-    if (t.startsWith('%%')) {
-      comments.push({ text: raw, line: i + 1 });
-      continue;
-    }
-    reader.line(raw, i + 1, 1);
-  }
-  reader.finish();
-  const meta = readMetadata(comments, reader.issues);
+  const at = lineColumns(text);
   return {
-    entities: reader.entities,
-    relationships: reader.relationships,
-    issues: reader.issues,
-    meta,
+    schema: reading.schema,
+    errors: reading.issues.map((i) => ({
+      ...at(i.at),
+      message: i.message,
+      drop: isErrorKind(i.kind) ? 'line' : 'element',
+      detail: [i.kind, ...i.detail],
+    })),
   };
 }
 
-class Reader {
-  readonly entities = new Map<string, EntityDraft>();
-  readonly relationships: RelationshipDraft[] = [];
-  readonly issues: ErdSyntaxIssue[] = [];
-  /** 여러 줄로 건너뛰는 문장(`accDescr { … }`)의 닫는 `}`를 기다린다 */
-  skipping = false;
-  private block: { entity: EntityDraft; line: number; column: number } | null = null;
-  private subgraphs = 0;
+/** 글을 읽는다. erDiagram이 아니면 null. 같은 글은 늘 같은 스키마(ID 포함)가 된다 */
+export function readSource(text: string): Reading | null {
+  const source = parseSource(text);
+  return source === null ? null : build(source);
+}
 
-  line(raw: string, line: number, col0: number): void {
-    if (this.skipping) {
-      // Mermaid는 accDescr 블록을 따옴표와 상관없이 첫 `}`에서 닫는다
-      if (raw.includes('}')) this.skipping = false;
-      return;
-    }
-    const c = new Cursor(raw, col0);
-    c.skipSpace();
-    if (c.eof) return;
-    if (this.block !== null) this.attributeLine(c, line);
-    else this.statement(c, line);
-  }
+interface Draft {
+  alias: string;
+  readonly attributes: Attribute[];
+  readonly classes: string[];
+  readonly styles: string[];
+  subgraph: Subgraph | null;
+  /** 엔티티를 가진 subgraph가 닫힌 자리(먼저 닫힌 것이 이긴다) */
+  closedAt: number;
+}
 
-  finish(): void {
-    if (this.block === null) return;
-    const { entity, line, column } = this.block;
-    this.issue(
-      'mermaid.unclosed-block',
-      line,
-      column,
-      'Attribute block is not closed before the end of the text',
-      'block',
-      entity.name,
-    );
-  }
+function build(source: Source): Reading {
+  const issues = [...source.issues];
+  const drafts = new Map<string, Draft>();
+  const subgraphs: Subgraph[] = [];
+  const groupStyles = new Map<string, { classes: string[]; styles: string[] }>();
+  const classDefs = new Map<string, string[]>();
+  const mention = (name: string, subgraph: Subgraph | null): Draft => {
+    let d = drafts.get(name);
+    if (d === undefined) {
+      d = {
+        alias: '',
+        attributes: [],
+        classes: [],
+        styles: [],
+        subgraph: null,
+        closedAt: Infinity,
+      };
+      drafts.set(name, d);
+    }
+    if (subgraph !== null && subgraph.end < d.closedAt) {
+      d.subgraph = subgraph;
+      d.closedAt = subgraph.end;
+    }
+    return d;
+  };
+  for (const s of source.statements) if (s.kind === 'subgraph') subgraphs.push(s);
+  const groupNames = new Set(subgraphs.map((s) => s.ref.name));
 
-  private issue(
-    kind: MermaidIssueKind,
-    line: number,
-    column: number,
-    message: string,
-    drop: ErdDropScope,
-    ...detail: string[]
-  ): void {
-    this.issues.push({ line, column, message, drop, detail: [kind, ...detail] });
-  }
-
-  private syntax(line: number, column: number, message: string): void {
-    this.issue('mermaid.syntax', line, column, message, 'line');
-  }
-
-  private entity(ref: EntityRef): EntityDraft {
-    let e = this.entities.get(ref.name);
-    if (e === undefined) {
-      e = { name: ref.name, attributes: [] };
-      this.entities.set(ref.name, e);
-    }
-    // 같은 이름의 두 번째 엔티티 문장: 별칭은 처음 것을 지킨다(design.md §3.2)
-    if (e.alias === undefined && ref.alias !== undefined) e.alias = ref.alias;
-    return e;
-  }
-
-  private statement(c: Cursor, line: number): void {
-    const start = c.col;
-    const keyword = KEYWORD.exec(c.s.slice(c.i));
-    if (keyword !== null) {
-      const word = keyword[1] as string;
-      const k = word.toLowerCase();
-      if (SKIPPED.has(k)) {
-        // 여러 줄 꼴은 `accDescr {`(키워드 바로 뒤 공백만 두고 `{`) 하나뿐이다. 이 줄에서 닫지 않으면
-        // `}`까지 여러 줄을 건너뛰고 drop=block. 그 밖의 `{`(`accTitle:`·`accDescr:` 뒤 등)는 글자일 뿐이라 drop=line.
-        // 블록 안 글자는 따옴표를 보지 않는다: Mermaid는 첫 `}`에서 블록을 닫는다
-        const rest = c.s.slice(c.i + word.length);
-        const open = k === 'accdescr' ? /^[ \t\f\v]*\{/.exec(rest) : null;
-        const multi = open !== null && rest.indexOf('}', open[0].length) < 0;
-        this.skipping = multi;
-        this.issue(
-          'mermaid.skipped-statement',
-          line,
-          start,
-          'Skipped an unsupported statement',
-          multi ? 'block' : 'line',
-          word,
-        );
-        return;
-      }
-      if (k === 'subgraph') {
-        this.subgraphs++;
-        this.issue(
-          'mermaid.skipped-subgraph',
-          line,
-          start,
-          'Skipped a subgraph wrapper; the statements inside are read',
-          'none',
-          'subgraph',
-        );
-        return;
-      }
-      if (k === 'end') {
-        if (this.subgraphs > 0) this.subgraphs--;
-        else this.syntax(line, start, 'Unexpected end outside a subgraph');
-        return;
-      }
-      if (k === 'title' || k === 'erdiagram') {
-        this.syntax(line, start, 'Unsupported statement');
-        return;
-      }
-    }
-
-    const left = this.entityRef(c, line);
-    if (left === null) return;
-    c.skipSpace();
-    if (c.ch() === '{') {
-      const entity = this.entity(left);
-      this.block = { entity, line, column: c.col };
-      c.i++;
-      c.skipSpace();
-      if (!c.eof) this.attributeLine(c, line);
-      return;
-    }
-    // 블록 밖 문장 끝의 따옴표 밖 `;` 하나는 무시한다
-    const rest = new Cursor(stripTrailingSemicolon(c.s.slice(c.i)), c.col);
-    rest.skipSpace();
-    if (rest.eof) {
-      this.entity(left);
-      return;
-    }
-    this.relationship(left, rest, line, start);
-  }
-
-  private relationship(left: EntityRef, c: Cursor, line: number, start: number): void {
-    const at = c.col;
-    const from = c.i;
-    const leftCard = card(c, LEFT_SYMBOLS);
-    if (leftCard !== null) c.skipSpace();
-    const identifying = leftCard === null ? null : relType(c);
-    if (identifying !== null) c.skipSpace();
-    const rightCard = identifying === null ? null : card(c, RIGHT_SYMBOLS);
-    if (leftCard === null || identifying === null || rightCard === null) {
-      this.badArrow(c.s.slice(from), line, at);
-      return;
-    }
-    c.skipSpace();
-    const right = this.entityRef(c, line);
-    if (right === null) return;
-    c.skipSpace();
-    if (c.ch() !== ':') {
-      this.syntax(line, c.col, 'Expected a colon and a relationship label');
-      return;
-    }
-    c.i++;
-    c.skipSpace();
-    if (c.eof) {
-      this.syntax(line, c.col, 'Relationship has no label');
-      return;
-    }
-    let label: string;
-    if (c.ch() === '"') {
-      const q = c.quoted();
-      c.skipSpace();
-      if (q === null || !c.eof) {
-        this.syntax(
-          line,
-          c.col,
-          q === null ? 'Unclosed quote' : 'Unexpected text after the relationship label',
-        );
-        return;
-      }
-      label = q;
-    } else {
-      label = c.s.slice(c.i).trimEnd();
-    }
-    this.entity(left);
-    this.entity(right);
-    this.relationships.push({
-      left: left.name,
-      right: right.name,
-      leftCard,
-      rightCard,
-      identifying,
-      label,
-      line,
-      column: start,
-    });
-  }
-
-  /** 관계 기호를 읽지 못함: 표 밖의 끝 기호(`u` 등)면 unsupported-cardinality, 아니면 syntax */
-  private badArrow(text: string, line: number, column: number): void {
-    const m = ARROW.exec(text);
-    let symbol: string | undefined;
-    if (m !== null) {
-      const left = m[1] as string;
-      const right = (m[3] as string).slice(0, 2);
-      if (!Object.hasOwn(LEFT_SYMBOLS, left)) symbol = left;
-      else if (!Object.hasOwn(RIGHT_SYMBOLS, right)) symbol = right;
-    }
-    if (symbol !== undefined) {
-      this.issue(
-        'mermaid.unsupported-cardinality',
-        line,
-        column,
-        'Unsupported cardinality symbol; the relationship is dropped',
-        'element',
-        symbol,
-      );
-    } else {
-      this.syntax(line, column, 'Expected a relationship cardinality symbol or word');
-    }
-  }
-
-  /** 엔티티 이름(따옴표 있음·없음), 별칭, `:::클래스`를 읽는다. 실패하면 이슈를 내고 null */
-  private entityRef(c: Cursor, line: number): EntityRef | null {
-    const col = c.col;
-    let name: string;
-    if (c.ch() === '"') {
-      const q = c.quoted();
-      if (q === null || q === '') {
-        this.syntax(line, col, q === null ? 'Unclosed quote' : 'Empty entity name');
-        return null;
-      }
-      name = q;
-    } else {
-      const m = c.match(ENTITY_NAME);
-      if (m === null) {
-        this.syntax(line, col, 'Expected an entity name');
-        return null;
-      }
-      name = m[0];
-    }
-    let alias: string | undefined;
-    const save = c.i;
-    c.skipSpace();
-    if (c.ch() === '[') {
-      c.i++;
-      const end = c.ch() === '"' ? c.s.indexOf('"', c.i + 1) + 1 : c.s.indexOf(']', c.i);
-      if (end <= 0 || c.s[end] !== ']') {
-        this.syntax(line, c.col, 'Expected a closing bracket after the entity alias');
-        return null;
-      }
-      alias = c.ch() === '"' ? c.s.slice(c.i + 1, end - 1) : c.s.slice(c.i, end);
-      c.i = end + 1;
-    } else {
-      c.i = save;
-    }
-    if (c.startsWith(':::')) {
-      c.i += 3;
-      const cls = c.match(CLASS_NAME);
-      this.issue(
-        'mermaid.class-suffix',
-        line,
-        col,
-        'Skipped a class suffix on an entity',
-        'key',
-        cls?.[0] ?? '',
-      );
-    }
-    return { name, alias: alias === '' ? undefined : alias };
-  }
-
-  /** 속성 블록 안의 줄 하나. 따옴표 밖의 `}`는 블록을 닫고, `;`·`{`는 오류다(design.md §3.1) */
-  private attributeLine(c: Cursor, line: number): void {
-    const entity = (this.block as { entity: EntityDraft }).entity;
-    const tokens: AttributeToken[] = [];
-    let bad: { col: number; message: string } | null = null;
-    let closed = false;
-    for (;;) {
-      c.skipSpace();
-      if (c.eof) break;
-      const col = c.col;
-      const ch = c.ch();
-      if (ch === '}') {
-        closed = true;
-        c.i++;
-        c.skipSpace();
-        if (!c.eof) bad ??= { col: c.col, message: 'Unexpected text after the closing brace' };
+  const kept: RelationshipStatement[] = [];
+  for (const s of source.statements) {
+    switch (s.kind) {
+      case 'entity': {
+        const d = mention(s.ref.name, s.parent);
+        if (d.alias === '' && s.alias !== null) d.alias = s.alias.text;
+        d.attributes.push(...s.attributes);
+        d.classes.push(...s.classes);
         break;
       }
-      if (ch === ';' || ch === '{') {
-        bad ??= {
-          col,
-          message: 'Unexpected character in an attribute line; write one attribute per line',
-        };
-        c.i++;
-        continue;
+      case 'relationship': {
+        mention(s.left.name, s.parent).classes.push(...s.leftClasses);
+        mention(s.right.name, s.parent).classes.push(...s.rightClasses);
+        const group = [s.left, s.right].find((r) => groupNames.has(r.name));
+        if (group === undefined) kept.push(s);
+        else
+          issues.push({
+            kind: 'mermaid.subgraph-relationship',
+            at: s.start,
+            message: 'A relationship to a subgraph is kept in the text but not drawn',
+            detail: [group.name],
+          });
+        break;
       }
-      if (ch === '"') {
-        const q = c.quoted();
-        if (q === null) {
-          bad ??= { col, message: 'Unclosed quote' };
-          break;
-        }
-        tokens.push({ text: q, col, quoted: true });
-        continue;
-      }
-      const from = c.i;
-      while (!c.eof && !isSpace(c.ch()) && !STOP.has(c.ch() as string)) c.i++;
-      tokens.push({ text: c.s.slice(from, c.i), col, quoted: false });
+      case 'classDef':
+        for (const { name } of s.ids)
+          classDefs.set(name, [...(classDefs.get(name) ?? []), ...s.styles.map((x) => x.text)]);
+        break;
+      case 'class':
+      case 'style':
+        applyStyle(s, drafts, groupNames, groupStyles);
     }
-    if (closed) this.block = null;
-    if (bad !== null) this.syntax(line, bad.col, bad.message);
-    else if (tokens.length > 0) this.attribute(entity, tokens, line);
   }
 
-  private attribute(entity: EntityDraft, tokens: readonly AttributeToken[], line: number): void {
-    const [type, name, ...rest] = tokens as [AttributeToken, ...AttributeToken[]];
-    const optional = type.text.endsWith('?');
-    const dataType = optional ? type.text.slice(0, -1) : type.text;
-    if (type.quoted || dataType === '') {
-      this.syntax(line, type.col, 'Expected an attribute type');
-      return;
-    }
-    if (name === undefined || name.quoted || !ATTRIBUTE_NAME.test(name.text)) {
-      this.syntax(line, name?.col ?? type.col, 'Expected an attribute name');
-      return;
-    }
-    let pk = name.text.startsWith('*');
-    const physical = pk ? name.text.slice(1) : name.text;
-    let uk = false;
-    let fk = false;
-    let comment: string | undefined;
-    for (const t of rest) {
-      if (comment !== undefined) {
-        this.syntax(line, t.col, 'Unexpected text after the attribute comment');
-        return;
-      }
-      if (t.quoted) {
-        comment = t.text;
-        continue;
-      }
-      let offset = 0;
-      for (const piece of t.text.split(',')) {
-        const key = piece.toLowerCase();
-        if (key === 'pk') pk = true;
-        else if (key === 'uk') uk = true;
-        else if (key === 'fk') fk = true;
-        else if (piece !== '') {
-          this.syntax(
-            line,
-            t.col + offset,
-            'Expected PK, FK, UK or a comment; write one attribute per line',
-          );
-          return;
-        }
-        offset += piece.length + 1;
-      }
-    }
-    if (entity.attributes.some((a) => a.name === physical)) {
-      this.issue(
-        'mermaid.duplicate-attribute',
-        line,
-        name.col,
-        'Dropped a duplicate attribute of the same entity',
-        'element',
-        entity.name,
-        physical,
-      );
-      return;
-    }
-    entity.attributes.push({
-      type: dataType,
-      optional,
-      name: physical,
-      pk,
-      uk,
-      fk,
-      ...(comment === undefined || comment === '' ? {} : { comment }),
+  // Mermaid처럼 꾸밈은 클래스 → 직접 준 style 순서로 덮고, 클래스가 없는 요소에만 default 클래스가 걸린다
+  const css = (classes: readonly string[], styles: readonly string[], prop: string) => {
+    const names = classes.length > 0 ? classes : ['default'];
+    return [...names.flatMap((c) => classDefs.get(c) ?? []), ...styles].reduce<string | undefined>(
+      (found, s) => {
+        const m = /^([\w-]+)\s*:\s*(.*)$/.exec(s);
+        return m?.[1]?.toLowerCase() === prop ? cssColor(m[2] as string) : found;
+      },
+      undefined,
+    );
+  };
+
+  const groups: Group[] = [];
+  const groupIds = new Map<Subgraph, string>();
+  const takenGroups = new Set<string>();
+  for (const g of subgraphs) {
+    const id = free(g.ref.name, takenGroups, '@');
+    takenGroups.add(id);
+    groupIds.set(g, id);
+    const look = groupStyles.get(g.ref.name) ?? { classes: [], styles: [] };
+    // default 클래스는 엔티티에만 건다
+    const color = look.classes.length + look.styles.length > 0;
+    const stroke = color ? css(look.classes, look.styles, 'stroke') : undefined;
+    const fill = color ? css(look.classes, look.styles, 'fill') : undefined;
+    groups.push({
+      id,
+      name: g.title,
+      ...(stroke === undefined ? {} : { color: stroke }),
+      ...(fill === undefined ? {} : { fill }),
     });
   }
+
+  const marksOptional = [...drafts.values()].some((d) => d.attributes.some((a) => a.optional));
+  const entities = new Map<string, Entity>();
+  const columnIds = new Set<string>();
+  const marked = new Set<Column>();
+  for (const [name, d] of drafts) {
+    if (groupNames.has(name)) continue;
+    const color = css(d.classes, d.styles, 'fill');
+    const table: Table = {
+      id: name,
+      physicalName: name,
+      ...(d.alias === '' ? {} : { logicalName: d.alias }),
+      columns: [],
+      ...(color === undefined ? {} : { color }),
+      ...(d.subgraph === null ? {} : { groupId: groupIds.get(d.subgraph) as string }),
+    };
+    const attributes: Attribute[] = [];
+    const names = new Set<string>();
+    for (const a of d.attributes) {
+      if (names.has(a.name)) {
+        issues.push({
+          kind: 'mermaid.duplicate-attribute',
+          at: a.start,
+          message: 'An attribute repeats a name of the same entity and is not drawn',
+          detail: [name, a.name],
+        });
+        continue;
+      }
+      names.add(a.name);
+      const primaryKey = a.star || a.keys.includes('PK');
+      const column: Column = {
+        id: free(`${name}.${a.name}`, columnIds, '#'),
+        physicalName: a.name,
+        dataType: a.type,
+        nullable: a.optional || !(primaryKey || marksOptional),
+        primaryKey,
+        ...(a.keys.includes('UK') ? { unique: true } : {}),
+        ...(a.comment === '' ? {} : { comment: a.comment }),
+      };
+      columnIds.add(column.id);
+      if (a.keys.includes('FK')) marked.add(column);
+      table.columns.push(column);
+      attributes.push(a);
+    }
+    entities.set(name, { name, table, attributes, subgraph: d.subgraph });
+  }
+
+  const edges = connect(kept, entities, marked);
+  // 관계와 잇지 못한 FK 표시도 그림과 글에서 지킨다
+  const linked = new Set(edges.flatMap((e) => e.relationship.childColumnIds));
+  for (const c of marked) if (!linked.has(c.id)) c.extra = { [FOREIGN_KEY_MARK]: true };
+  return {
+    source,
+    schema: {
+      version: 1,
+      tables: [...entities.values()].map((e) => e.table),
+      relationships: edges.map((e) => e.relationship),
+      groups,
+      subjectAreas: [],
+    },
+    issues: issues.sort((a, b) => a.at - b.at),
+    entities,
+    edges,
+    subgraphs,
+    marksOptional,
+  };
 }
 
-/** 속성 줄에서 낱말을 끊는 글자(공백 말고) */
-const STOP = new Set(['"', '}', ';', '{']);
-
-/** 끝 카디널리티 하나(기호 2자 또는 낱말 꼴, 길게 맞는 쪽부터) */
-function card(c: Cursor, symbols: Readonly<Record<string, Cardinality>>): Cardinality | null {
-  const two = c.s.slice(c.i, c.i + 2);
-  if (Object.hasOwn(symbols, two)) {
-    c.i += 2;
-    return symbols[two] as Cardinality;
+/** `class`·`style`: 그 자리까지 나온 엔티티와 subgraph에만 걸린다(Mermaid와 같다) */
+function applyStyle(
+  s: StyleStatement,
+  drafts: ReadonlyMap<string, Draft>,
+  groupNames: ReadonlySet<string>,
+  groupStyles: Map<string, { classes: string[]; styles: string[] }>,
+): void {
+  for (const { name } of s.ids) {
+    let target: { classes: string[]; styles: string[] } | undefined = drafts.get(name);
+    if (groupNames.has(name)) {
+      target = groupStyles.get(name) ?? { classes: [], styles: [] };
+      groupStyles.set(name, target);
+    }
+    target?.classes.push(...s.classes);
+    target?.styles.push(...s.styles.map((x) => x.text));
   }
-  for (const [re, value] of CARD_WORDS) if (c.match(re) !== null) return value;
-  return null;
 }
 
-/** relType 하나(기호 2자 또는 낱말 꼴). 식별 관계 여부를 돌려준다 */
-function relType(c: Cursor): boolean | null {
-  const two = c.s.slice(c.i, c.i + 2);
-  if (Object.hasOwn(REL_SYMBOLS, two)) {
-    c.i += 2;
-    return REL_SYMBOLS[two] as boolean;
+/** 관계 문장 → 관계. 여럿인 쪽이 자식이고, 한쪽만 여럿이 아니면 왼쪽이 부모다 */
+function connect(
+  statements: readonly RelationshipStatement[],
+  entities: ReadonlyMap<string, Entity>,
+  marked: ReadonlySet<Column>,
+): Edge[] {
+  const tables = new Set(entities.keys());
+  const incoming = new Map<Table, number>();
+  const oriented = statements.map((statement) => {
+    const flipped = isMany(statement.leftCard) && !isMany(statement.rightCard);
+    const left = (entities.get(statement.left.name) as Entity).table;
+    const right = (entities.get(statement.right.name) as Entity).table;
+    const [parent, child] = flipped ? [right, left] : [left, right];
+    const parentCardinality: ParentCardinality = flipped ? statement.rightCard : statement.leftCard;
+    if (!isMany(parentCardinality)) incoming.set(child, (incoming.get(child) ?? 0) + 1);
+    return { statement, flipped, parent, child, parentCardinality };
+  });
+  // 같은 부모를 두 번 참조하는 관계는 FK도 따로다
+  const used = new Map<Column, Set<Table>>();
+  return oriented.map(({ statement, flipped, parent, child, parentCardinality }, i) => {
+    const keys = isMany(parentCardinality) ? [] : parent.columns.filter((c) => c.primaryKey);
+    const pairs = foreignKey(parent, child, keys, marked, used, incoming.get(child) === 1);
+    for (const c of pairs) used.set(c, (used.get(c) ?? new Set()).add(parent));
+    const relationship: Relationship = {
+      id: free(`r${i + 1}`, tables, '#'),
+      ...(statement.label === '' ? {} : { name: statement.label }),
+      parentTableId: parent.id,
+      parentColumnIds: pairs.length === 0 ? [] : keys.map((c) => c.id),
+      childTableId: child.id,
+      childColumnIds: pairs.map((c) => c.id),
+      // 글에 적힌 컬럼이므로 관계가 만든 것이 아니다: 관계를 지워도 컬럼은 남는다
+      ...(pairs.length === 0 ? {} : { ownedChildColumnIds: [] }),
+      identifying: statement.identifying,
+      parentCardinality,
+      childCardinality: flipped ? statement.leftCard : statement.rightCard,
+    };
+    return { statement, relationship, flipped };
+  });
+}
+
+/**
+ * 부모 키마다 자식의 `FK` 표시 속성을 찾는다: 이름이 `<부모>_<부모 키>`나 부모 키와 같거나 부모 키로 끝나고(대소문자·밑줄 무시) 타입이 같은 것.
+ * 키도, 표시 속성도, 그 자식으로 오는 관계도 하나뿐이면 이름이 달라도 된다. 하나라도 못 찾으면 빈 목록(컬럼 쌍 없는 관계)
+ */
+function foreignKey(
+  parent: Table,
+  child: Table,
+  keys: readonly Column[],
+  marked: ReadonlySet<Column>,
+  used: ReadonlyMap<Column, ReadonlySet<Table>>,
+  only: boolean,
+): Column[] {
+  const candidates = child.columns.filter((c) => marked.has(c));
+  const plain = (s: string): string => s.toLowerCase().replaceAll('_', '');
+  const single = (list: readonly Column[]): Column | undefined =>
+    list.length === 1 ? list[0] : undefined;
+  const out: Column[] = [];
+  for (const key of keys) {
+    const pool = candidates.filter(
+      (c) => !out.includes(c) && c !== key && !used.get(c)?.has(parent) && sameColumnType(c, key),
+    );
+    const named = (name: string): Column | undefined =>
+      pool.find((c) => plain(c.physicalName) === plain(name));
+    const hit =
+      named(parent.physicalName + key.physicalName) ??
+      named(key.physicalName) ??
+      // `carRegistrationNumber`처럼 부모 키 이름으로 끝나는 것이 하나뿐일 때. `id` 같은 짧은 이름은 남의 키일 수 있다
+      single(
+        pool.filter(
+          (c) =>
+            plain(c.physicalName).endsWith(plain(key.physicalName)) &&
+            plain(key.physicalName).length > 4,
+        ),
+      ) ??
+      (only && keys.length === 1 && candidates.length === 1 ? pool[0] : undefined);
+    if (hit === undefined) return [];
+    out.push(hit);
   }
-  for (const [re, value] of REL_WORD_RES) if (c.match(re) !== null) return value;
-  return null;
+  return out;
+}
+
+/** 자주 쓰는 CSS 색 이름. 그 밖의 이름과 함수 꼴은 그림에 나타내지 않고 글에 그대로 둔다 */
+const NAMED: Readonly<Record<string, string>> = {
+  black: '#000000',
+  white: '#ffffff',
+  red: '#ff0000',
+  green: '#008000',
+  blue: '#0000ff',
+  yellow: '#ffff00',
+  orange: '#ffa500',
+  purple: '#800080',
+  pink: '#ffc0cb',
+  gray: '#808080',
+  grey: '#808080',
+  lightblue: '#add8e6',
+  lightgreen: '#90ee90',
+  lightyellow: '#ffffe0',
+  lightgray: '#d3d3d3',
+  lightgrey: '#d3d3d3',
+};
+
+/** CSS 색 → `#rrggbb`. 모르는 색과 none·transparent는 undefined */
+function cssColor(value: string): string | undefined {
+  const v = value.trim().toLowerCase();
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(v);
+  if (short !== null)
+    return `#${short
+      .slice(1)
+      .map((c) => c + c)
+      .join('')}`;
+  return /^#[0-9a-f]{6}$/.test(v) ? v : Object.hasOwn(NAMED, v) ? NAMED[v] : undefined;
 }

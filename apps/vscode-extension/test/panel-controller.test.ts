@@ -7,10 +7,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createFormatRegistry, loadSchema, type Schema } from '@erd-js/core/model';
 import { yamlAdapter } from '@erd-js/core/yaml';
+import { mermaidAdapter } from '@erd-js/mermaid';
 import type { EngineTheme } from '@erd-js/vscode-common/theme';
 import { describe, expect, it } from 'vitest';
 import {
   CANONICAL_NOTICE,
+  MERMAID_NOTICE,
   PanelController,
   UNSUPPORTED_MESSAGE,
   UNSUPPORTED_REOPEN_LABEL,
@@ -43,6 +45,7 @@ interface FakeEngine extends ControllerEngine {
   /** 탭을 바꾸고 cause 'view' 알림을 낸다(SPEC-AREA-001 §3.1) */
   setTab(id: string | null): void;
   readonly serializeFormats: string[];
+  viewOptions: object;
   readonly viewportCalls: ViewportValue[];
   fitCalls: number;
   viewport: ViewportValue;
@@ -81,7 +84,7 @@ const okResult = (): EngineLoadResult => ({ ok: true, errors: [] });
 function rig(
   options: {
     resultFor?: (text: string, format: string) => EngineLoadResult;
-    serialize?: (text: string, format: string, tab: string | null) => string;
+    serialize?: (text: string, format: string, tab: string | null, previous?: string) => string;
     /** 읽은 뒤 엔진 탭(SPEC-AREA-001 §12.1). wanted = load 입력의 subjectAreaId(없으면 undefined). 기본 null */
     tabFor?: (text: string, format: string, wanted: string | null | undefined) => string | null;
     state?: MemoryState;
@@ -153,7 +156,8 @@ function rig(
 function fakeEngine(
   { readOnly, theme }: { readonly readOnly: boolean; readonly theme: EngineTheme },
   resultFor: (text: string, format: string) => EngineLoadResult,
-  serialize: ((text: string, format: string, tab: string | null) => string) | undefined,
+  serialize:
+    ((text: string, format: string, tab: string | null, previous?: string) => string) | undefined,
   events: string[],
   index: number,
   tabFor?: (text: string, format: string, wanted: string | null | undefined) => string | null,
@@ -174,6 +178,12 @@ function fakeEngine(
       for (const listener of change) listener('view');
     },
     serializeFormats: [],
+    viewOptions: {},
+    getViewOptions: () => engine.viewOptions,
+    setViewOptions(options) {
+      engine.viewOptions = options;
+      for (const listener of change) listener('command');
+    },
     viewportCalls: [],
     fitCalls: 0,
     viewport: { x: 0, y: 0, zoom: 1 },
@@ -186,14 +196,15 @@ function fakeEngine(
       const result = resultFor(text, format);
       if (result.ok) {
         engine.text = text;
+        engine.viewOptions = {};
         engine.tab = tabFor ? tabFor(text, format, input.subjectAreaId) : null;
         for (const listener of change) listener('replace');
       }
       return result;
     },
-    serialize(format) {
+    serialize(format, previous) {
       engine.serializeFormats.push(format);
-      return serialize ? serialize(engine.text, format, engine.tab) : engine.text;
+      return serialize ? serialize(engine.text, format, engine.tab, previous) : engine.text;
     },
     onChange: (listener) => void change.push(listener),
     onViewportChange: (listener) => void viewportListeners.push(listener),
@@ -248,7 +259,7 @@ function memoryState(initial?: unknown): MemoryState {
 const init = (
   text: string,
   version = 5,
-  format: 'erd' | 'json' | 'yaml' | null = 'erd',
+  format: 'erd' | 'json' | 'yaml' | 'mermaid' | null = 'erd',
   themeKind = 1,
 ): HostMessage => ({
   type: 'init',
@@ -527,6 +538,7 @@ describe('PanelController viewport keep (AC-VSC-013 controller part, design.md �
 // AC-VSC-011: 실제 core 어댑터로 읽고 쓰는 엔진 대역
 const registry = createFormatRegistry();
 registry.register(yamlAdapter);
+registry.register(mermaidAdapter);
 
 function adapterResult(
   text: string,
@@ -548,7 +560,8 @@ function adapterRig() {
       if (read.schema) schema = read.schema;
       return read.result;
     },
-    serialize: (_text, format) => (schema ? registry.get(format).serialize(schema) : ''),
+    serialize: (_text, format, _tab, previous) =>
+      schema ? registry.get(format).serialize(schema, previous) : '',
   });
 }
 
@@ -597,6 +610,44 @@ describe('canonical-shape notice (AC-VSC-011, REQ-VSC-011, design.md §2.9)', ()
     expect(r.view.notice).toContain('YAML 주석은 사라집니다');
     expect(r.edits()).toEqual([]);
     expect(r.events.findIndex((e) => e === 'view.notice show')).toBeGreaterThanOrEqual(0);
+  });
+
+  it('keeps Mermaid text as written and warns once, only when an edit cannot be saved in it', () => {
+    const text = 'erDiagram\n  %% 주석\n  A }o--o{ B : x\n';
+    let erd = 'erd 1\n';
+    const r = rig({ serialize: (_text, format) => (format === 'erd' ? erd : text) });
+    r.controller.handle(init(text, 1, 'mermaid'));
+    expect(r.controller.state).toBe('editable');
+    expect(r.view.notice).toBe(null);
+    // 테이블을 옮긴 것은 알리지 않는다
+    nth(r.engines, 0).userEdit('');
+    expect(r.view.notice).toBe(null);
+    erd = 'erd 1\nnote n "메모"\n';
+    nth(r.engines, 0).userEdit('');
+    expect(r.view.notice).toBe(MERMAID_NOTICE);
+    expect(r.edits()).toEqual([]);
+  });
+
+  it('keeps the chosen view settings when Mermaid text is read again, without an edit', () => {
+    const r = adapterRig();
+    r.controller.handle(init('erDiagram\n  A }o--o{ B : x\n', 1, 'mermaid'));
+    const chosen = { relationshipSides: false };
+    nth(r.engines, 0).setViewOptions(chosen);
+    r.controller.handle(update('erDiagram\n  A }o--o{ C : x\n', 2));
+    expect(nth(r.engines, 0).viewOptions).toEqual(chosen);
+    // 읽을 수 없는 글을 거쳐 엔진을 새로 만들어도 남는다
+    r.controller.handle(update('erDiagram\n  A }o--\n', 3));
+    expect(r.controller.state).toBe('error');
+    r.controller.handle(update('erDiagram\n  A }o--o{ B : x\n', 4));
+    expect(r.engines.at(-1)?.viewOptions).toEqual(chosen);
+    expect(r.edits()).toEqual([]);
+  });
+
+  it('keeps Mermaid text with a relationship to a subgraph editable', () => {
+    const r = adapterRig();
+    const text = 'erDiagram\n  subgraph S\n    A\n  end\n  B ||--o{ S : in\n';
+    r.controller.handle(init(text, 1, 'mermaid'));
+    expect(r.controller.state).toBe('editable');
   });
 
   it('re-judges the notice on every newly loaded text and hides it in the error state', () => {

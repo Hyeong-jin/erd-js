@@ -37,6 +37,7 @@ ${EXAMPLE}
 - Types: CHAR VARCHAR NVARCHAR TEXT SMALLINT INTEGER BIGINT DECIMAL FLOAT BOOLEAN DATE TIME TIMESTAMP BINARY UUID JSON.
 - index name (columns) [unique] comes after the columns.
 - rel parent(pk) SYMBOL child(fk) "label". Parent side || (required, fk is nn) or |o (optional, fk has no nn); line .. or -- (identifying, fk is part of the child pk); child side o{ many, |{ one or more, o| zero or one, || one.
+- Many-to-many: rel a }o..o{ b "label" (no columns). Use a junction table instead when it needs columns.
 - Every table has a pk. Declare fk columns in the child table with the type of the parent column.
 - area id "Name" { tables } is a subject area tab. A table is in at most one group.
 - Reserved names (table index rel group area ix pos view viewport schema) and names with spaces go in backticks.`;

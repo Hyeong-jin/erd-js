@@ -48,6 +48,12 @@
           },
           {
             "filenamePattern": "*.erd.yml"
+          },
+          {
+            "filenamePattern": "*.mmd"
+          },
+          {
+            "filenamePattern": "*.mermaid"
           }
         ],
         "priority": "default"
@@ -150,7 +156,7 @@
       "editor/title": [
         {
           "command": "erdJs.openInErdEditor",
-          "when": "resourceFilename =~ /\\.erd(\\.(json|ya?ml))?$/i && !activeCustomEditorId",
+          "when": "resourceFilename =~ /\\.(erd(\\.(json|ya?ml))?|mmd|mermaid)$/i && !activeCustomEditorId",
           "group": "navigation"
         },
         {
@@ -285,6 +291,7 @@
     "@erd-js/ai": "workspace:*",
     "@erd-js/core": "workspace:*",
     "@erd-js/ddl": "workspace:*",
+    "@erd-js/mermaid": "workspace:*",
     "@erd-js/vscode-common": "workspace:*",
     "@types/mocha": "10.0.10",
     "@types/node": "22.20.5",

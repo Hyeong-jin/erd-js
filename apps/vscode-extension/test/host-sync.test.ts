@@ -521,6 +521,8 @@ function fakeEngine(): FakeEngine {
     serialize: () => engine.text,
     // SPEC-AREA-001 A9(design.md §3.1): ControllerEngine의 탭 읽기를 더함(탭 없음)
     getSubjectAreaId: () => null,
+    getViewOptions: () => ({}),
+    setViewOptions: () => undefined,
     onChange: (listener) => void changeListeners.push(listener),
     onViewportChange: () => undefined,
     getViewport: () => ({ x: 0, y: 0, zoom: 1 }),

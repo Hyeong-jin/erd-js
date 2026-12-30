@@ -11,8 +11,9 @@ import {
   type SubjectArea,
 } from '@erd-js/core/model';
 import { yamlAdapter } from '@erd-js/core/yaml';
+import { mermaidAdapter } from '@erd-js/mermaid';
 import { mssqlDdl, mysqlDdl, oracleDdl, postgresqlDdl, sqliteDdl } from '@erd-js/ddl';
-import { documentFormat, type DocumentFormat } from './format.ts';
+import { blockingIssues, documentFormat, type DocumentFormat } from './format.ts';
 import type { Dialect, ExportFormat, ReadIssue } from './protocol.ts';
 
 /** 변환 실패. errors는 읽기 오류(줄 번호)가 원인일 때만 있다(design.md §5.3) */
@@ -27,7 +28,15 @@ export type ImportSource =
   | { readonly kind: 'format'; readonly format: DocumentFormat };
 
 const registry = createFormatRegistry();
-for (const adapter of [yamlAdapter, oracleDdl, mssqlDdl, postgresqlDdl, mysqlDdl, sqliteDdl]) {
+for (const adapter of [
+  yamlAdapter,
+  mermaidAdapter,
+  oracleDdl,
+  mssqlDdl,
+  postgresqlDdl,
+  mysqlDdl,
+  sqliteDdl,
+]) {
   registry.register(adapter);
 }
 
@@ -65,7 +74,8 @@ function readStrict(
 ): { readonly ok: true; readonly schema: Schema } | ConvertFailure {
   const outcome = read(formatAdapter(format), text, what);
   if (!outcome.ok) return outcome;
-  const { schema, errors } = outcome.result;
+  const { schema } = outcome.result;
+  const errors = blockingIssues(outcome.result.errors);
   if (errors.length === 0) return { ok: true, schema };
   const issues = toIssues(errors);
   return {
@@ -81,8 +91,9 @@ export const readDocument = (
   format: DocumentFormat,
 ): { readonly ok: true; readonly schema: Schema } | ConvertFailure =>
   readStrict(text, format, `문서(${format})`);
-export const writeDocument = (schema: Schema, format: DocumentFormat): string =>
-  formatAdapter(format).serialize(schema);
+/** `previous`는 지금 문서 글이다(Mermaid는 바뀐 곳만 고친다) */
+export const writeDocument = (schema: Schema, format: DocumentFormat, previous?: string): string =>
+  formatAdapter(format).serialize(schema, previous);
 
 /** 내보내기(REQ-VSC-022): 문서 텍스트를 문서 형식으로 읽어 대상 형식으로 쓴다. 읽기 오류가 있으면 쓰지 않는다 */
 export function exportDocument(
@@ -92,7 +103,11 @@ export function exportDocument(
 ): { readonly ok: true; readonly text: string } | ConvertFailure {
   const read = readStrict(text, from, `문서(${from})`);
   if (!read.ok) return read;
-  return { ok: true, text: formatAdapter(to).serialize(read.schema) };
+  // 같은 형식이면 원문을 지킨다(Mermaid의 주석·꾸밈)
+  return {
+    ok: true,
+    text: formatAdapter(to).serialize(read.schema, from === to ? text : undefined),
+  };
 }
 
 /**
@@ -136,8 +151,8 @@ const baseName = (fileName: string): string => fileName.split(/[\\/]/).pop() ?? 
 
 /** 내보내기 기본 이름: ERD·JSON·YAML 확장자를 뗀 `<base>`에 대상 형식을 붙인다. 남는 이름이 없으면 diagram */
 export function defaultExportName(fileName: string, to: ExportFormat): string {
-  const base = baseName(fileName).replace(/(\.erd)?\.(json|ya?ml)$|\.erd$/i, '');
-  return `${base === '' ? 'diagram' : base}.${to}`;
+  const base = baseName(fileName).replace(/(\.erd)?\.(json|ya?ml)$|\.(erd|mmd|mermaid)$/i, '');
+  return `${base === '' ? 'diagram' : base}.${to === 'mermaid' ? 'mmd' : to}`;
 }
 
 /** PNG 이름의 `<base>`(내보내기 기본 이름과 같은 규칙) */
@@ -153,10 +168,10 @@ export function documentAreas(
   return read.ok ? { ok: true, areas: read.schema.subjectAreas } : read;
 }
 
-/** 새 다이어그램 이름: default 선택자 넷(.erd·.erd.json·.erd.yaml·.erd.yml)만 받는다. 그 밖은 null */
+/** 새 다이어그램 이름: `.erd`·`.erd.json`·`.erd.yaml`·`.erd.yml`·`.mmd`·`.mermaid`만 받는다. 그 밖은 null */
 export function newDiagramFormat(fileName: string): DocumentFormat | null {
   const base = baseName(fileName);
-  if (!/.\.erd(\.(json|ya?ml))?$/i.test(base)) return null;
+  if (!/.\.(erd(\.(json|ya?ml))?|mmd|mermaid)$/i.test(base)) return null;
   return documentFormat(base);
 }
 

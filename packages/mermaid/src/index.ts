@@ -22,10 +22,11 @@ export type {
  * Mermaid erDiagram 형식 어댑터(형식 이름 `mermaid`).
  * - `read`: erDiagram이 아니면 `ErdError(INVALID_SCHEMA)`를 던지고, 그 밖의 글은 던지지 않고 스키마와 이슈 목록(줄·열, `detail[0]` = 종류)을 돌려준다.
  * - `parse`: 오류 등급 이슈가 있으면 `ErdError(INVALID_SCHEMA)`(cause = 이슈 목록)를 던지고, 아니면 `read`와 같은 스키마를 돌려준다.
- * - `serialize`: 스키마를 Mermaid 글로 쓴다.
+ * - `serialize`: 스키마를 Mermaid 글로 쓴다. 이전 글을 함께 주면 바뀐 조각만 고치고 나머지는 원문 그대로 둔다.
  */
 export const mermaidAdapter: FormatAdapter = {
   name: 'mermaid',
+  withoutPositions: true,
   read: readMermaid,
   parse(text) {
     const { schema, errors } = readMermaid(text);

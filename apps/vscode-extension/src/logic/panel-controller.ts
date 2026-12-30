@@ -11,13 +11,14 @@
 // 엔진(createErd)·웹뷰 상태(vscode.getState/setState)·화면(띠 DOM)은 주입받는다. vscode·웹뷰 전역을 모듈 최상위에서 쓰지 않는다(REQ-VSC-024).
 // 엔진의 실행 취소 기록은 쓰지 않는다(D4): 이 모듈은 엔진 undo·redo를 부르지 않는다.
 import { themeForKind, type EngineTheme } from '@erd-js/vscode-common/theme';
-import { sameIgnoringTab, sameText, type DocumentFormat } from './format.ts';
+import { blockingIssues, sameIgnoringTab, sameText, type DocumentFormat } from './format.ts';
 import type { HostMessage, WebviewMessage } from './protocol.ts';
 
 /** 읽기 오류 하나. 줄 번호는 읽기 함수가 알려 줄 때만 있다(REQ-VSC-010) */
 export interface EngineLoadIssue {
   readonly line?: number;
   readonly message: string;
+  readonly detail?: readonly string[];
 }
 
 /** 엔진 load 결과 중 제어기가 쓰는 부분(@erd-js/core LoadResult와 모양이 맞는다) */
@@ -41,9 +42,13 @@ export interface EngineLoadInput {
 /** 제어기가 쓰는 엔진 부분 인터페이스. 웹뷰 시작 코드가 ErdEditor를 감싸 만든다 */
 export interface ControllerEngine {
   load(input: EngineLoadInput): EngineLoadResult;
-  serialize(format: string): string;
+  /** `previous`는 고칠 이전 글(Mermaid는 바뀐 곳만 고친다) */
+  serialize(format: string, previous?: string): string;
   /** 지금 탭(활성 주제 영역 ID). 없으면 null(SPEC-AREA-001 design.md §3.1) */
   getSubjectAreaId(): string | null;
+  /** 보기 설정(이름 표시, 관계선 방식 등). 뜻은 엔진만 안다: 받은 값을 그대로 돌려준다 */
+  getViewOptions(): object;
+  setViewOptions(options: object): void;
   /** 모델 변경 알림(원인: command·undo·redo·replace·view) */
   onChange(listener: (cause: string) => void): void;
   onViewportChange(listener: (viewport: ViewportValue) => void): void;
@@ -88,8 +93,12 @@ export type PanelState = 'loading' | 'editable' | 'error' | 'unsupported';
 export const CANONICAL_NOTICE =
   '이 파일은 첫 편집 때 표준 모양으로 다시 쓰입니다(들여쓰기·키 순서·줄바꿈).';
 export const YAML_COMMENT_NOTICE = 'YAML 주석은 사라집니다.';
+/** `.erd` 글에서 Mermaid가 담지 못하는 줄: 주제 영역, 캔버스 물건, 인덱스, DB별 타입 */
+const NOT_IN_MERMAID = /^(?:area|note|shape|text|line) |^ +index |^@dbtype /m;
+export const MERMAID_NOTICE =
+  '인덱스, 주제 영역, 메모와 도형은 Mermaid 글에 저장되지 않습니다. 남기려면 .erd로 내보내세요.';
 export const UNKNOWN_FORMAT_MESSAGE =
-  '파일 이름으로 형식을 정할 수 없습니다. .erd·.json·.yaml·.yml 파일만 ERD 편집기로 열 수 있습니다.';
+  '파일 이름으로 형식을 정할 수 없습니다. .erd·.json·.yaml·.yml·.mmd 파일만 ERD 편집기로 열 수 있습니다.';
 /** WebGL2 미지원 안내(design.md §4.4) */
 export const UNSUPPORTED_MESSAGE = '이 환경에서는 ERD를 표시할 수 없습니다(WebGL2 미지원).';
 export const UNSUPPORTED_REOPEN_LABEL = '텍스트 편집기로 다시 열기';
@@ -120,6 +129,10 @@ export class PanelController {
   /** init 때 웹뷰 상태에서 읽은 화면 위치(첫 load 뒤 한 번 되살린다) */
   private restore: ViewportValue | null = null;
   private restored = false;
+  /** Mermaid 안내를 보였는가(파일을 연 동안 한 번) */
+  private mermaidNoticed = false;
+  /** Mermaid 글에는 보기 설정을 적을 곳이 없다: 고른 설정을 들고 있다가 글을 다시 읽은 뒤 되살린다 */
+  private viewOptions: object | null = null;
   /** 엔진을 다시 만들 때 옮길 화면 위치 */
   private carried: ViewportValue | null = null;
   /** 지금 엔진 테마(init·theme 메시지로 정한다). 새로 만드는 엔진도 이 테마로 만든다 */
@@ -208,10 +221,11 @@ export class PanelController {
     const input: EngineLoadInput =
       this.tab === undefined ? { format, text } : { format, text, subjectAreaId: this.tab };
     const result = (this.engine ?? this.replaceEngine(false)).load(input);
-    if (result.ok && result.errors.length === 0) {
+    if (result.ok && blockingIssues(result.errors).length === 0) {
       if (this.readOnly) this.replaceEngine(false).load(input);
       this.holdTab();
       this.current = 'editable';
+      if (this.viewOptions !== null) this.engine?.setViewOptions(this.viewOptions);
       this.deps.view.showErrors(null);
       this.finishLoad();
       this.deps.view.showNotice(this.noticeFor(format, text));
@@ -221,7 +235,7 @@ export class PanelController {
       // 읽을 수 있는 부분을 읽기 전용 엔진으로 보인다
       if (!this.readOnly) this.replaceEngine(true).load(input);
       this.holdTab();
-      this.enterError(result.errors);
+      this.enterError(blockingIssues(result.errors));
       return;
     }
     // 읽을 수 없다: 엔진에는 이전 모델이 남아 있으므로 빈 읽기 전용 엔진을 새로 만든다. 탭은 들고 있던 값을 그대로 둔다
@@ -301,15 +315,27 @@ export class PanelController {
     if (this.current !== 'editable' || cause === 'replace') return;
     const format = this.format;
     if (format === null) return;
-    const text = engine.serialize(format);
+    if (format === 'mermaid') this.viewOptions = engine.getViewOptions();
+    const text = engine.serialize(format, this.last);
     if (cause === 'view') {
       // 편집은 보내지 않고 엔진 글만 기억한다: 호스트 실행 취소로 탭을 바꾸기 전 글이 와도 다시 읽어 탭을 넘긴다(AC-AREA-022 (5e))
       this.last = text;
       return;
     }
-    if (sameText(text, this.last)) return;
+    if (sameText(text, this.last)) {
+      this.warnUnsaved(engine, format);
+      return;
+    }
     this.last = text;
     this.deps.post({ type: 'edit', text, baseVersion: this.version });
+  }
+
+  /** 글에 남지 않는 편집을 처음 했을 때 한 번 알린다. 옮긴 자리는 알리지 않는다 */
+  private warnUnsaved(engine: ControllerEngine, format: DocumentFormat): void {
+    if (format !== 'mermaid' || this.mermaidNoticed) return;
+    if (!NOT_IN_MERMAID.test(engine.serialize('erd'))) return;
+    this.mermaidNoticed = true;
+    this.deps.view.showNotice(MERMAID_NOTICE);
   }
 
   private saveViewport(viewport: ViewportValue): void {
@@ -322,6 +348,8 @@ export class PanelController {
 
   /** 표준 모양 알림 문구. 불러온 텍스트가 표준 직렬화와 같으면(줄바꿈 맞춤, 탭 값 차이 무시 — SPEC-AREA-001 §3.1) null */
   private noticeFor(format: DocumentFormat, text: string): string | null {
+    // Mermaid는 원문을 지키므로 표준 모양으로 다시 쓰이지 않는다
+    if (format === 'mermaid') return null;
     const engine = this.engine;
     if (engine === null || sameIgnoringTab(engine.serialize(format), text, format)) return null;
     return format === 'yaml' ? `${CANONICAL_NOTICE} ${YAML_COMMENT_NOTICE}` : CANONICAL_NOTICE;

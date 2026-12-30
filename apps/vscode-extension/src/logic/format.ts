@@ -2,14 +2,18 @@
 // 확장 호스트(init 메시지의 format)와 변환 모듈(M4 convert.ts)이 같은 함수로 형식을 정한다.
 // vscode를 import하지 않는다(REQ-VSC-024).
 
+import type { MermaidWarningIssueKind } from '@erd-js/mermaid';
+
 /** 문서 형식: 파일 이름의 마지막 확장자로 정한다 */
-export type DocumentFormat = 'erd' | 'json' | 'yaml';
+export type DocumentFormat = 'erd' | 'json' | 'yaml' | 'mermaid';
 
 const FORMAT_BY_EXTENSION: Readonly<Record<string, DocumentFormat>> = {
   erd: 'erd',
   json: 'json',
   yaml: 'yaml',
   yml: 'yaml',
+  mmd: 'mermaid',
+  mermaid: 'mermaid',
 };
 
 // @MX:ANCHOR: [AUTO] 문서 형식 판정의 단일 함수(REQ-VSC-003). 명령·변환·host-sync가 모두 이 결과를 따른다
@@ -25,6 +29,17 @@ export function documentFormat(fileName: string): DocumentFormat | null {
   if (dot <= 0) return null;
   return FORMAT_BY_EXTENSION[base.slice(dot + 1).toLowerCase()] ?? null;
 }
+
+/** Mermaid 글은 그대로 두고 그림에만 나타내지 못한 것. 편집·내보내기를 막지 않는다 */
+const MERMAID_WARNINGS: Readonly<Record<MermaidWarningIssueKind, true>> = {
+  'mermaid.duplicate-attribute': true,
+  'mermaid.subgraph-relationship': true,
+};
+
+/** 편집을 막는 읽기 오류만 고른다 */
+export const blockingIssues = <T extends { readonly detail?: readonly string[] }>(
+  errors: readonly T[],
+): readonly T[] => errors.filter((e) => !Object.hasOwn(MERMAID_WARNINGS, e.detail?.[0] ?? ''));
 
 /** CRLF를 LF로 맞춘다. 비교에만 쓰고 문서에 쓰는 텍스트는 바꾸지 않는다 */
 export function normalizeEol(text: string): string {
@@ -129,6 +144,8 @@ function yamlWithoutTab(text: string): string {
 /** 탭 값(`.erd` `@view area=`, JSON·YAML `view.subjectAreaId`)을 지운 글. 기본값만 남은 보기도 지운다 */
 export function withoutTab(text: string, format: DocumentFormat): string {
   const lf = normalizeEol(text);
+  // Mermaid 글에는 탭 값이 없다
+  if (format === 'mermaid') return lf;
   if (format === 'erd') return erdWithoutTab(lf);
   return format === 'json' ? jsonWithoutTab(lf) : yamlWithoutTab(lf);
 }

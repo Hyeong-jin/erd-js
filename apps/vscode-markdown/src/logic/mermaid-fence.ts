@@ -15,7 +15,6 @@ export const MERMAID_TEXT_LIMIT = 50_000;
 const ERROR_KINDS = {
   'mermaid.syntax': true,
   'mermaid.unclosed-block': true,
-  'mermaid.unsupported-cardinality': true,
 } as const satisfies Record<MermaidErrorIssueKind, true>;
 
 const isErrorKind = (kind: string | undefined): boolean =>

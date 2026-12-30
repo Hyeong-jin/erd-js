@@ -21,7 +21,8 @@
       "@erd-js/core/image": ["../../packages/core/src/image/index.ts"],
       "@erd-js/core/layout": ["../../packages/core/src/layout/index.ts"],
       "@erd-js/core/dialects": ["../../packages/core/src/dialects/index.ts"],
-      "@erd-js/ddl": ["../../packages/ddl/src/index.ts"]
+      "@erd-js/ddl": ["../../packages/ddl/src/index.ts"],
+      "@erd-js/mermaid": ["../../packages/mermaid/src/index.ts"]
     }
   },
   "include": ["src", "test", "smoke", "vitest.config.ts"]

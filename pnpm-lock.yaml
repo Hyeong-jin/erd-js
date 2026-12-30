@@ -181,6 +181,9 @@ importers:
       '@erd-js/ddl':
         specifier: workspace:*
         version: link:../../packages/ddl
+      '@erd-js/mermaid':
+        specifier: workspace:*
+        version: link:../../packages/mermaid
       '@erd-js/vscode-common':
         specifier: workspace:*
         version: link:../vscode-common

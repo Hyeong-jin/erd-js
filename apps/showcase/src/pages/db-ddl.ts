@@ -3,7 +3,8 @@
 // 컨트롤은 demos/ddl-demos.ts의 run을 부르고, 블록마다 같은 데모의 snippet을 보인다.
 import type { CommandResult } from '@erd-js/core';
 import type { DatabaseId } from '@erd-js/core/model';
-import { copyText, createCodeSnippet } from '../components/code-snippet';
+import { createCodeSnippet } from '../components/code-snippet';
+import { createCopyViewer } from '../components/copy-viewer';
 import { createCodeViewer, createViewerScope } from '../components/code-viewer';
 import { createButton, createCheckbox, createRadioGroup } from '../components/controls';
 import { createDemoBlock, createDemoLayout, createStatusLine } from '../components/demo-block';
@@ -113,20 +114,7 @@ const dbDdl: PageModule = {
         placeholder: t('ddl.export.empty'),
       }),
     );
-    const copyStatus = document.createElement('p');
-    copyStatus.className = 'snippet-status';
-    copyStatus.setAttribute('role', 'status');
-    const copyButton = createButton(t('snippet.copy'), () => {
-      void copyText(outputText.getText(), globalThis.navigator?.clipboard).then((result) => {
-        if (result === 'copied') {
-          copyStatus.textContent = t('snippet.copied');
-          return;
-        }
-        // 직접 복사하도록 출력을 골라 둔다
-        outputText.selectAll();
-        copyStatus.textContent = t('snippet.copyFailed');
-      });
-    });
+    const { button: copyButton, status: copyStatus } = createCopyViewer(outputText, t);
     copyButton.disabled = true;
     outputBar.append(outputLabel, copyButton);
     output.append(outputBar, outputText.root, copyStatus);

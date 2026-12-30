@@ -69,7 +69,7 @@ describe('convertMermaidFence converts an erDiagram fence to erd text (AC-MMD-01
   });
 
   it('converts text that only has warning-class issues', () => {
-    const text = 'erDiagram\n    direction LR\n    CUSTOMER {\n        int id PK\n    }\n';
+    const text = 'erDiagram\n    CUSTOMER {\n        int id PK\n        int id\n    }\n';
     expect(readMermaid(text).errors.length).toBeGreaterThan(0);
     expect(convertMermaidFence(text)).toMatch(/^erd 1\n/);
   });
