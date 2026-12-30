@@ -114,7 +114,7 @@ export const ENTRIES = [
   // 2026-12-25 주제 영역 차례 옮기기 명령: 잰 값 39,836(+21). 남은 몫 2,148
   // 2026-12-25 스키마 바꾸기 명령(replaceSchema): 잰 값 39,914(+78). 남은 몫 2,070
   // 2026-12-28 관계선 네 변에 나눠 붙이기(relationshipSides·route.sides): 잰 값 40,025(+111). 남은 몫 1,959
-  { name: 'model', file: 'model.js', budget: 40_167, gated: true, label: '@erd-js/core/model' },
+  { name: 'model', file: 'model.js', budget: 40_427, gated: true, label: '@erd-js/core/model' },
   { name: 'yaml', file: 'yaml.js', budget: 22 * KB, gated: true, label: '@erd-js/core/yaml' },
   {
     name: 'layout',
@@ -156,7 +156,9 @@ export const ENTRIES = [
     // 공유 상한 141,312 → 148,480(145 KB), 남은 몫 210
     // 2026-12-28 그룹 제목 크기 고정·폴더 탭·테이블 접기 단추(+797), 셰이더의 빈칸·주석을 빌드할 때 뺌(-2,879): 잰 값 146,188(-2,082). 남은 몫 2,292
     // 2026-12-28 관계 툴팁의 부모·자식 이름: 잰 값 146,234(+46). 남은 몫 2,246
-    budget: 146_371,
+    // 2026-12-30 관계의 논리명·설명 복사, 배치 뒤 다시 맞춤, 접힘을 주제 영역마다: 잰 값 147,183(+949). 남은 몫 1,297
+    // 2026-12-30 상자 모서리를 픽셀 격자에 맞춰 부드럽게, 그룹 네 모서리 둥글게: 잰 값 147,384(+201). 남은 몫 1,096
+    budget: 147_384,
     gated: true,
     label: '@erd-js/core (createErd)',
     lazyExternal: true,
@@ -199,7 +201,7 @@ export const ENTRIES = [
     // 2026-12-28 관계선 네 변에 나눠 붙이기 단추와 방식별 경로 초기화: 잰 값 69,146(+199). 남은 몫 4,582
     // 2026-12-28 테이블 접기 단추 그림: 잰 값 69,294(+148). 남은 몫 4,434
     // 2026-12-28 관계 툴팁의 부모·자식 줄: 잰 값 69,334(+40). 남은 몫 4,394
-    budget: 69_334,
+    budget: 69_715,
     gated: true,
     label: '@erd-js/core/ui (built-in UI)',
     lazyExternal: true,

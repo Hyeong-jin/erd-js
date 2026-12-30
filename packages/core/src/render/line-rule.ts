@@ -129,6 +129,24 @@ highp vec2 deviceSpan(highp float centerCss, highp float w, highp float r) {
 }
 `;
 
+// @MX:NOTE: [AUTO] 상자를 장치 픽셀 격자에 맞추는 규칙(2026-12-30). 정점 셰이더가 상자 네 변을 장치 px 정수로 옮겨 v_box(크기)와
+// v_dev(왼쪽 위에서 잰 장치 px)를 넘기면, 조각 셰이더는 픽셀 중심 floor(v_dev) + 0.5에서 윤곽까지 거리 d 하나로 모양을 정한다.
+// 곧은 변에서는 d가 늘 k + 0.5라 덮개 clamp(d + 0.5)와 테두리 clamp(굵기 − d + 0.5)가 0 아니면 1이고(번지지 않음), 둥근 자리에서만
+// 중간값이 나온다(부드러움). 직선과 곡선이 같은 거리·같은 굵기를 쓰므로 이음매가 어긋날 수 없다.
+// 변의 반올림은 경계 판정(snapCss, 반열린 구간)과 같은 픽셀을 고른다: 중심이 변 위에 걸린 픽셀은 상자에 넣는다(±1/128)
+/** 정점 셰이더용(VERTEX_PRELUDE 뒤): 상자 왼쪽 위 at(월드)·크기 size·그 안의 자리 v_local에서 v_box·v_dev를 정한다 */
+export const DEVICE_BOX_GLSL = `
+flat out highp vec2 v_box;
+out highp vec2 v_dev;
+void deviceBox(vec2 at, vec2 size, vec2 local) {
+  vec2 k = u_view.z * vec2(u_view.w, u_css.z);
+  vec2 a = (at - u_view.xy) * k;
+  vec2 s = ceil(a - ${(0.5 + 0.5 / EDGE_SNAP).toFixed(7)});
+  v_box = floor(a + size * k + ${(0.5 + 0.5 / EDGE_SNAP).toFixed(7)}) - s;
+  v_dev = a - s + local * k;
+}
+`;
+
 /** 선 규칙 GLSL 쌍둥이 전체(highp). lineSpan은 vec2(start, end). 셰이더는 LINE_RULE_CORE_GLSL만 쓴다 */
 export const LINE_RULE_GLSL = `${LINE_RULE_CORE_GLSL}
 highp vec2 lineSpan(highp float centerCss, highp float css, highp float r) {

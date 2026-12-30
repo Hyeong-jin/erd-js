@@ -17,7 +17,13 @@ import {
   useWithView,
   type ViewUniforms,
 } from '../gl-program.js';
-import { LINE_RULE_CORE_GLSL, SNAP_CSS_GLSL, deviceWidth, snapCss } from '../line-rule.js';
+import {
+  DEVICE_BOX_GLSL,
+  LINE_RULE_CORE_GLSL,
+  SNAP_CSS_GLSL,
+  deviceWidth,
+  snapCss,
+} from '../line-rule.js';
 import type { LodBand } from '../lod.js';
 import { HEADER_HEIGHT, ROW_HEIGHT } from '../render-data/rows.js';
 import type { FieldBuffer } from '../upload.js';
@@ -28,8 +34,8 @@ const SHADOW = NOTATION.shadow;
 export const TABLE_RADIUS = 6;
 /** 둥근 사각형 거리 함수(GLSL): p는 상자 왼쪽 위 기준, size는 상자 크기, r은 반지름. 안쪽이 음수 */
 export const ROUNDED_BOX_GLSL = `
-float roundedBoxDistance(vec2 p, vec2 size, float r) {
-  vec2 q = abs(p - size * 0.5) - (size * 0.5 - r);
+highp float roundedBoxDistance(highp vec2 p, highp vec2 size, highp float r) {
+  highp vec2 q = abs(p - size * 0.5) - (size * 0.5 - r);
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 `;
@@ -74,7 +80,7 @@ const float SHADOW_EXTENT = ${glsl(shadowExtent())};
 //   미니맵(u_band 3)은 상자를 가로·세로 3 CSS px 이상으로 키우고(SPEC-VIEW-001 REQ-VIEW-002), 원래 높이가 3 CSS px보다 낮으면
 //   비트 16(LOW)을 켠다 — 조각 셰이더가 그 상자를 머리색 한 덩어리로 칠한다(키운 크기로는 낮은 상자를 알 수 없음).
 //   키보드 포커스(비트 4, SPEC-VIEW-001 §7.5)는 본 캔버스 상자 단계에서만 1 대신 5 CSS px 넓힌다(띄움 2 + 고리 2 + 경계 1). 미니맵은 무시한다.
-const VS = `${VERTEX_PRELUDE}${SHADOW_GLSL}
+const VS = `${VERTEX_PRELUDE}${SHADOW_GLSL}${DEVICE_BOX_GLSL}
 uniform float u_shadow;
 uniform mediump int u_band;
 layout(location = 0) in float a_x;
@@ -99,6 +105,7 @@ void main() {
   v_size = size;
   float grow = u_shadow > 0.0 ? SHADOW_EXTENT : (u_band != 3 && (a_flags & 4u) != 0u ? 5.0 : 1.0) / u_view.z;
   v_local = corner() * (size + 2.0 * grow) - grow;
+  deviceBox(vec2(a_x, a_y), size, v_local);
   gl_Position = hidden(a_flags) ? HIDDEN_POSITION : tableClip(vec2(a_x, a_y) + v_local, a_slot);
 }`;
 
@@ -106,16 +113,16 @@ void main() {
  * 조각 셰이더(시험이 테두리 색 규칙을 확인한다). CPU 판정 tableBoxColorAt과 같은 식.
  * (셰이더 문자열은 번들에 그대로 들어가므로 설명은 여기 둔다)
  * - u_view·u_shadow는 highp: 정점 셰이더와 정밀도를 맞춘다(다르면 링크 실패). u_shadow = 그림자 단계 불투명도(0 = 상자 단계).
- * - u_band: 0 멀리, 1 중간, 2 가까이. px = CSS 1px의 월드 길이. d = 경계까지 안쪽 거리(장치 px, 가로 rx·세로 ry로 늘린 상자,
- *   snapCss 격자): d < 0은 버리고 d < 굵기(deviceWidth(1 또는 2, 가까운 변의 비율), 장치 px 정수)는 테두리(SPEC-VIEW-001 §5.1).
- *   반열린 구간 [0, 굵기)라 픽셀 격자가 어디 있든 테두리 장치 픽셀 수가 굵기와 같다.
+ * - u_band: 0 멀리, 1 중간, 2 가까이. px = CSS 1px의 월드 길이. d = 픽셀 중심에서 경계까지 안쪽 거리(장치 px, 네 변을 장치 px
+ *   정수로 맞춘 상자, line-rule.ts DEVICE_BOX_GLSL). 덮개 clamp(d + 0.5)를 불투명도로, 테두리 clamp(굵기 − d + 0.5)를 섞는 비율로 쓴다
+ *   (굵기 = deviceWidth(1 또는 2, 가까운 변의 비율), SPEC-VIEW-001 §5.1): 곧은 변은 정확히 굵기만큼의 픽셀, 둥근 모서리만 부드럽다.
  * - 그림자 단계: 오프셋만큼 옮긴 사각형까지의 거리로 흐림 반경 안에서 부드럽게 사라진다(tableShadowAlphaAt과 같은 식).
  * - 선택: 테두리 2px 선택색(design-direction.md §3 selection 선, 모양으로 NN과 구분).
  * - 멀리: 헤더색 상자 + 위쪽 금색 키 띠.
  * - 미니맵(u_band 3): 가까이와 같은 머리 띠·몸통·테두리. 화면 3 CSS px보다 낮은 상자(정점 셰이더 비트 16)는 머리색 한 덩어리,
  *   행 높이가 화면 3 CSS px 이상이면 첫 행 아래 행 경계마다 1 CSS px 옅은 선. 머리 띠 최소 1 CSS px는 위쪽 테두리(머리색)가 맡는다.
  * - 테두리: 선택하지 않은 테이블은 머리색 1px(머리 둘레에서는 머리와 같은 색이라 보이지 않음), 선택은 선택색 2px.
- * - 키보드 포커스(비트 4, 미니맵 제외): 바깥 띠 -(띄움 + 고리) ≤ d < -띄움을 u_focus로(띄움·고리 = deviceWidth(2)). 나머지 바깥은 버린다.
+ * - 키보드 포커스(비트 4, 미니맵 제외): 바깥 띠 -(띄움 + 고리) ≤ d < -띄움을 u_focus로(띄움·고리 = deviceWidth(2), 모서리는 부드럽게). 나머지 바깥은 버린다.
  *   안쪽(선택 테두리·본문)은 포커스와 상관없어 선택 + 포커스는 두 겹이다(SPEC-VIEW-001 design.md §7.2).
  */
 export const TABLE_BOX_FS = `#version 300 es
@@ -133,6 +140,8 @@ uniform vec3 u_select;
 uniform vec3 u_focus;
 in vec2 v_local;
 in vec2 v_size;
+flat in highp vec2 v_box;
+in highp vec2 v_dev;
 flat in vec3 v_color;
 flat in uint v_flags;
 out vec4 o_color;
@@ -146,21 +155,25 @@ void main() {
   }
   float px = 1.0 / u_view.z;
   highp vec2 sc = u_view.z * vec2(u_view.w, u_css.z);
-  highp vec2 q = abs(v_local - 0.5 * v_size) * sc - 0.5 * v_size * sc;
-  highp float d = snapCss(-roundedBoxDistance(v_local * sc, v_size * sc, rr * min(sc.x, sc.y)));
+  highp vec2 p = floor(v_dev) + 0.5;
+  highp vec2 q = abs(p - 0.5 * v_box) - 0.5 * v_box;
+  highp float d = -roundedBoxDistance(p, v_box, min(rr * min(sc.x, sc.y), 0.5 * min(v_box.x, v_box.y)));
   float ratio = q.x > q.y ? u_view.w : u_css.z;
-  if (d < 0.0) {
+  float cover = clamp(d + 0.5, 0.0, 1.0);
+  if (cover <= 0.0) {
     float gap = deviceWidth(2.0, ratio);
-    if (u_band == 3 || (v_flags & 4u) == 0u || d >= -gap || d < -2.0 * gap) discard;
-    o_color = vec4(u_focus, 1.0);
+    float ring = min(-d - gap, d + 2.0 * gap) + 0.5;
+    if (u_band == 3 || (v_flags & 4u) == 0u || ring <= 0.0) discard;
+    o_color = vec4(u_focus, min(ring, 1.0));
     return;
   }
   bool selected = (v_flags & 2u) != 0u;
-  bool border = d < deviceWidth(selected ? 2.0 : 1.0, ratio);
+  float border = clamp(deviceWidth(selected ? 2.0 : 1.0, ratio) - d + 0.5, 0.0, 1.0);
+  vec3 line = selected ? u_select : v_color;
   if (u_band == 0) {
     float strip = max(6.0, 2.0 * px);
     bool key = (v_flags & 1u) != 0u && v_local.y < strip;
-    o_color = vec4(selected && border ? u_select : key ? u_pk : v_color, 1.0);
+    o_color = vec4(mix(key ? u_pk : v_color, line, selected ? border : 0.0), cover);
     return;
   }
   bool ov = u_band == 3;
@@ -168,7 +181,7 @@ void main() {
   vec3 fill = r < 0.0 || ov && (v_flags & 16u) != 0u ? v_color
     : ov && ${ROW_HEIGHT.toFixed(1)} >= 3.0 * px && r >= px && mod(r, ${ROW_HEIGHT.toFixed(1)}) < px ? mix(u_body, v_color, ${OVERVIEW_ROW_LINE.toFixed(2)})
     : u_body;
-  o_color = vec4(border ? (selected ? u_select : v_color) : fill, 1.0);
+  o_color = vec4(mix(fill, line, border), cover);
 }`;
 
 /** tableBoxColorAt 입력: 상자 안 위치(월드, 왼쪽 위 기준)와 상자 크기, CSS 1px의 월드 길이 */
@@ -191,7 +204,7 @@ export interface TableBoxSample {
   readonly ry?: number;
 }
 
-/** 조각 셰이더(TABLE_BOX_FS)와 같은 식으로 상자 한 점의 색을 구한다(시험용 CPU 판정) */
+/** 조각 셰이더(TABLE_BOX_FS)와 같은 규칙으로 상자 한 점의 색을 구한다(시험용 CPU 판정). 둥근 모서리의 중간색은 가까운 쪽 색으로 본다 */
 export function tableBoxColorAt(s: TableBoxSample): Rgb {
   // 경계까지 안쪽 거리(장치 px, 판정 격자). 둥근 모서리 밖(d < 0)은 셰이더가 버린다. 여기서는 테두리로 본다
   const rx = s.rx ?? 1;
