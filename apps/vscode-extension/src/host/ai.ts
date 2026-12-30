@@ -104,7 +104,8 @@ export class AiHost {
             return read.schema;
           },
           version: () => document.version,
-          write: (schema) => this.deps.replace(document, writeDocument(schema, format())),
+          write: (schema) =>
+            this.deps.replace(document, writeDocument(schema, format(), document.getText())),
           undo: async () => {
             await vscode.commands.executeCommand('undo');
           },

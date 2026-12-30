@@ -94,7 +94,9 @@ function viewSample(key: string): Sample {
   };
 }
 function symbolSample(symbol: string): Sample {
-  return { rows: [H, ...AB, `rel a(id) ${symbol} b(a_id)`], line: AB.length + 2 };
+  // 부모 끝이 여럿이면 컬럼을 적지 않는다
+  const row = /^}/.test(symbol) ? `rel a ${symbol} b` : `rel a(id) ${symbol} b(a_id)`;
+  return { rows: [H, ...AB, row], line: AB.length + 2 };
 }
 
 const LISTS: readonly {
@@ -118,11 +120,11 @@ const LISTS: readonly {
 
 describe('AC-CLI-021 고정 목록 어긋남', () => {
   // SPEC-CANVAS-001: 최상위 note·shape·text·line, 끝 구역 @box·@line을 더해 8·9
-  it('목록 크기: 최상위 낱말 8, @ 낱말 9, 관계 기호 16', () => {
+  it('목록 크기: 최상위 낱말 8, @ 낱말 9, 관계 기호 32', () => {
     expect(TOP_LEVEL_WORDS).toHaveLength(8);
     expect(TAIL_WORDS).toHaveLength(9);
-    expect(REL_SYMBOLS).toHaveLength(16);
-    expect(new Set(REL_SYMBOLS).size).toBe(16);
+    expect(REL_SYMBOLS).toHaveLength(32);
+    expect(new Set(REL_SYMBOLS).size).toBe(32);
   });
 
   // SPEC-CANVAS-001 design.md §2.3 (N5): 안내 글은 목록에서 만든다. 누가 글을 다시 박아 넣으면 잡는다

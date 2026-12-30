@@ -18,7 +18,7 @@ erDiagram
     }
 ```
 
-속성이 없는 erDiagram(지은 `id`·FK 컬럼이 보인다):
+속성이 없는 erDiagram(이름과 관계선만 보인다):
 
 ```mermaid
 erDiagram

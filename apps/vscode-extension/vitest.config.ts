@@ -19,6 +19,7 @@ export default defineConfig({
         replacement: packageSource('core/src/dialects/index.ts'),
       },
       { find: /^@erd-js\/ddl$/, replacement: packageSource('ddl/src/index.ts') },
+      { find: /^@erd-js\/mermaid$/, replacement: packageSource('mermaid/src/index.ts') },
       // @erd-js/vscode-common은 package.json exports가 .ts 소스를 가리키므로 별칭이 필요 없다
     ],
   },

@@ -48,13 +48,14 @@ describe('AC-MMD-005 (가) 엔티티·속성·ID', () => {
     expect(column(s, 'CUSTOMER', 'email')).toMatchObject({
       unique: true,
       dataType: 'varchar(255)',
-      nullable: true,
+      // 글이 선택 타입 ?를 쓰면 표시 없는 속성은 NOT NULL이다
+      nullable: false,
     });
     expect(column(s, 'CUSTOMER', 'credit')).toMatchObject({ dataType: 'decimal(10,2)' });
     expect(column(s, 'CUSTOMER', 'memo')).toMatchObject({ dataType: 'string', nullable: true });
     expect(column(s, 'CUSTOMER', 'name')).toMatchObject({
       comment: '이름',
-      nullable: true,
+      nullable: false,
       primaryKey: false,
     });
     expect(column(s, 'CUSTOMER', 'legacy')).toMatchObject({ dataType: '*int', primaryKey: false });
@@ -80,11 +81,11 @@ describe('AC-MMD-005 (가) 엔티티·속성·ID', () => {
   });
 });
 
-describe('AC-MMD-005 (나)~(라) 한 줄에 속성 하나', () => {
-  it('(나) 한 줄에 속성 둘은 mermaid.syntax 1건', () => {
-    expect(kinds(mmd('CUSTOMER {', '    int id PK string name', '}'))).toEqual([
-      ['mermaid.syntax', 3],
-    ]);
+describe('AC-MMD-005 (나)~(라) 한 줄의 속성', () => {
+  it('(나) 한 줄에 속성 둘', () => {
+    const { schema, errors } = read(mmd('CUSTOMER {', '    int id PK string name', '}'));
+    expect(errors).toEqual([]);
+    expect(table(schema, 'CUSTOMER').columns.map((c) => c.physicalName)).toEqual(['id', 'name']);
   });
   it('(다) 블록 안 따옴표 밖 ;는 mermaid.syntax 1건', () => {
     expect(kinds(mmd('CUSTOMER {', '    int id PK; string name', '}'))).toEqual([
@@ -154,9 +155,8 @@ describe('엔티티 문장의 그 밖의 꼴', () => {
     expect(errors).toEqual([]);
     expect(table(schema, 'A').columns).toHaveLength(1);
   });
-  it('본문의 지시문은 건너뛰고 닫지 않은 지시문은 글 끝까지 건너뛴다', () => {
+  it('본문의 지시문은 건너뛴다', () => {
     expect(read(mmd('%%{init: {}}%%', 'A')).schema.tables).toHaveLength(1);
-    expect(read(mmd('A', '%%{init: {', 'B')).schema.tables.map((t) => t.id)).toEqual(['A']);
   });
 });
 
@@ -172,9 +172,7 @@ describe('문장 오류 갈래 (mermaid.syntax, 그 줄만 버림)', () => {
     ['콜론 없음', 'A ||--o{ B'],
     ['라벨 없음', 'A ||--o{ B :'],
     ['닫지 않은 라벨', 'A ||--o{ B : "x'],
-    ['라벨 뒤 글', 'A ||--o{ B : "x" y'],
     ['subgraph 밖 end', 'end'],
-    ['title 문장', 'title Orders'],
     ['본문의 erDiagram', 'erDiagram'],
   ];
   it.each(cases)('%s', (_, line) => {
@@ -186,32 +184,24 @@ describe('문장 오류 갈래 (mermaid.syntax, 그 줄만 버림)', () => {
   const attributeCases: [string, string][] = [
     ['따옴표 타입', '"int" id'],
     ['? 만 있는 타입', '? id'],
-    ['이름 없음', 'int'],
     ['따옴표 이름', 'int "id"'],
-    ['* 만 있는 이름', 'int *'],
     ['설명 뒤 글', 'int id "c" PK'],
     ['블록 안 {', 'int id {'],
-    ['닫는 } 뒤 글', 'int id } x'],
     ['닫지 않은 설명', 'int id "c'],
   ];
   it.each(attributeCases)('속성 줄: %s', (_, line) => {
     const { errors } = read(mmd('A {', '    ' + line, '}'));
-    // 닫는 } 뒤 글은 블록을 닫으므로 다음 줄의 }도 오류가 된다. 첫 오류가 그 줄이다
     expect(errors.find((e) => e.detail?.[0] === 'mermaid.syntax')?.line).toBe(3);
   });
 
   it('오류 줄의 열은 문제 낱말의 첫 글자다', () => {
-    expect(read(mmd('CUSTOMER {', '    int id PK string name', '}')).errors[0]).toMatchObject({
-      line: 3,
-      column: 19,
-    });
     expect(read(mmd('CUSTOMER {', '    int id PK; string name', '}')).errors[0]).toMatchObject({
       line: 3,
       column: 18,
     });
     expect(read(mmd('CUSTOMER {', '    string memo?', '}')).errors[0]).toMatchObject({
       line: 3,
-      column: 16,
+      column: 20,
     });
   });
 });

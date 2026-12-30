@@ -16,7 +16,8 @@ const { schema, errors } = loadSchema(text, mermaidAdapter);
 // parse: throws ErdError('INVALID_SCHEMA') if any issue is an error
 const strict = mermaidAdapter.parse(text);
 
-// serialize: writes Mermaid erDiagram text (same schema, same text)
+// serialize: edits the given text; without it, writes new text
+const edited = mermaidAdapter.serialize(schema, text);
 const mermaid = mermaidAdapter.serialize(schema);
 
 // Or register it next to the built-in formats (format name 'mermaid')

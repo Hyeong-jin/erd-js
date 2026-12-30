@@ -57,8 +57,8 @@ export const VIEW_KEYS: readonly string[] = [
   'area',
   'shadow',
 ];
-/** 관계 기호 16개: 부모 쪽 2 × 선 2 × 자식 쪽 4 */
-export const REL_SYMBOLS: readonly string[] = ['||', '|o'].flatMap((parent) =>
+/** 관계 기호 32개: 부모 쪽 4 × 선 2 × 자식 쪽 4 */
+export const REL_SYMBOLS: readonly string[] = ['||', '|o', '}o', '}|'].flatMap((parent) =>
   ['..', '--'].flatMap((line) => ['o{', '|{', '||', 'o|'].map((child) => parent + line + child)),
 );
 
@@ -354,7 +354,7 @@ const COLUMN_FORM =
 const NON_ASCII_NAME =
   'Names that are not ASCII letters, digits, or "_" must be written in backticks. Use the same backticks wherever the name is referenced.';
 const SYMBOLS_TEXT =
-  'A relationship symbol is six characters: ||..o{ (one to many), ||--o{ (identifying one to many), ||..|| (one to one), ||..o| (one to zero or one). The parent side may be |o (zero or one).';
+  'A relationship symbol is six characters: ||..o{ (one to many), ||--o{ (identifying one to many), ||..|| (one to one), ||..o| (one to zero or one). The parent side may be |o (zero or one). Many-to-many is }o..o{ or }o--o{ and takes no columns: rel a }o..o{ b.';
 
 const nonAsciiName: HintVariant = {
   when: (c) => looseTokenAt(c) !== null,
@@ -852,6 +852,9 @@ export const HINTS: Readonly<Record<string, HintEntry>> = {
   },
   ERD80: {
     text: 'A line route is "straight", "elbow", or "curve". The line was read as straight; fix the route value or remove it.',
+  },
+  ERD81: {
+    text: 'When the left (parent) end is many, the relationship has no columns: write "rel a }o--o{ b". For a foreign key, put the key side on the left: "rel a(id) ||--o{ b(a_id)".',
   },
   // ── CLI 코드 (design.md §2.6) ──
   ERD00: {

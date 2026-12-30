@@ -2,6 +2,7 @@
 // 기대값은 core·@erd-js/ddl 어댑터를 시험 안에서 직접 불러 만든다(plan.md M4). golden.erd는 packages/ddl의 고정 데이터를 읽기만 한다.
 import { readFileSync } from 'node:fs';
 import { erdAdapter, jsonAdapter, type FormatAdapter, type Schema } from '@erd-js/core/model';
+import { mermaidAdapter } from '@erd-js/mermaid';
 import { yamlAdapter } from '@erd-js/core/yaml';
 import { mssqlDdl, mysqlDdl, oracleDdl, postgresqlDdl, sqliteDdl } from '@erd-js/ddl';
 import { describe, expect, it, vi } from 'vitest';
@@ -37,6 +38,7 @@ const ADAPTERS: Readonly<Record<string, FormatAdapter>> = {
   json: jsonAdapter,
   yaml: yamlAdapter,
   'oracle.sql': oracleDdl,
+  mermaid: mermaidAdapter,
   'mssql.sql': mssqlDdl,
   'postgresql.sql': postgresqlDdl,
   'mysql.sql': mysqlDdl,
@@ -52,14 +54,16 @@ const DOCUMENTS: Readonly<Record<DocumentFormat, string>> = {
   erd: golden,
   json: jsonAdapter.serialize(goldenSchema),
   yaml: yamlAdapter.serialize(goldenSchema),
+  mermaid: mermaidAdapter.serialize(goldenSchema),
 };
 
-describe('export conversion (AC-VSC-022: 3 document formats × 8 targets)', () => {
-  it('offers exactly erd, json, yaml and the five DDL dialects', () => {
+describe('export conversion (AC-VSC-022: 4 document formats × 9 targets)', () => {
+  it('offers exactly erd, json, yaml, mermaid and the five DDL dialects', () => {
     expect(EXPORT_FORMATS).toEqual([
       'erd',
       'json',
       'yaml',
+      'mermaid',
       'oracle.sql',
       'mssql.sql',
       'postgresql.sql',
@@ -68,7 +72,7 @@ describe('export conversion (AC-VSC-022: 3 document formats × 8 targets)', () =
     ]);
   });
 
-  for (const from of ['erd', 'json', 'yaml'] as const) {
+  for (const from of ['erd', 'json', 'yaml', 'mermaid'] as const) {
     for (const to of EXPORT_FORMATS) {
       it(`${from} → ${to} is byte-identical to the adapters used directly`, () => {
         const text = DOCUMENTS[from];
@@ -108,6 +112,8 @@ describe('default export names (AC-VSC-022, design.md §5.2)', () => {
     expect(defaultExportName('golden.erd', 'json')).toBe('golden.json');
     expect(defaultExportName('golden.erd', 'postgresql.sql')).toBe('golden.postgresql.sql');
     expect(defaultExportName('x.erd.yaml', 'erd')).toBe('x.erd');
+    expect(defaultExportName('x.erd', 'mermaid')).toBe('x.mmd');
+    expect(defaultExportName('x.mmd', 'erd')).toBe('x.erd');
     expect(defaultExportName('x.erd.yaml', 'mysql.sql')).toBe('x.mysql.sql');
   });
 

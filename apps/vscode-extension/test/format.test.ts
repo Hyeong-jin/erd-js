@@ -32,6 +32,11 @@ describe('documentFormat (AC-VSC-003: last extension, case-insensitive)', () => 
     ]);
   });
 
+  it('reads .mmd and .mermaid as Mermaid', () => {
+    expect(documentFormat('/w/a.mmd')).toBe('mermaid');
+    expect(documentFormat('a.MERMAID')).toBe('mermaid');
+  });
+
   it('looks only at the base name of a path (POSIX and Windows separators)', () => {
     expect(documentFormat('/work/model.erd/notes.txt')).toBe(null);
     expect(documentFormat('/work/dir.json/model.erd')).toBe('erd');

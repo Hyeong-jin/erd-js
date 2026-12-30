@@ -72,7 +72,14 @@ describe('package.json custom editor contribution (AC-VSC-002)', () => {
   it('claims the compound ERD extensions with priority default under erdJs.erdEditor', () => {
     expect(main).toBeDefined();
     expect(main?.priority).toBe('default');
-    expect(patterns(main)).toEqual(['*.erd', '*.erd.json', '*.erd.yaml', '*.erd.yml']);
+    expect(patterns(main)).toEqual([
+      '*.erd',
+      '*.erd.json',
+      '*.erd.yaml',
+      '*.erd.yml',
+      '*.mermaid',
+      '*.mmd',
+    ]);
   });
 
   // VS Code는 우선순위를 선택자마다가 아니라 기여 하나에 하나만 받고(선택자 항목은 filenamePattern만 허용),
@@ -151,8 +158,8 @@ describe('package.json commands and menus (AC-VSC-004)', () => {
       expect(regex).not.toBe(null);
     });
 
-    it('matches only the four default-selector names', () => {
-      for (const name of ['a.erd', 'A.ERD', 'a.erd.json', 'a.erd.yaml', 'a.erd.yml']) {
+    it('matches only the default-selector names', () => {
+      for (const name of ['a.erd', 'A.ERD', 'a.erd.json', 'a.erd.yaml', 'a.erd.yml', 'a.mmd']) {
         expect(regex?.test(name), name).toBe(true);
       }
       for (const name of ['package.json', 'tsconfig.json', 'a.json', 'a.yaml', 'a.yml', 'a.sql']) {

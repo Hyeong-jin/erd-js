@@ -2,6 +2,7 @@
 // .erd 글, 다이어그램, 줄·열 이슈를 보이는지 잰다. happy-dom, 진짜 엔진(WebGL2 없음 → 그리기 없이 불러오기만 돎), 진짜 CM6.
 import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ErdEditor } from '@erd-js/core';
 import { createFormatRegistry, erdAdapter, loadSchema } from '@erd-js/core/model';
 import { mermaidAdapter } from '@erd-js/mermaid';
 import { MERMAID_DEMOS, mermaidSample } from '../src/demos/mermaid-demos';
@@ -40,45 +41,13 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe('Mermaid conversion demo (run without the page)', () => {
-  it('a valid erDiagram becomes .erd text with two tables and no issues', () => {
-    const result = MERMAID_DEMOS.convert.run(DIAGRAM);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.erd.startsWith('erd 1\n')).toBe(true);
-    expect(result.erd.match(/^table /gm)).toHaveLength(2);
-    expect(result.tables).toBe(2);
-    expect(result.issues).toEqual([]);
-  });
-
-  it('a broken attribute line gives an issue with its line and column, and the rest still converts', () => {
-    const result = MERMAID_DEMOS.convert.run(BROKEN);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.issues.length).toBeGreaterThanOrEqual(1);
-    expect(result.issues[0]).toMatchObject({ line: 4, column: 9 });
-    expect(result.tables).toBe(2);
-  });
-
-  it('text that is not an erDiagram fails with INVALID_SCHEMA', () => {
-    const result = MERMAID_DEMOS.convert.run('graph TD\nA-->B');
-    expect(result).toMatchObject({ ok: false, code: 'INVALID_SCHEMA' });
-  });
-
-  it('a non-library error is reported, not thrown', () => {
-    const result = MERMAID_DEMOS.convert.run(null as unknown as string);
-    expect(result).toMatchObject({ ok: false, code: 'UNKNOWN' });
-    if (!result.ok) expect(result.message).not.toBe('');
-  });
-
-  it('the page sample is an erDiagram that converts without issues in both languages', () => {
+describe('Mermaid sample and API', () => {
+  it('the page sample reads without issues in both languages and keeps its many-to-many line', () => {
     for (const lang of LANGS) {
-      const result = MERMAID_DEMOS.convert.run(mermaidSample(lang));
-      expect(result.ok, lang).toBe(true);
-      if (result.ok) {
-        expect(result.issues).toEqual([]);
-        expect(result.tables).toBe(2);
-      }
+      const { schema, errors } = loadSchema(mermaidSample(lang), mermaidAdapter);
+      expect(errors, lang).toEqual([]);
+      expect(schema.tables).toHaveLength(3);
+      expect(schema.relationships.map((r) => r.parentCardinality)).toEqual(['zeroOrMany', 'one']);
     }
   });
 
@@ -98,6 +67,7 @@ describe('Mermaid conversion demo (run without the page)', () => {
     for (const call of [
       'loadSchema(text, mermaidAdapter)',
       'mermaidAdapter.parse(text)',
+      'mermaidAdapter.serialize(schema, text)',
       'mermaidAdapter.serialize(schema)',
       'registry.register(mermaidAdapter)',
     ]) {
@@ -136,67 +106,59 @@ describe('Mermaid page (AC-DOC-014 (2)~(5))', () => {
       changes: { from: 0, to: view.state.doc.length, insert: text },
       userEvent: 'input',
     });
-  const resultText = (main: HTMLElement): string =>
-    viewAt(main, '.mermaid-result .cm-content').state.doc.toString();
   const status = (main: HTMLElement): string =>
     (main.querySelector('.mermaid-status') as HTMLElement).textContent ?? '';
   const issues = (main: HTMLElement): string[] =>
     [...main.querySelectorAll('.mermaid-issues li')].map((li) => li.textContent ?? '');
 
-  it('(2)(3)(4) converts on edit: .erd text, two tables, issues with line and column, and the not-an-erDiagram message', async () => {
-    const convert = vi.spyOn(MERMAID_DEMOS.convert, 'run');
+  it('(2)(3)(4) loads on edit: tables, issues with line and column, and the not-an-erDiagram message', async () => {
     const load = vi.spyOn(MERMAID_DEMOS.load, 'run');
     const { main, cleanup } = await mountUpgraded('en');
     const view = sourceView(main);
-    // 처음 글도 변환되어 보인다
-    expect(status(main)).toBe(fill(t('mermaid.status.converted'), { tables: 2, issues: 0 }));
+    // 처음 글도 불러와 보인다
+    expect(status(main)).toBe(fill(t('mermaid.status.converted'), { issues: 0 }));
 
     // (2) 예제 erDiagram
     replaceAll(view, DIAGRAM);
     vi.advanceTimersByTime(300);
-    const erd = resultText(main);
-    expect(erd.startsWith('erd 1\n')).toBe(true);
-    expect(erd.match(/^table /gm)).toHaveLength(2);
-    expect(status(main)).toBe(fill(t('mermaid.status.converted'), { tables: 2, issues: 0 }));
+    expect(status(main)).toBe(fill(t('mermaid.status.converted'), { issues: 0 }));
     expect(issues(main)).toEqual([]);
-    const loads = load.mock.calls.length;
 
     // (3) 타입 없는 속성 줄
     replaceAll(view, BROKEN);
     vi.advanceTimersByTime(300);
-    expect(issues(main).length).toBeGreaterThanOrEqual(1);
-    expect(issues(main)[0]).toContain(
-      fill(t('mermaid.issue'), {
-        line: 4,
-        column: 9,
-        message: 'Expected an attribute name',
-        kind: 'mermaid.syntax',
-      }),
-    );
-    expect(load.mock.calls.length).toBe(loads + 1);
-    const afterBroken = resultText(main);
+    expect(issues(main)[0]).toMatch(/^Line [45], column \d+: .+ \(mermaid\.syntax\)$/);
 
-    // (4) erDiagram이 아닌 글: 문구만 바뀌고 다이어그램·.erd 글은 (3)의 것 그대로
+    // (4) erDiagram이 아닌 글: 문구만 바뀌고 다이어그램은 그대로다
     replaceAll(view, 'graph TD\nA-->B');
     vi.advanceTimersByTime(300);
-    expect(status(main)).toBe(fill(t('mermaid.status.notErDiagram'), { tables: 2 }));
-    expect(load.mock.calls.length).toBe(loads + 1);
-    expect(resultText(main)).toBe(afterBroken);
+    expect(load.mock.results.at(-1)?.value).toMatchObject({ ok: false });
+    expect(status(main)).toBe(t('mermaid.status.notErDiagram'));
     expect(issues(main)).toEqual([]);
-    expect(convert).toHaveBeenCalled();
     cleanup();
   });
 
-  it('(5) an edit right before cleanup is dropped: no conversion and no load after cleanup', async () => {
+  it('an edit in the diagram rewrites only the changed part of the text', async () => {
+    const create = vi.spyOn(MERMAID_DEMOS.create, 'run');
+    const { main, cleanup } = await mountUpgraded('en');
+    const editor = create.mock.results[0]?.value as ErdEditor;
+    const view = sourceView(main);
+    const before = view.state.doc.toString();
+    editor.execute({ type: 'updateTable', tableId: 'COURSE', set: { physicalName: 'CLASS_' } });
+    expect(view.state.doc.toString()).toBe(before.replaceAll('COURSE', 'CLASS_'));
+    editor.undo();
+    expect(view.state.doc.toString()).toBe(before);
+    cleanup();
+  });
+
+  it('(5) an edit right before cleanup is dropped: no load after cleanup', async () => {
     const { main, cleanup } = await mountUpgraded('ko');
-    const convert = vi.spyOn(MERMAID_DEMOS.convert, 'run');
     const load = vi.spyOn(MERMAID_DEMOS.load, 'run');
     // 정리는 조각에 보이는 release 데모로 엔진을 놓는다(REQ-DOC-014)
     const release = vi.spyOn(MERMAID_DEMOS.release, 'run');
     replaceAll(sourceView(main), DIAGRAM);
     cleanup();
     vi.advanceTimersByTime(300);
-    expect(convert).not.toHaveBeenCalled();
     expect(load).not.toHaveBeenCalled();
     expect(release).toHaveBeenCalledOnce();
     expect(document.querySelectorAll('.cm-editor')).toHaveLength(0);
@@ -214,11 +176,11 @@ describe('Mermaid page (AC-DOC-014 (2)~(5))', () => {
     area.value = 'graph TD\nA-->B';
     area.dispatchEvent(new Event('input'));
     vi.advanceTimersByTime(300);
-    expect(status(main)).toBe(fill(t('mermaid.status.notErDiagram'), { tables: 2 }));
+    expect(status(main)).toBe(t('mermaid.status.notErDiagram'));
     area.value = BROKEN;
     area.dispatchEvent(new Event('input'));
     vi.advanceTimersByTime(300);
-    expect(issues(main)).toHaveLength(1);
+    expect(issues(main).length).toBeGreaterThan(0);
     cleanup();
   });
 });

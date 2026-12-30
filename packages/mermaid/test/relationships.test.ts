@@ -34,18 +34,12 @@ describe('AC-MMD-006 기호 꼴 64조합', () => {
 
   it.each(cases)('A %s%s%s B : "label"', (l, cl, r, identifying, rr, cr) => {
     const { schema, errors } = read(mmd(`A ${l}${r}${rr} B : "label"`));
-    expect(errors.filter((e) => e.detail?.[0] !== 'mermaid.synthesized-column')).toEqual([]);
-    if (many(cl) && many(cr)) {
-      // 둘 다 다수: 연결 테이블(AC-MMD-007). 표시의 식별 여부만 본다
-      const junction = schema.tables.find((t) => t.id === 'A_B');
-      expect(junction?.extra?.['erd-js:mermaid']).toMatchObject({ junction: { identifying } });
-      return;
-    }
+    expect(errors).toEqual([]);
     expect(schema.relationships).toHaveLength(1);
     const rel = must(schema.relationships[0]);
     expect(rel.identifying).toBe(identifying);
     expect(rel.name).toBe('label');
-    if (many(cl)) {
+    if (many(cl) && !many(cr)) {
       // 왼쪽만 다수: 뒤집는다
       expect([rel.parentTableId, rel.childTableId]).toEqual(['B', 'A']);
       expect(rel.parentCardinality).toBe(cr);
@@ -55,7 +49,6 @@ describe('AC-MMD-006 기호 꼴 64조합', () => {
       expect(rel.parentCardinality).toBe(cl);
       expect(rel.childCardinality).toBe(cr);
     }
-    expect(['one', 'zeroOrOne']).toContain(rel.parentCardinality);
   });
 });
 
@@ -78,7 +71,7 @@ describe('AC-MMD-006 낱말 꼴', () => {
 
   it.each(cases)('%s', (line, parent, child, pc, cc, identifying) => {
     const { schema, errors } = read(mmd(line));
-    expect(errors.filter((e) => e.detail?.[0] !== 'mermaid.synthesized-column')).toEqual([]);
+    expect(errors).toEqual([]);
     expect(schema.relationships).toHaveLength(1);
     const rel = must(schema.relationships[0]);
     expect([rel.parentTableId, rel.childTableId]).toEqual([parent, child]);
@@ -87,12 +80,22 @@ describe('AC-MMD-006 낱말 꼴', () => {
     expect(rel.identifying).toBe(identifying);
   });
 
-  it('양쪽 다수 낱말(zero or many to 0+)은 연결 테이블과 식별 표시가 된다', () => {
+  it('양쪽 다수 낱말(zero or many to 0+)은 연결 테이블 없이 다대다 관계 하나다', () => {
     const { schema } = read(mmd('A zero or many to 0+ B : x'));
-    expect(schema.tables.map((t) => t.id)).toEqual(['A', 'B', 'A_B']);
-    expect(schema.tables[2]?.extra?.['erd-js:mermaid']).toEqual({
-      junction: { left: 'A', right: 'B', identifying: true, label: 'x' },
-    });
+    expect(schema.tables.map((t) => t.id)).toEqual(['A', 'B']);
+    expect(schema.relationships).toEqual([
+      {
+        id: 'r1',
+        name: 'x',
+        parentTableId: 'A',
+        parentColumnIds: [],
+        childTableId: 'B',
+        childColumnIds: [],
+        identifying: true,
+        parentCardinality: 'zeroOrMany',
+        childCardinality: 'zeroOrMany',
+      },
+    ]);
   });
 });
 
@@ -102,12 +105,11 @@ describe('AC-MMD-006 라벨', () => {
     expect('name' in rel).toBe(false);
   });
 
-  it('따옴표 없는 라벨과 첫 : 뒤 전체(: 포함)를 라벨로 읽는다', () => {
-    expect(read(mmd('A ||--o{ B : places order')).schema.relationships[0]?.name).toBe(
-      'places order',
-    );
+  it('따옴표 없는 라벨은 한 낱말이고 뒤 낱말은 새 엔티티다(Mermaid와 같다)', () => {
+    const { schema } = read(mmd('A ||--o{ B : places order'));
+    expect(schema.relationships[0]?.name).toBe('places');
+    expect(schema.tables.map((t) => t.id)).toEqual(['A', 'B', 'order']);
     expect(read(mmd('A ||--o{ B : "a: b"')).schema.relationships[0]?.name).toBe('a: b');
-    expect(read(mmd('A ||--o{ B : a: b')).schema.relationships[0]?.name).toBe('a: b');
   });
 
   it('문장 끝 ; 하나는 무시하고 따옴표 안의 ;는 라벨의 일부다', () => {

@@ -171,6 +171,8 @@ rel (relationship)
   line:        -- identifying (the FK is part of the child primary key), .. non-identifying
   child side:  o{ zero or many, |{ one or many, || exactly one, o| zero or one
   Example symbols: ||..o{ ||--o{ |o..o{ ||..|| ||..o|
+- Many-to-many: the parent side is }o (zero or many) or }| (one or many), no columns, no DDL:
+  rel student }o..o{ course "takes"
 - |o on the parent side means the child row may have no parent (the FK may be null).
   o{ on the child side means a parent row may have no children or many.
 - FK nullability must match the symbol: with -- or a || parent side the FK columns are

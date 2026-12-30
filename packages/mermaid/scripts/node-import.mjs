@@ -90,8 +90,8 @@ if (mermaid !== null) {
   try {
     const { schema, errors } = adapter.read(text);
     check(
-      schema.tables.length === 2 && schema.relationships.length === 1 && errors.length === 1,
-      `read in Node → ${schema.tables.length} tables, ${schema.relationships.length} relationship, ${errors.length} warning`,
+      schema.tables.length === 2 && schema.relationships.length === 1 && errors.length === 0,
+      `read in Node → ${schema.tables.length} tables, ${schema.relationships.length} relationship, ${errors.length} issues`,
     );
     const parsed = adapter.parse(text);
     check(parsed.tables.length === 2, 'parse in Node returns the same tables');

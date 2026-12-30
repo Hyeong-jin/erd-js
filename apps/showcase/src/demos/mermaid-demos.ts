@@ -1,96 +1,111 @@
 // Mermaid 페이지의 데모 (SPEC-SITE-003 REQ-DOC-014, design.md §8.1, 근거 SPEC-MERMAID-001).
-// 브라우저에서 Mermaid erDiagram 글을 @erd-js/mermaid로 스키마로 읽고, .erd 글로 써서 내장 UI 없는 엔진에 불러온다.
+// Mermaid erDiagram 글을 편집기에 바로 불러오고, 그림에서 고칠 때마다 같은 글의 바뀐 곳만 고쳐 돌려준다.
 // 페이지(pages/mermaid.ts)가 부르는 공개 호출은 모두 아래 run 안에 있다 — run과 snippet은 같은 호출을 한다(test/snippets.test.ts).
 import { createErd, type ErdEditor } from '@erd-js/core';
-import { ErdError, erdAdapter, loadSchema, type ErdSyntaxIssue } from '@erd-js/core/model';
+import { erdUi } from '@erd-js/core/ui';
 import { mermaidAdapter } from '@erd-js/mermaid';
 import type { Lang } from '../i18n/i18n';
 import type { Demo } from './demo';
-
-/** 변환 결과. 실패는 라이브러리가 준 code·message(영어) 그대로다 */
-export type MermaidConversion =
-  | {
-      readonly ok: true;
-      /** 같은 스키마의 .erd 글 */
-      readonly erd: string;
-      readonly tables: number;
-      /** 줄·열(1부터)과 종류(detail[0])가 있는 이슈. 오류 등급 이슈가 있어도 읽을 수 있는 부분은 변환된다 */
-      readonly issues: readonly ErdSyntaxIssue[];
-    }
-  | { readonly ok: false; readonly code: string; readonly message: string };
+import { uiLabelsFor } from './ui-labels-en';
 
 const NAMES = {
-  ko: { customer: '고객', order: '주문' },
-  en: { customer: 'Customer', order: 'Order' },
+  ko: {
+    student: '학생',
+    course: '강의',
+    takes: '수강한다',
+    teaches: '가르친다',
+    note: '학사 시스템',
+    group: '교무',
+  },
+  en: {
+    student: 'Student',
+    course: 'Course',
+    takes: 'takes',
+    teaches: 'teaches',
+    note: 'School records',
+    group: 'Staff',
+  },
 } as const satisfies Record<Lang, Record<string, string>>;
 
-/** 편집 칸의 처음 글: 엔터티 둘, 관계 하나 */
+/** 편집 칸의 처음 글: 다대다 관계, 주석, subgraph, 꾸밈이 있다 */
 export function mermaidSample(lang: Lang): string {
   const n = NAMES[lang];
   return `erDiagram
-    CUSTOMER ["${n.customer}"] {
+    direction LR
+
+    %% ${n.note}
+    STUDENT["${n.student}"] {
         int id PK
         string name
         string email UK
     }
-    ORDER ["${n.order}"] {
+    COURSE["${n.course}"] {
         int id PK
-        int customer_id FK
-        date ordered_at
+        string title
+        int teacher_id FK
     }
-    CUSTOMER ||..o{ ORDER : "places"
+    STUDENT }o--o{ COURSE : "${n.takes}"
+
+    subgraph staff ["${n.group}"]
+        TEACHER {
+            int id PK
+            string name
+        }
+    end
+    TEACHER ||..o{ COURSE : "${n.teaches}"
+    style STUDENT fill:#b8562b
 `;
 }
 
-const convert = {
-  keyCalls: ['loadSchema(text, mermaidAdapter)', 'erdAdapter.serialize(schema)'],
-  snippet: `import { erdAdapter, loadSchema } from '@erd-js/core/model';
+const create = {
+  keyCalls: ['createErd(host, {', 'formats: [mermaidAdapter]', 'erdUi('],
+  snippet: `import { createErd } from '@erd-js/core';
+import { erdUi } from '@erd-js/core/ui';
 import { mermaidAdapter } from '@erd-js/mermaid';
 
-// Read the Mermaid text. Issues come back with a line and a
-// column; the rest of the diagram is still read. Only text that
-// is not an erDiagram throws ErdError('INVALID_SCHEMA')
-const { schema, errors } = loadSchema(text, mermaidAdapter);
-
-// The same schema as .erd text
-const erd = erdAdapter.serialize(schema);`,
-  run(text: string): MermaidConversion {
-    try {
-      const { schema, errors } = loadSchema(text, mermaidAdapter);
-      const erd = erdAdapter.serialize(schema);
-      return { ok: true, erd, tables: schema.tables.length, issues: errors };
-    } catch (error) {
-      // loadSchema와 어댑터가 던지는 값은 모두 Error다(ErdError, 또는 글이 아닌 입력의 TypeError)
-      return {
-        ok: false,
-        code: error instanceof ErdError ? error.code : 'UNKNOWN',
-        message: (error as Error).message,
-      };
-    }
-  },
-} satisfies Demo;
-
-const create = {
-  keyCalls: ['createErd(host, { fonts: { webFonts: [] } })'],
-  snippet: `import { createErd } from '@erd-js/core';
-
-// A plain engine without the built-in UI shows the result
-const editor = createErd(host, { fonts: { webFonts: [] } });`,
-  run(host: HTMLElement): ErdEditor {
-    return createErd(host, { fonts: { webFonts: [] } });
+const editor = createErd(host, {
+  formats: [mermaidAdapter],
+  fonts: { webFonts: [] },
+  ui: erdUi(),
+});`,
+  run(host: HTMLElement, lang: Lang): ErdEditor {
+    const labels = uiLabelsFor(lang);
+    return createErd(host, {
+      formats: [mermaidAdapter],
+      fonts: { webFonts: [] },
+      ui: erdUi(labels ? { labels } : {}),
+    });
   },
 } satisfies Demo;
 
 const load = {
-  keyCalls: ["editor.load({ format: 'erd', text: erd })", 'editor.fitAll()'],
-  snippet: `// Show the converted text. Tables without a position are
-// placed automatically; then fit them into the canvas
-editor.load({ format: 'erd', text: erd });
+  keyCalls: ["editor.load({ format: 'mermaid', text })", 'editor.fitAll()'],
+  snippet: `// Mermaid text has no positions: tables are placed for you.
+// Issues come back with a line and a column. Text that is not
+// an erDiagram gives { ok: false } and keeps the diagram
+const result = editor.load({ format: 'mermaid', text });
 editor.fitAll();`,
-  run(editor: ErdEditor, erd: string): ReturnType<ErdEditor['load']> {
-    const result = editor.load({ format: 'erd', text: erd });
-    editor.fitAll();
+  run(editor: ErdEditor, text: string): ReturnType<ErdEditor['load']> {
+    const result = editor.load({ format: 'mermaid', text });
+    if (result.ok) editor.fitAll();
     return result;
+  },
+} satisfies Demo;
+
+const write = {
+  keyCalls: ["editor.on('change'", "editor.serialize('mermaid', text"],
+  snippet: `// After every edit: pass the current text, and only the parts
+// that changed are rewritten. Comments and spacing stay
+editor.on('change', ({ cause }) => {
+  if (cause === 'replace') return; // our own load
+  text = editor.serialize('mermaid', text);
+});`,
+  /** 그림에서 고칠 때마다 `text()`의 바뀐 곳만 고친 글을 넘긴다. 돌려준 함수가 그만둔다 */
+  run(editor: ErdEditor, text: () => string, changed: (text: string) => void): () => void {
+    return editor.on('change', ({ cause }) => {
+      if (cause === 'replace') return;
+      changed(editor.serialize('mermaid', text()));
+    });
   },
 } satisfies Demo;
 
@@ -104,4 +119,4 @@ editor.release();`,
   },
 } satisfies Demo;
 
-export const MERMAID_DEMOS = { convert, create, load, release };
+export const MERMAID_DEMOS = { create, load, write, release };

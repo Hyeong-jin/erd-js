@@ -1,12 +1,13 @@
 // Mermaid (SPEC-SITE-003 REQ-DOC-013·014 §3.4 /mermaid, 근거 SPEC-MERMAID-001): mermaidAdapter의 read·parse·serialize,
-// 잃는 필드, VS Code 미리 보기의 mermaid 블록 바꾸기, 설치(게시 예정). 편집 칸의 Mermaid 글을 입력을 멈춘 뒤 브라우저에서
-// .erd 글과 다이어그램으로 바꾸고, 이슈를 줄·열과 함께 보인다(design.md §8.1).
+// 잃는 필드, VS Code 미리 보기의 mermaid 블록 바꾸기, 설치(게시 예정). 편집 칸의 Mermaid 글을 입력을 멈춘 뒤 편집기에
+// 불러오고, 편집기에서 고치면 글의 바뀐 곳만 고친다. 이슈는 줄·열과 함께 보인다(design.md §8.1).
 import type { ErdSyntaxIssue } from '@erd-js/core/model';
 import { createCodeSnippet } from '../components/code-snippet';
 import { createCodeViewer, createViewerScope } from '../components/code-viewer';
 import { createDebouncer } from '../components/debounce';
 import { createStatusLine } from '../components/demo-block';
 import { createDocSection, createRelated, docList } from '../components/doc-section';
+import { createCopyViewer } from '../components/copy-viewer';
 import { createErdFrame } from '../components/erd-frame';
 import { createInstallCommand } from '../components/install-command';
 import { createPageHead } from '../components/page-head';
@@ -48,29 +49,20 @@ const mermaid: PageModule = {
         onChange: (text) => debouncer.schedule(() => update(text)),
       }),
     );
-    sourcePane.append(sourceLabel, source.root);
+    const copy = createCopyViewer(source, t);
+    const sourceBar = document.createElement('div');
+    sourceBar.className = 'ddl-output-bar';
+    sourceBar.append(sourceLabel, copy.button);
+    sourcePane.append(sourceBar, source.root, copy.status);
 
-    // 오른쪽: 다이어그램(내장 UI 없는 엔진)과 .erd 결과(읽기 전용)
+    // 오른쪽: 내장 UI가 있는 편집기. 여기서 고치면 왼쪽 글이 따라 바뀐다
     const resultPane = document.createElement('div');
     resultPane.className = 'md-pane';
     const diagramLabel = document.createElement('p');
     diagramLabel.className = 'md-pane-label';
     diagramLabel.textContent = t('mermaid.convert.diagramLabel');
     const frame = createErdFrame({ label: t('mermaid.convert.diagramLabel'), size: 'panel' });
-    const resultLabel = document.createElement('p');
-    resultLabel.className = 'md-pane-label';
-    resultLabel.textContent = t('mermaid.convert.resultLabel');
-    const result = scope.track(
-      createCodeViewer({
-        doc: '',
-        language: 'erd',
-        readOnly: true,
-        wrap: true,
-        ariaLabel: t('mermaid.convert.resultLabel'),
-      }),
-    );
-    result.root.classList.add('mermaid-result');
-    resultPane.append(diagramLabel, frame.root, resultLabel, result.root);
+    resultPane.append(diagramLabel, frame.root);
 
     const workbench = document.createElement('div');
     workbench.className = 'md-workbench';
@@ -91,9 +83,9 @@ const mermaid: PageModule = {
           workbench,
           status,
           issueList,
-          snippet(MERMAID_DEMOS.convert.snippet),
           snippet(MERMAID_DEMOS.create.snippet),
           snippet(MERMAID_DEMOS.load.snippet),
+          snippet(MERMAID_DEMOS.write.snippet),
           // 페이지가 부르는 색 계획 따르기도 조각으로 보인다(REQ-DOC-014, sync 감사 F1)
           snippet(THEME_DEMOS.follow.snippet),
           snippet(MERMAID_DEMOS.release.snippet),
@@ -127,6 +119,7 @@ const mermaid: PageModule = {
         id: id('vscode'),
         title: t('mermaid.vscode.title'),
         body: [
+          t('mermaid.vscode.file'),
           t('mermaid.vscode.text'),
           createCodeSnippet({
             code: mermaidFenceSample(lang),
@@ -135,7 +128,6 @@ const mermaid: PageModule = {
             t,
             scope,
           }),
-          t('mermaid.vscode.columns'),
         ],
       }),
       createDocSection({
@@ -174,43 +166,47 @@ const mermaid: PageModule = {
         kind: issue.detail?.[0] ?? '',
       });
 
-    /** 지금 다이어그램이 보이는 테이블 수(마지막으로 불러온 변환 결과) */
-    let tables = 0;
-    const update = (text: string): void => {
-      const converted = MERMAID_DEMOS.convert.run(text);
-      if (!converted.ok) {
-        // erDiagram이 아니거나 읽지 못하면 문구만 바꾸고 다이어그램·.erd 글은 앞의 것을 둔다
-        issueList.replaceChildren();
-        status.textContent =
-          converted.code === 'INVALID_SCHEMA'
-            ? fill(t('mermaid.status.notErDiagram'), { tables })
-            : fill(t('mermaid.status.failed'), { message: converted.message });
-        return;
-      }
-      result.setText(converted.erd);
-      if (MERMAID_DEMOS.load.run(editor, converted.erd).ok) tables = converted.tables;
-      status.textContent = fill(t('mermaid.status.converted'), {
-        tables,
-        issues: converted.issues.length,
-      });
+    const showIssues = (issues: readonly ErdSyntaxIssue[]): void => {
+      status.textContent = fill(t('mermaid.status.converted'), { issues: issues.length });
       issueList.replaceChildren(
-        ...converted.issues.map((issue) => {
+        ...issues.map((issue) => {
           const item = document.createElement('li');
           item.textContent = issueText(issue);
           return item;
         }),
       );
     };
+    const update = (text: string): void => {
+      const loaded = MERMAID_DEMOS.load.run(editor, text);
+      if (loaded.ok) {
+        showIssues(loaded.errors);
+        return;
+      }
+      // erDiagram이 아니거나 읽지 못하면 문구만 바꾸고 다이어그램은 앞의 것을 둔다
+      issueList.replaceChildren();
+      status.textContent =
+        loaded.reason.code === 'INVALID_SCHEMA'
+          ? t('mermaid.status.notErDiagram')
+          : fill(t('mermaid.status.failed'), { message: loaded.reason.message });
+    };
 
-    // 틀이 문서에 붙은 뒤 엔진을 만들고 처음 글을 바꾼다
-    const editor = MERMAID_DEMOS.create.run(frame.host);
+    // 틀이 문서에 붙은 뒤 엔진을 만들고 처음 글을 불러온다
+    const editor = MERMAID_DEMOS.create.run(frame.host, lang);
     // 페이지 색 계획(밝음·어두움)을 편집기 테마로 따른다(M4 F-06)
     const stopTheme = THEME_DEMOS.follow.run(editor);
     update(source.getText());
+    const stopWriting = MERMAID_DEMOS.write.run(editor, source.getText, (text) => {
+      // 입력하던 글을 아직 불러오지 않았으면 그 글이 먼저다
+      debouncer.cancel();
+      source.setText(text);
+      copy.status.textContent = '';
+      showIssues([]);
+    });
 
     return () => {
       // 정리 뒤에 예약된 변환이 오지 않게 먼저 버린다(AC-DOC-014 (5))
       debouncer.cancel();
+      stopWriting();
       stopTheme();
       scope.destroyAll();
       MERMAID_DEMOS.release.run(editor);

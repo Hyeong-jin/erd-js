@@ -21,6 +21,7 @@ import { DEFAULT_KEYMAP, createErd, type ErdEditor, type KeymapOverrides } from 
 import { ImageError, captureImage, type ImageErrorCode } from '@erd-js/core/image';
 import { UI_LABELS, erdUi } from '@erd-js/core/ui';
 import { yamlAdapter } from '@erd-js/core/yaml';
+import { mermaidAdapter } from '@erd-js/mermaid';
 import type { EngineTheme } from '@erd-js/vscode-common/theme';
 import {
   EDITOR_ACTIONS,
@@ -217,7 +218,7 @@ function createEngine(options: {
   readonly theme: EngineTheme;
 }): ControllerEngine {
   const created = createErd(host, {
-    formats: [yamlAdapter],
+    formats: [yamlAdapter, mermaidAdapter],
     fonts: { webFonts: [] },
     theme: options.theme,
     readOnly: options.readOnly,
@@ -256,9 +257,12 @@ function createEngine(options: {
       );
       return result;
     },
-    serialize: (format) => created.serialize(format),
+    serialize: (format, previous) => created.serialize(format, previous),
     // 탭 읽기(SPEC-AREA-001 A9). load 입력의 subjectAreaId는 위 load가 그대로 엔진에 넘긴다
     getSubjectAreaId: () => created.getView().subjectAreaId,
+    // 탭은 load가 따로 넘기므로 보기 설정에서 뺀다
+    getViewOptions: () => ({ ...created.getView(), subjectAreaId: null }),
+    setViewOptions: (view) => void created.setView(view),
     onChange(listener) {
       created.on('change', (event) => {
         if (event.cause !== 'replace') log(`engine change (${event.cause})`);
