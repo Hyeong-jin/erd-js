@@ -8,6 +8,7 @@ import type { PasteMemo } from '../clipboard/index.js';
 import type { RelayoutTarget } from '../editor/types.js';
 import type { ColumnPatch, Command, CommandResult, Store } from '../model/commands/types.js';
 import type { Column, Group, RelationshipRoute, Table, Viewport } from '../model/types.js';
+import { foldCommand, isFoldedNow } from '../model/fold.js';
 import { activeArea } from '../render/area-position.js';
 import type { Rgb } from '../render/colors.js';
 import { displayOrder, reorderTarget } from '../render/display-order.js';
@@ -2236,7 +2237,7 @@ export function createInteraction(
             .filter((t) => tableRectOf(t.id) !== null)
             .map((t) => ({ kind: 'table' as const, id: t.id })),
           ...schema.groups
-            .filter((g) => g.collapsed === true && groupRectOf(g.id) !== null)
+            .filter((g) => isFoldedNow(schema, 'group', g) && groupRectOf(g.id) !== null)
             .map((g) => ({ kind: 'group' as const, id: g.id })),
           // 지금 탭에 보이는 잠기지 않은 물건(SPEC-CANVAS-001 §4.5)
           ...(hasObjects() ? visibleObjects(schema, areaId()) : [])
@@ -2810,11 +2811,7 @@ export function createInteraction(
         const g = triangleAt(target.groupId, input);
         if (g) {
           pressed = null;
-          run({
-            type: 'updateGroup',
-            groupId: g.id,
-            set: { collapsed: g.collapsed === true ? undefined : true },
-          });
+          run(foldCommand(store.getSchema(), 'group', g.id, g.collapsed !== true));
           return;
         }
       }
@@ -2822,11 +2819,7 @@ export function createInteraction(
       const fold = target.kind === 'table' || target.kind === 'column' ? foldAt(input) : null;
       if (input.button === 0 && fold) {
         pressed = null;
-        run({
-          type: 'updateTable',
-          tableId: fold.tableId,
-          set: { collapsed: fold.collapsed ? undefined : true },
-        });
+        run(foldCommand(store.getSchema(), 'table', fold.tableId, !fold.collapsed));
         // 접거나 펴면 폭이 바뀐다: 포인터가 테이블을 벗어났으면 단추와 손잡이가 바로 사라진다
         refreshHandles();
         return;

@@ -24,6 +24,7 @@ import type { LineTargetBoxes } from '../model/commands/context.js';
 import { freedLineEnds, modelBox } from '../model/commands/line-ends.js';
 import type { TargetBox } from '../render/canvas-geometry.js';
 import { validateSchema } from '../model/validate.js';
+import { foldedAs } from '../model/fold.js';
 import { activeArea, visiblePosition } from '../render/area-position.js';
 import type { LoadFinding } from '../model/validate.js';
 
@@ -112,7 +113,8 @@ export function createClipboardFragment(
   const fragment: Schema = isolateFragment(
     schema.tables
       .filter((t) => selected.has(t.id))
-      .map((t) => {
+      .map((table) => {
+        const t = foldedAs('table', table, area);
         const position = visiblePosition(t, area);
         return position === t.position || position === undefined ? t : { ...t, position };
       }),

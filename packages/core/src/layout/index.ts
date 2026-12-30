@@ -52,6 +52,8 @@ export type { OverlapPairContext, OverlapPairKind, OverlapPairVisitor } from './
 // 캔버스 물건 층 규칙(층이 없으면 도형은 뒤, 메모·글자는 앞): erd check·erd layout --fix-overlaps가 편집기와 같은 규칙으로 장애물을 고른다.
 // /model이 아니라 여기서 내보낸다: /model은 루트가 다시 내보내므로 루트 번들 예산(R11, 여유 0)을 지킨다
 export { canvasBoxHeight, canvasLayerOf } from '../model/canvas-layer.js';
+// 탭마다 다른 접힘: erd check·erd layout --fix-overlaps가 편집기와 같은 크기·숨김을 쓴다
+export { foldedAs } from '../model/fold.js';
 // 그룹 상자 규칙(design.md §4.2): erd check 겹침 판정·힌트 문장이 렌더러와 같은 여백을 쓴다
 export { GROUP_SIDE, GROUP_TITLE, groupBoxOf } from './group-box.js';
 export type { GroupBox } from './group-box.js';

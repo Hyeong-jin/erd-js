@@ -31,6 +31,7 @@ import { createStore, setActiveSubjectArea, setLineTargetBoxes } from '../model/
 import { lineTargetBoxes } from '../render/line-targets.js';
 import type { Command, CommandResult, Store } from '../model/commands/types.js';
 import type { Schema, SubjectArea, Viewport } from '../model/types.js';
+import { isFolded } from '../model/fold.js';
 import { activeArea, visiblePosition } from '../render/area-position.js';
 import { drawingBufferSize, resolvePixelRatio, type LowEndOption } from '../render/context.js';
 import {
@@ -1042,10 +1043,12 @@ function mountEngine(
       obstacles.set([r.x, r.y, r.w, r.h], 4 * k);
       obstacleBack[k] = canvasLayerOf(o) === 'back' ? 1 : 0;
     });
-    const groupCollapsed = Uint8Array.from(schema.groups, (g) => (g.collapsed === true ? 1 : 0));
+    const groupCollapsed = Uint8Array.from(schema.groups, (g) =>
+      isFolded('group', g, area) ? 1 : 0,
+    );
     const groupTitle = new Float64Array(4 * schema.groups.length).fill(NaN);
     schema.groups.forEach((group, k) => {
-      if (group.collapsed !== true) return;
+      if (!isFolded('group', group, area)) return;
       const g = data.groups.indexOf(group.id);
       if (g < 0) return;
       const r = data.groups.rect(g);

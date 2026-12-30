@@ -432,7 +432,18 @@ describe('구조 편집 (REQ-UI-022, U-24~U-28)', () => {
     expect(executes(k)).toEqual([
       { type: 'removeColumn', tableId: 'orders', columnId: 'orders.memo' },
       { type: 'removeRelationship', relationshipId: 'r1' },
-      { type: 'updateTable', tableId: 'member', set: { collapsed: true } },
+      // "전체"에서만 접는다: member가 든 영역 sa1에는 펴진 지금 상태를 적는다
+      {
+        type: 'batch',
+        commands: [
+          { type: 'updateTable', tableId: 'member', set: { collapsed: true } },
+          {
+            type: 'updateSubjectArea',
+            subjectAreaId: 'sa1',
+            set: { collapsedTables: { member: false } },
+          },
+        ],
+      },
       // SPEC-AREA-001 design.md §7.3·§12.1: 체크로 넣기는 §3.3 넣기 규칙을 타서 바탕 자리를 탭 자리로 복사한다(A4).
       // 빼기(sa1)는 그대로 tableIds만 준다
       {

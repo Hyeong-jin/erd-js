@@ -93,7 +93,14 @@ const RELATIONSHIP_FIELDS = [
   'extra',
 ] as const;
 const GROUP_FIELDS = ['name', 'color', 'fill', 'collapsed', 'extra'] as const;
-const SUBJECT_AREA_FIELDS = ['name', 'tableIds', 'positions', 'extra'] as const;
+const SUBJECT_AREA_FIELDS = [
+  'name',
+  'tableIds',
+  'positions',
+  'collapsedTables',
+  'collapsedGroups',
+  'extra',
+] as const;
 const SCHEMA_FIELDS = ['target', 'meta', 'extra'] as const;
 
 // @MX:ANCHOR: [AUTO] 명령 분기 — 저장소의 execute·열린 트랜잭션·batch가 모두 이 함수로 들어온다(엔진 편집, UI 속성 패널, M6 붙여넣기).
@@ -177,7 +184,8 @@ export function runCommand(ctx: CommandContext, command: Command): void {
       area.tableIds.forEach((id) => requireTable(ctx, id));
       requireMemberPositions(area);
       const at = position(command.index, ctx.schema.subjectAreas.length, 'index');
-      return ctx.add(SUBJECT_AREAS, at, area);
+      ctx.add(SUBJECT_AREAS, at, area);
+      return keepAreaKeys(ctx, area, new Set(area.tableIds));
     }
     case 'removeSubjectArea':
       return removeSubjectArea(ctx, command.subjectAreaId);
@@ -200,8 +208,8 @@ export function runCommand(ctx: CommandContext, command: Command): void {
         detachLineEnds(ctx, (line, ref) => line.area === area.id && left.includes(ref));
       }
       // 탭 자리를 준 명령은 합친 결과 전체를 검사하고, 소속만 바꾼 명령은 빠진 테이블의 자리를 같은 단계에서 지운다(design.md §2.1)
-      if (Object.hasOwn(command.set, 'positions')) return requireMemberPositions(next);
-      return ctx.set(target, 'positions', keepMemberPositions(next.positions, next.tableIds));
+      if (Object.hasOwn(command.set, 'positions')) requireMemberPositions(next);
+      return keepAreaKeys(ctx, next, kept);
     }
     case 'moveSubjectArea': {
       requireIn(ctx, SUBJECT_AREAS, command.subjectAreaId, 'subject area');
@@ -297,12 +305,8 @@ function removeTable(ctx: CommandContext, tableId: string): void {
     if (!area.tableIds.includes(table.id)) continue;
     const tableIds = area.tableIds.filter((id) => id !== table.id);
     ctx.set({ kind: 'subjectArea', id: area.id }, 'tableIds', tableIds);
-    // 탭 자리도 같은 단계에서 지운다(SPEC-AREA-001 design.md §2.1)
-    ctx.set(
-      { kind: 'subjectArea', id: area.id },
-      'positions',
-      keepMemberPositions(area.positions, tableIds),
-    );
+    // 탭 자리와 탭의 접힘도 같은 단계에서 지운다(SPEC-AREA-001 design.md §2.1)
+    keepAreaKeys(ctx, area, new Set(tableIds));
   }
   ctx.remove(TABLES, table.id);
 }
@@ -658,6 +662,7 @@ function removeGroup(ctx: CommandContext, groupId: string): void {
     if (table.groupId === groupId) ctx.set({ kind: 'table', id: table.id }, 'groupId', undefined);
   }
   ctx.remove(GROUPS, groupId);
+  for (const area of ctx.schema.subjectAreas) keepAreaKeys(ctx, area, new Set(area.tableIds));
 }
 
 function removeSubjectArea(ctx: CommandContext, areaId: string): void {
@@ -804,16 +809,23 @@ function requireMemberPositions(area: SubjectArea): void {
     reject('INVALID_VALUE', `Table "${outside}" has a position but is not in the subject area`);
 }
 
-/** 소속에 남은 테이블의 탭 자리만 남긴다. 남는 것이 없으면 undefined(키 없음) */
-function keepMemberPositions(
-  positions: SubjectArea['positions'],
-  tableIds: readonly string[],
-): SubjectArea['positions'] {
-  if (positions === undefined) return undefined;
-  const kept = Object.fromEntries(
-    Object.entries(positions).filter(([id]) => tableIds.includes(id)),
-  );
-  return Object.keys(kept).length === 0 ? undefined : kept;
+/** 영역의 탭 자리·접힘에서 소속에 남은 테이블과 있는 그룹의 것만 남긴다. 남는 것이 없으면 키를 지운다 */
+function keepAreaKeys(ctx: CommandContext, area: SubjectArea, tableIds: ReadonlySet<string>): void {
+  const groupIds = new Set(ctx.schema.groups.map((g) => g.id));
+  for (const [field, ids] of [
+    ['positions', tableIds],
+    ['collapsedTables', tableIds],
+    ['collapsedGroups', groupIds],
+  ] as const) {
+    const map = area[field];
+    if (map === undefined) continue;
+    const kept = Object.entries(map).filter(([id]) => ids.has(id));
+    ctx.set(
+      { kind: 'subjectArea', id: area.id },
+      field,
+      kept.length === 0 ? undefined : Object.fromEntries(kept),
+    );
+  }
 }
 
 function requireTable(ctx: CommandContext, id: string): Table {

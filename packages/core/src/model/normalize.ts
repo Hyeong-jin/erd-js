@@ -100,7 +100,7 @@ function withoutKeys<T extends object>(
 // @MX:NOTE: [AUTO] 호스트 객체 승격(SPEC-REL-001 REQ-REL-023, design.md §7.2) — 인코드가 `extra`의 알려진 키에서 던지므로
 // 저장소 생성·외부 교체(store.ts prepare)는 인코드 전에 이 함수를 부른다. 값은 코덱 규칙으로 검사하고, 틀리면 그 요소 경로를 담은
 // INVALID_SCHEMA를 던져 문서 전체를 거부한다(호스트 경로의 구조 오류 처리와 같음). 최상위에 같은 필드가 있으면 최상위 값을 쓴다.
-// 대상은 보기 설정, 관계, 테이블마다 컬럼(SPEC-STYLE-001 `style`)이다.
+// 대상은 보기 설정, 관계, 주제 영역(탭의 접힘), 테이블마다 컬럼(SPEC-STYLE-001 `style`)이다.
 /** 호스트가 넘긴 스키마 객체의 `extra`에서 알려진 필드를 올린다. 모양을 믿지 않으며, 바뀐 것이 없으면 같은 객체 */
 export function promoteKnownExtras(schema: Schema): Schema {
   const view: unknown = (schema as { view?: unknown }).view;
@@ -112,6 +112,12 @@ export function promoteKnownExtras(schema: Schema): Schema {
     (rel, path) => promoteElement('relationship', rel, path),
   );
   if (relationships !== undefined) out = { ...out, relationships } as Schema;
+  const subjectAreas = promoteList(
+    (schema as { subjectAreas?: unknown }).subjectAreas,
+    '$.subjectAreas',
+    (area, path) => promoteElement('subjectArea', area, path),
+  );
+  if (subjectAreas !== undefined) out = { ...out, subjectAreas } as Schema;
   const tables = promoteList((schema as { tables?: unknown }).tables, '$.tables', (table, path) => {
     if (!isPlainObject(table)) return table;
     const columns = promoteList(table['columns'], path + '.columns', (column, columnPath) =>

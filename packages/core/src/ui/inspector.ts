@@ -92,6 +92,7 @@ import {
   type Schema,
   type Table,
 } from './model.js';
+import { foldCommand, isFoldedNow } from '../model/fold.js';
 import { createPluginSections } from './plugin-sections.js';
 import type { UiPartFactory } from './types.js';
 
@@ -549,7 +550,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
 
   /**
    * 그룹: 제목, 색(테두리색 = 제목 띠·테두리, 바탕색).
-   * 접기(SPEC-EDIT-001 REQ-EDIT-004): 켜면 collapsed: true, 끄면 키를 지운다(펼친 그룹 직렬화에 키가 없음).
+   * 접기(SPEC-EDIT-001 REQ-EDIT-004): 지금 탭의 접힘(model/fold.ts). 끄면 키를 지운다(펼친 그룹 직렬화에 키가 없음).
    * 주석을 배열 글자 안에 두면 dist/ui.js에 남아 test:node 비ASCII 검사에 걸리므로 여기 둔다
    */
   const groupPanel = (ref: Extract<ElementRef, { kind: 'group' }>): HTMLElement[] => {
@@ -576,8 +577,8 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
           L.collapsed,
           'collapsed',
           'checkbox',
-          (r) => g(r).collapsed === true,
-          (v) => set({ collapsed: v === true ? true : undefined }),
+          (r) => isFoldedNow(readModel(editor), 'group', g(r)),
+          (v) => foldCommand(readModel(editor), 'group', ref.group.id, v === true),
         ),
       ),
       section(
@@ -1156,8 +1157,8 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
         L.collapsed,
         'collapsed',
         'checkbox',
-        (r) => t(r).collapsed === true,
-        (v) => set({ collapsed: v === true }),
+        (r) => isFoldedNow(readModel(editor), 'table', t(r)),
+        (v) => foldCommand(readModel(editor), 'table', ref.table.id, v === true),
       ),
     ];
     // 그룹 소속(2026-11-21): 그룹이 있으면 "(그룹 없음)"과 그룹 목록에서 고른다. 값은 그룹 ID, 보이는 글자는 그룹 이름

@@ -406,6 +406,9 @@ const TABLE: Record<string, ['K' | 'C' | 'L', Check]> = {
   'SubjectArea.tableIds': ['L', noParent((s) => s.subjectAreas)],
   // SPEC-AREA-001 REQ-AREA-022(M1에서 M5 몫을 앞당김): 탭 자리는 Mermaid에 쓰지 않는다
   'SubjectArea.positions': ['L', noParent((s) => s.subjectAreas)],
+  // 탭의 접힘도 Mermaid에 쓰지 않는다
+  'SubjectArea.collapsedTables': ['L', noParent((s) => s.subjectAreas)],
+  'SubjectArea.collapsedGroups': ['L', noParent((s) => s.subjectAreas)],
   'SubjectArea.extra': ['L', noParent((s) => s.subjectAreas)],
   'ViewSettings.names': ['L', noParent((s) => s.view)],
   'ViewSettings.notation': ['L', noParent((s) => s.view)],
