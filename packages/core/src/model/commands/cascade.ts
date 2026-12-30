@@ -7,6 +7,7 @@ import { stronglyConnectedComponents } from '../graph.js';
 import { normalizeOwnedChildColumnIds } from '../normalize.js';
 import {
   applyCreateRelationshipRule,
+  automaticChildLogicalName,
   automaticChildName,
   freeName,
 } from '../relationship-columns.js';
@@ -74,22 +75,24 @@ export function propagateKeyAttributes(
 
 // ── 이름 따라가기 ─────────────────────────────────────────────────────
 
-/** 이름이 바뀐 부모 컬럼과 바뀌기 전 이름. `tableName`이 없으면 테이블 물리명은 그대로다 */
+/** 이름이나 설명이 바뀐 부모 컬럼과 바뀌기 전 값. `table`이 없으면 테이블 이름은 그대로다 */
 export interface Renamed {
   tableId: string;
   columnId: string;
   physicalName: string;
   logicalName: string | undefined;
-  tableName?: string;
+  comment: string | undefined;
+  table?: Pick<Table, 'physicalName' | 'logicalName'>;
 }
 
 // @MX:WARN: [AUTO] 연쇄 대기열 — 부모 이름 변경이 FK 컬럼 이름을 바꾸고, 바뀐 FK 컬럼이 다시 손자 관계의 부모 컬럼이면 손자까지 이어진다.
 // @MX:REASON: (테이블, 컬럼) 방문 집합으로 각 컬럼을 한 번만 대기열에 넣으므로 불러온 데이터의 참조 고리에서도 끝난다.
 // 판정은 자동 이름(automaticChildName)을 옛 이름·새 이름으로 두 번 불러 비교한다. 만들기와 다른 이름 규칙을 쓰면 규칙 이름이 따라가지 않는다.
 /**
- * 부모 컬럼 이름·부모 테이블 물리명이 바뀌었을 때(REQ-CORE-017, 사용자 결정 2026-11-18). 그 컬럼을 부모 컬럼으로 쓰는 관계가
+ * 부모 컬럼 이름·설명이나 부모 테이블 이름이 바뀌었을 때(REQ-CORE-017, 사용자 결정 2026-11-18). 그 컬럼을 부모 컬럼으로 쓰는 관계가
  * 소유한 자식 컬럼마다, 물리명이 옛 이름의 자동 이름(또는 그 이름 + `_N`, N≥2)이면 새 이름의 자동 이름으로 바꾸고(`_N`은 비어 있으면
- * 그대로, 아니면 비어 있는 가장 작은 `_N`), 논리명이 옛 부모 논리명과 같으면 새 부모 논리명으로 바꾼다. 둘은 따로 판정한다.
+ * 그대로, 아니면 비어 있는 가장 작은 `_N`), 논리명이 옛 자동 논리명이면 새 자동 논리명으로, 옛 부모 논리명 그대로면(2026-12-30 전에 만든 FK)
+ * 새 부모 논리명으로, 설명이 옛 부모 설명과 같으면 새 부모 설명으로 바꾼다. 셋은 따로 판정한다.
  * 이름이 바뀐 자식 컬럼은 다시 대기열에 넣어 손자까지 반복한다. 연결한 기존 컬럼(소유 아님)과 사용자가 바꾼 이름은 그대로다.
  */
 export function propagateNames(ctx: CommandContext, start: readonly Renamed[]): void {
@@ -98,7 +101,8 @@ export function propagateNames(ctx: CommandContext, start: readonly Renamed[]): 
   for (let head = 0; head < queue.length; head++) {
     const old = queue[head] as Renamed;
     const parent = ctx.findColumn(old.tableId, old.columnId) as Column;
-    const tableName = (ctx.findTable(old.tableId) as Table).physicalName;
+    const table = ctx.findTable(old.tableId) as Table;
+    const oldTable = old.table ?? table;
     const context = { relationships: ctx.schema.relationships, parentTableId: old.tableId };
     for (const relationshipId of relationshipIdsOfTable(ctx.derivedIndex(), old.tableId).outgoing) {
       const rel = ctx.findRelationship(relationshipId) as Relationship;
@@ -112,10 +116,10 @@ export function propagateNames(ctx: CommandContext, start: readonly Renamed[]): 
         const before = automaticChildName(
           { id: parentColumnId, physicalName: old.physicalName },
           self,
-          old.tableName ?? tableName,
+          oldTable.physicalName,
           context,
         );
-        const after = automaticChildName(parent, self, tableName, context);
+        const after = automaticChildName(parent, self, table.physicalName, context);
         // 옛 자동 이름 뒤에 붙은 것: 없음('') 또는 `_N`(N≥2)일 때만 규칙 이름이다. 앞이 다르면 '-'(맞지 않음)
         const suffix = child.physicalName.startsWith(before)
           ? child.physicalName.slice(before.length)
@@ -129,12 +133,27 @@ export function propagateNames(ctx: CommandContext, start: readonly Renamed[]): 
           );
           physicalName = taken.has(after + suffix) ? freeName(after, taken) : after + suffix;
         }
-        const logicalName =
-          child.logicalName === old.logicalName ? parent.logicalName : child.logicalName;
-        if (physicalName === child.physicalName && logicalName === child.logicalName) return;
+        const logicalBefore = automaticChildLogicalName(
+          { id: parentColumnId, logicalName: old.logicalName },
+          self,
+          oldTable.logicalName,
+          context,
+        );
+        let logicalName = child.logicalName;
+        if (logicalName === logicalBefore)
+          logicalName = automaticChildLogicalName(parent, self, table.logicalName, context);
+        else if (logicalName === old.logicalName) logicalName = parent.logicalName;
+        const comment = child.comment === old.comment ? parent.comment : child.comment;
+        if (
+          physicalName === child.physicalName &&
+          logicalName === child.logicalName &&
+          comment === child.comment
+        )
+          return;
         const target = { kind: 'column', tableId: rel.childTableId, id: childId } as const;
         ctx.set(target, 'physicalName', physicalName);
         ctx.set(target, 'logicalName', logicalName);
+        ctx.set(target, 'comment', comment);
         const key = pairKey(rel.childTableId, childId);
         if (visited.has(key)) return;
         visited.add(key);
@@ -143,6 +162,7 @@ export function propagateNames(ctx: CommandContext, start: readonly Renamed[]): 
           columnId: childId,
           physicalName: child.physicalName,
           logicalName: child.logicalName,
+          comment: child.comment,
         });
       });
     }
@@ -181,12 +201,17 @@ export function applyRuleToChild(
   if (child === undefined) throw new Error(`erd-js internal error: missing table ${childTableId}`);
   const scratch = { id: child.id, columns: child.columns.map((c) => ({ ...c })) };
   // 새 FK 이름 `<부모 테이블 물리명>_<부모 컬럼 물리명>`의 부모 테이블(문맥의 부모 테이블 ID, REQ-CORE-013)
-  const parentTableName = ctx.findTable(options.context.parentTableId)?.physicalName;
+  const parentTable = ctx.findTable(options.context.parentTableId);
   const result = applyCreateRelationshipRule({
     parentColumns,
     child: scratch,
     ...options,
-    ...(parentTableName === undefined ? {} : { parentTableName }),
+    ...(parentTable === undefined
+      ? {}
+      : {
+          parentTableName: parentTable.physicalName,
+          parentTableLogicalName: parentTable.logicalName,
+        }),
   });
 
   const columnsRef: CollectionRef = { kind: 'columns', tableId: child.id };

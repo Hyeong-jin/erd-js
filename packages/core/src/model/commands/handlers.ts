@@ -322,8 +322,8 @@ function updateTable(ctx: CommandContext, tableId: string, set: unknown): void {
   patch(ctx, { kind: 'table', id: table.id }, table, input, TABLE_FIELDS, sanitize.table);
   const after = ctx.findTable(table.id) as Table;
   if (after.groupId !== undefined) requireIn(ctx, GROUPS, after.groupId, 'group');
-  // 물리명을 바꾸면 나가는 관계의 FK 이름이 따라간다(REQ-CORE-017 개정). 컬럼 이름은 그대로이므로 옛 테이블 이름만 넘긴다
-  if (after.physicalName !== table.physicalName) {
+  // 물리명·논리명을 바꾸면 나가는 관계의 FK 이름이 따라간다(REQ-CORE-017 개정). 컬럼 이름은 그대로이므로 옛 테이블 이름만 넘긴다
+  if (after.physicalName !== table.physicalName || after.logicalName !== table.logicalName) {
     propagateNames(
       ctx,
       table.columns.map((c) => ({
@@ -331,7 +331,8 @@ function updateTable(ctx: CommandContext, tableId: string, set: unknown): void {
         columnId: c.id,
         physicalName: c.physicalName,
         logicalName: c.logicalName,
-        tableName: table.physicalName,
+        comment: c.comment,
+        table,
       })),
     );
   }
@@ -387,14 +388,19 @@ function updateColumn(ctx: CommandContext, tableId: string, columnId: string, se
     sanitize.column,
   );
   const after = ctx.findColumn(table.id, column.id) as Column;
-  // 물리명·논리명을 바꾸면 이 컬럼을 부모 컬럼으로 쓰는 관계의 FK 이름이 따라간다(REQ-CORE-017 개정)
-  if (after.physicalName !== column.physicalName || after.logicalName !== column.logicalName) {
+  // 물리명·논리명·설명을 바꾸면 이 컬럼을 부모 컬럼으로 쓰는 관계의 FK가 따라간다(REQ-CORE-017 개정)
+  if (
+    after.physicalName !== column.physicalName ||
+    after.logicalName !== column.logicalName ||
+    after.comment !== column.comment
+  ) {
     propagateNames(ctx, [
       {
         tableId: table.id,
         columnId: column.id,
         physicalName: column.physicalName,
         logicalName: column.logicalName,
+        comment: column.comment,
       },
     ]);
   }
@@ -502,6 +508,7 @@ function addRelationship(
     child: scratch,
     selfReference,
     parentTableName: parent.physicalName,
+    parentTableLogicalName: parent.logicalName,
     identifying: input.identifying,
     parentCardinality: input.parentCardinality,
     context,

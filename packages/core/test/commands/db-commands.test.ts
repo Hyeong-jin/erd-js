@@ -225,7 +225,11 @@ describe('AC-DB-012 (3)(4) 연쇄 시작 판정 — 저장 필드 변화, physic
       type: 'updateColumn',
       tableId: 'p',
       columnId: 'p.id',
-      set: { dataType: 'INT', physicalTypes: { oracle: 'NUMBER(9)', mssql: 'int' }, comment: 'k' },
+      set: {
+        dataType: 'INT',
+        physicalTypes: { oracle: 'NUMBER(9)', mssql: 'int' },
+        defaultValue: '1',
+      },
     });
     expect(columnKeys(event, 'updated')).toEqual(['p/p.id']);
   });
