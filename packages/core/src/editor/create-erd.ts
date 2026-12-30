@@ -844,10 +844,20 @@ function mountEngine(
   // 이 둘 중 하나를 거쳐야 다시 맞춤이 사용자·호스트가 옮긴 화면을 덮지 않는다. 다시 맞춤 자신도 setView를 거쳐 한 번을 쓴다
   // @MX:SPEC: SPEC-UI-005
   let moved = false;
+  /**
+   * 위치 없는 테이블이 임시 격자에 있는 동안 전체에 맞춘 화면인가. 배치 결과가 오면 새 자리에 다시 맞춘다.
+   * 그 사이에 화면이 다른 까닭으로 움직이면(setView·moveTo) 풀린다
+   */
+  let refitOnPlaced = false;
+  const awaitPlaced = (): void => {
+    refitOnPlaced = store.getSchema().tables.some((t) => t.position === undefined);
+  };
+  awaitPlaced();
   /** 즉시 이동. 사용자 입력·API가 부르며 진행 중 애니메이션을 멈춘다 */
   const setView = (v: Viewport): void => {
     if (released) return;
     moved = true;
+    refitOnPlaced = false;
     animation = null;
     viewport = { x: v.x, y: v.y, zoom: clampZoom(v.zoom) };
     scheduler.invalidate('viewDirty');
@@ -857,6 +867,7 @@ function mountEngine(
   const moveTo = (target: Viewport): void => {
     if (released) return;
     moved = true;
+    refitOnPlaced = false;
     const reduced = win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
     if (reduced) {
       setView(target);
@@ -864,6 +875,12 @@ function mountEngine(
     }
     animation = createViewportAnimation(viewport, target, now(), cssWidth, cssHeight);
     scheduler.invalidate('animating');
+  };
+
+  /** 애니메이션 없는 전체 맞춤 */
+  const fitNow = (): void => {
+    setView(fitBounds(data.bounds(), cssWidth, cssHeight, insets));
+    awaitPlaced();
   };
 
   const size = () => ({ width: cssWidth, height: cssHeight });
@@ -1120,6 +1137,12 @@ function mountEngine(
       const wanted = new Set(tableIds);
       for (const table of schema.tables) if (wanted.has(table.id)) data.syncTable(table);
       scheduler.invalidate('dataDirty');
+      if (refitOnPlaced) {
+        // 사용자·호스트의 움직임이 아니므로 첫 여백 변경의 다시 맞춤은 그대로 남겨 둔다
+        const before = moved;
+        fitNow();
+        moved = before;
+      }
     },
   });
   // 위치 없는 테이블: 첫 프레임은 임시 격자(렌더링 데이터), 결과는 다음 작업 이후에 온다
@@ -1328,6 +1351,7 @@ function mountEngine(
     },
     fitAll() {
       moveTo(fitBounds(data.bounds(), cssWidth, cssHeight, insets));
+      awaitPlaced();
     },
     fitSelection() {
       const bounds = selectionBounds();
@@ -1339,8 +1363,7 @@ function mountEngine(
     },
     setViewInsets(next) {
       // 저장된 여백을 실제로 바꾼 첫 호출이 움직이지 않은 화면에서 오면 애니메이션 없이 그때의 fitAll 화면으로(SPEC-UI-005 REQ-FIT-004)
-      if (!released && mergeInsets(insets, next) && !moved)
-        setView(fitBounds(data.bounds(), cssWidth, cssHeight, insets));
+      if (!released && mergeInsets(insets, next) && !moved) fitNow();
     },
     getViewInsets: () => ({ ...insets }),
     getSelection: () => ui.selection.ids(),
