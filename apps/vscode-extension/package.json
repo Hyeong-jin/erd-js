@@ -102,7 +102,8 @@
       {
         "command": "erdJs.ai",
         "title": "AI에게 요청",
-        "category": "ERD"
+        "category": "ERD",
+        "icon": "$(sparkle)"
       },
       {
         "command": "erdJs.delete",
@@ -151,6 +152,11 @@
           "command": "erdJs.openInErdEditor",
           "when": "resourceFilename =~ /\\.erd(\\.(json|ya?ml))?$/i && !activeCustomEditorId",
           "group": "navigation"
+        },
+        {
+          "command": "erdJs.ai",
+          "when": "activeCustomEditorId == 'erdJs.erdEditor' || activeCustomEditorId == 'erdJs.erdEditorOption'",
+          "group": "navigation@0"
         },
         {
           "command": "erdJs.import",

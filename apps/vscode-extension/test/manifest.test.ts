@@ -36,6 +36,7 @@ interface Command {
   readonly command: string;
   readonly title: string;
   readonly category?: string;
+  readonly icon?: string;
 }
 interface Keybinding {
   readonly command: string;
@@ -128,6 +129,14 @@ describe('package.json commands and menus (AC-VSC-004)', () => {
       expect(items).toHaveLength(1);
       expect(items[0]?.when).toBe(ERD_EDITOR_ACTIVE);
     }
+  });
+
+  it('shows the AI command first in the title bar of either ERD editor contribution, with an icon', () => {
+    const items = editorTitle.filter((item) => item.command === 'erdJs.ai');
+    expect(items).toEqual([
+      { command: 'erdJs.ai', when: ERD_EDITOR_ACTIVE, group: 'navigation@0' },
+    ]);
+    expect(commands.find((c) => c.command === 'erdJs.ai')?.icon).toBe('$(sparkle)');
   });
 
   describe('openInErdEditor in the text editor title bar', () => {
