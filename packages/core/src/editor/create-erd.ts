@@ -486,7 +486,8 @@ function mountEngine(
   const paster = createApiPaster(store, clipboardHooks);
   const formatApi = {
     listFormats: () => formats.list(),
-    serialize: (format: string) => serializeWith(formats, format, store.getSchema()),
+    serialize: (format: string, previous?: string) =>
+      serializeWith(formats, format, store.getSchema(), previous),
     search: (query: string) => searchSchema(store.getSchema(), query),
     // 장식 글은 컬럼 꼴에만, 글이 있을 때만 notes로 더한다(design.md §6.3). hoverInfo 순수 함수는 그대로다
     getHoverInfo: (id: string): HoverInfo | null => {

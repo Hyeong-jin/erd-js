@@ -87,7 +87,7 @@ const LINES = (L: UiLabels): readonly (readonly [LinePreset, string, IconName])[
   ['curve', L.lineCurve, 'line-curve'],
 ];
 
-/** 관계 종류 여섯(K31, 부모 : 자식): 이름·아이콘·화면 읽기 이름. 차례는 CONNECT_PRESETS와 같다 */
+/** 관계 종류(K31, 부모 : 자식): 이름·아이콘·화면 읽기 이름. 차례는 CONNECT_PRESETS와 같다 */
 export const RELATIONSHIPS = (
   L: UiLabels,
 ): readonly (readonly [ConnectPreset, string, IconName, string])[] => [
@@ -97,6 +97,7 @@ export const RELATIONSHIPS = (
   ['oneToZeroOrOne', L.relOneToZeroOrOne, 'rel-one-zero-one', L.relOneToZeroOrOneSpoken],
   ['identifying', L.relIdentifying, 'rel-identifying', L.relIdentifyingSpoken],
   ['optionalToMany', L.relOptionalToMany, 'rel-zero-one-many', L.relOptionalToManySpoken],
+  ['manyToMany', L.relManyToMany, 'rel-many-many', L.relManyToManySpoken],
 ];
 
 // @MX:ANCHOR: [AUTO] 내장 부품 editTools 생성 — 도구 단추 하나가 setTool 하나, 만들기 단추 Enter가 execute 하나(대응표 U-96~U-101)

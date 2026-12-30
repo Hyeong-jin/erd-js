@@ -12,6 +12,7 @@ import type {
   Table,
 } from '../../model/types.js';
 import { foldedAs } from '../../model/fold.js';
+import { isMarkedForeignKey } from '../../model/relationship-columns.js';
 import { visiblePosition } from '../area-position.js';
 import { parseHexColor, type Rgb } from '../colors.js';
 import { displayOrder } from '../display-order.js';
@@ -654,7 +655,7 @@ export function createRenderData(initial: Schema, options: RenderDataOptions = {
   };
 
   const fkColumns = (table: Table): Set<string> => {
-    const fk = new Set<string>();
+    const fk = new Set(table.columns.filter(isMarkedForeignKey).map((c) => c.id));
     for (const relId of relsByTable.get(table.id) ?? []) {
       const rel = relRefs.get(relId);
       if (rel?.childTableId === table.id) for (const c of rel.childColumnIds) fk.add(c);

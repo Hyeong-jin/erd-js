@@ -55,8 +55,26 @@ export interface DdlHooks {
 }
 
 /** 스키마를 한 DB의 DDL 텍스트로 쓴다. 스키마의 대상(`target`)은 보지 않는다(design.md §7.1) */
-export function generateDdl(schema: Schema, db: DatabaseId, hooks?: DdlHooks): string {
+export function generateDdl(input: Schema, db: DatabaseId, hooks?: DdlHooks): string {
   const items: Item[] = [];
+  // 컬럼 쌍 없는 관계(다대다, 논리 관계)는 외래 키로 쓸 수 없다: 빼고 경고(W16)만 남긴다
+  const bare = input.relationships.filter((r) => r.parentColumnIds.length === 0);
+  const schema =
+    bare.length === 0
+      ? input
+      : {
+          ...input,
+          relationships: input.relationships.filter((r) => r.parentColumnIds.length > 0),
+        };
+  const nameOf = (id: string): string => input.tables.find((t) => t.id === id)?.physicalName ?? id;
+  bare.forEach((r, i) =>
+    warn(
+      items,
+      [input.tables.length + input.relationships.length, i, 16],
+      `relationship ${nameOf(r.parentTableId)} - ${nameOf(r.childTableId)}`,
+      'no column pairs (many-to-many or logical); FOREIGN KEY omitted',
+    ),
+  );
   const tables = schema.tables;
   const uniques = planUniques(schema, db);
   hooks?.notes.forEach((text, i) =>

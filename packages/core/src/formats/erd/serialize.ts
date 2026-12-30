@@ -5,6 +5,7 @@
 // (`@target`·`@dbtype`은 SPEC-DB-001 design.md §4.3. 대상·재정의가 없으면 두 줄 종류를 하나도 쓰지 않는다).
 // 토큰 사이는 공백 하나, 들여쓰기 두 칸, LF, 마지막 줄 뒤에 줄바꿈 하나(빈 줄 없음). 손으로 쓴 공백·주석·순서는 보존하지 않는다.
 import { getOwn } from '../../model/own-property.js';
+import { isManyEnd } from '../../model/relationship-columns.js';
 import type {
   CanvasLineEnd,
   CanvasObject,
@@ -278,8 +279,12 @@ function relationshipLine(
   ref: (tableId: string) => string,
   columnName: (tableId: string, columnId: string) => string,
 ): string {
+  // 다대다는 컬럼 쌍이 있을 수 없으므로 괄호도 쓰지 않는다
+  const bare = isManyEnd(rel.parentCardinality) && rel.parentColumnIds.length === 0;
   const end = (tableId: string, columnIds: readonly string[]): string =>
-    `${ref(tableId)}(${columnIds.map((id) => columnName(tableId, id)).join(', ')})`;
+    bare
+      ? ref(tableId)
+      : `${ref(tableId)}(${columnIds.map((id) => columnName(tableId, id)).join(', ')})`;
   let linked: string | null = null;
   if (rel.ownedChildColumnIds !== undefined) {
     const owned = new Set(rel.ownedChildColumnIds);

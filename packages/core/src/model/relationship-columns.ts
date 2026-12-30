@@ -3,6 +3,17 @@
 import { sameColumnType } from './data-types.js';
 import type { Column, ParentCardinality, Relationship } from './types.js';
 
+/** 부모 끝이 여럿인가(다대다 관계). FK로 나타낼 수 없어 컬럼 쌍이 없다 */
+export const isManyEnd = (end: ParentCardinality): boolean =>
+  end === 'zeroOrMany' || end === 'oneOrMany';
+
+/** 관계와 잇지 못한 FK 표시를 담는 `Column.extra` 키(Mermaid 글의 `FK`). 값은 true */
+export const FOREIGN_KEY_MARK = 'erd-js:fk';
+
+/** 관계와 상관없이 FK로 표시한 컬럼인가 */
+export const isMarkedForeignKey = (column: Column): boolean =>
+  column.extra?.[FOREIGN_KEY_MARK] === true;
+
 /**
  * 통합 판정에 쓰는 관계 문맥(SPEC-REL-001 design.md §2.3). 세 호출자가 같은 모양으로 만든다:
  * 관계 만들기 명령 = 지금 모델의 모든 관계, PK 추가 연쇄 = 지금 모델의 모든 관계(연쇄 중인 관계 자신 포함),

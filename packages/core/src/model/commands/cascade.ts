@@ -310,7 +310,8 @@ export function propagateKeyAdded(ctx: CommandContext, tableId: string, columnId
     for (const relationshipId of outgoing) {
       const rel = ctx.findRelationship(relationshipId);
       if (rel === undefined || rel.parentTableId !== parentTableId) continue;
-      if (rel.parentColumnIds.includes(keyColumnId)) continue;
+      // 컬럼 쌍 없는 관계(다대다, 논리 관계)는 키가 생겨도 테이블끼리만 잇는다
+      if (rel.parentColumnIds.length === 0 || rel.parentColumnIds.includes(keyColumnId)) continue;
       // PK를 참조하는 관계만 대상이다(대체 키를 참조하는 관계는 PK가 바뀌어도 그대로).
       const referencesKey = rel.parentColumnIds.every(
         (id) => ctx.findColumn(parentTableId, id)?.primaryKey === true,

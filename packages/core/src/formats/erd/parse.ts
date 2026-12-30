@@ -20,7 +20,7 @@ import {
   sameLineEnds,
 } from '../../model/canvas-objects.js';
 import { normalizeSchema } from '../../model/normalize.js';
-import { applyCreateRelationshipRule } from '../../model/relationship-columns.js';
+import { applyCreateRelationshipRule, isManyEnd } from '../../model/relationship-columns.js';
 import type {
   CanvasAlign,
   CanvasArrow,
@@ -1588,7 +1588,7 @@ function linkRelationship(
   previous: readonly Relationship[],
 ): { rel: Relationship; key: Omit<RelationshipKey, 'occurrence'> } | null {
   // 관계 하나를 버리는 오류(열 1). 잃은 범위 element는 감싼 attempt()가 단다.
-  const fail = (message: string, code: number, detail: readonly string[]): never => {
+  const fail = (message: string, code: number, detail?: readonly string[]): never => {
     throw new LineError(1, message, code, detail);
   };
   const parent =
@@ -1602,17 +1602,26 @@ function linkRelationship(
         fail(`unknown column "${n}" in table "${t.ref}"`, 41, [n, t.ref]),
     );
 
-  const parentColumns =
-    row.parentColumns === null
+  // 컬럼 쌍 없는 관계: 다대다이거나, 두 끝에 빈 괄호를 적었다(`rel A() ||--o{ B()`)
+  const bare =
+    isManyEnd(row.parentCardinality) ||
+    (row.parentColumns?.length === 0 && row.childColumns?.length === 0);
+  if (bare && (row.parentColumns?.length || row.childColumns?.length)) {
+    fail('a relationship with a many parent end takes no columns', 81);
+  }
+  const parentColumns = bare
+    ? []
+    : row.parentColumns === null
       ? parent.columns.filter((c) => c.primaryKey)
       : resolve(parent, row.parentColumns);
-  if (parentColumns.length === 0) {
+  if (!bare && parentColumns.length === 0) {
     fail(`table "${parent.ref}" has no primary key column`, 47, [parent.ref]);
   }
 
   let childColumnIds: string[];
   let owned: string[] | undefined;
-  if (row.childColumns === null) {
+  if (bare) childColumnIds = [];
+  else if (row.childColumns === null) {
     // NC-03: 자식 컬럼을 생략하면 관계 만들기 규칙을 적용한다(REQ-CORE-009, design.md §4.6). 통합은 뿌리 키 규칙을 따른다(SPEC-REL-001 REQ-REL-001)
     const result = applyCreateRelationshipRule({
       parentColumns,

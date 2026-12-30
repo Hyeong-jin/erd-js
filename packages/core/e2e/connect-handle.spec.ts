@@ -147,13 +147,13 @@ const openFan = async (page: Page, side: 'left' | 'right') => {
   const box = page.locator('[data-erd-connect-handle]:not([hidden])').nth(side === 'left' ? 0 : 1);
   const at = center(await box.boundingBox());
   await page.mouse.move(at.x, at.y, { steps: 8 });
-  await expect(page.locator(CHIP)).toHaveCount(6);
+  await expect(page.locator(CHIP)).toHaveCount(7);
   await page.waitForTimeout(250);
   return at;
 };
 
 for (const side of ['right', 'left'] as const) {
-  test(`손잡이에 머물면 관계 종류 여섯이 같은 거리로 펼쳐지고, 하나를 끌면 그 종류로 생긴다 (${side})`, async ({
+  test(`손잡이에 머물면 관계 종류 일곱이 같은 거리로 펼쳐지고, 하나를 끌면 그 종류로 생긴다 (${side})`, async ({
     harness: page,
   }) => {
     await page.evaluate(
@@ -171,17 +171,17 @@ for (const side of ['right', 'left'] as const) {
     for (const chip of await chips.all()) at.push(center(await chip.boundingBox()));
     const sign = side === 'right' ? 1 : -1;
     for (const c of at) {
-      expect(Math.abs(Math.hypot(c.x - hub.x, c.y - hub.y) - 74)).toBeLessThanOrEqual(1);
+      expect(Math.abs(Math.hypot(c.x - hub.x, c.y - hub.y) - 88)).toBeLessThanOrEqual(1);
       expect((c.x - hub.x) * sign).toBeGreaterThan(0);
     }
     // 위에서 아래로 같은 간격이라 서로 겹치지 않는다
-    for (let k = 1; k < 6; k++) expect((at[k]?.y ?? 0) - (at[k - 1]?.y ?? 0)).toBeCloseTo(28, 0);
+    for (let k = 1; k < 7; k++) expect((at[k]?.y ?? 0) - (at[k - 1]?.y ?? 0)).toBeCloseTo(28, 0);
     // 셋째(1 : 1)에 올리면 진해지고 이름이 뜬다. 가는 동안 접히지 않는다
     const third = at[2];
     if (!third) throw new Error('no chip');
     await page.mouse.move(third.x, third.y, { steps: 10 });
     await frames(page);
-    await expect(chips).toHaveCount(6);
+    await expect(chips).toHaveCount(7);
     await expect(chips.nth(2)).toHaveAttribute('data-erd-hot', '');
     await expect(chips.nth(2).locator('span')).toHaveText('1 : 1');
     await page.screenshot({ path: `e2e/out/connect-fan-${side}.png` });

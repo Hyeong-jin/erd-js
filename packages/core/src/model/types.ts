@@ -98,7 +98,10 @@ export interface Table {
   extra?: UnknownFields;
 }
 
-export type ParentCardinality = 'one' | 'zeroOrOne';
+/**
+ * 부모 끝. `zeroOrMany`·`oneOrMany`는 다대다 관계다(2026-12-31): FK로 나타낼 수 없으므로 컬럼 쌍이 없다
+ */
+export type ParentCardinality = 'one' | 'zeroOrOne' | 'zeroOrMany' | 'oneOrMany';
 
 /**
  * 관계 동사구(SPEC-REL-001 REQ-REL-006). `parent`는 부모 → 자식(예: '가진다'), `child`는 자식 → 부모(예: '속한다').
@@ -154,7 +157,7 @@ export type ChildCardinality = 'zeroOrMany' | 'oneOrMany' | 'one' | 'zeroOrOne';
 export interface Relationship {
   id: string;
   name?: string;
-  /** 참조되는 쪽(보통 PK) */
+  /** 참조되는 쪽(보통 PK). 두 컬럼 목록이 모두 비면 테이블끼리만 이은 관계다(다대다, FK를 적지 않은 논리 관계) */
   parentTableId: string;
   parentColumnIds: string[];
   /** FK를 가진 쪽 */
@@ -238,7 +241,7 @@ export interface ViewSettings {
    */
   relationshipLabels?: boolean;
   /**
-   * 관계선을 컬럼 행 대신 테이블 네 변에 나눠 붙이기(2026-12-28 사용자 결정). 키 없음 = 끔(컬럼 행에 붙임).
+   * 관계선을 컬럼 행 대신 테이블 네 변에 나눠 붙이기(2026-12-28 사용자 결정). 키 없음 = 켬(2026-12-31), false = 컬럼 행에 붙임.
    * .erd에서는 `@ext view` 줄에 쓴다(옛 빌드 호환)
    */
   relationshipSides?: boolean;

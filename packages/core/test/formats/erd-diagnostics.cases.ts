@@ -522,7 +522,7 @@ export const expected: Readonly<Record<string, readonly Want[]>> = {
   R13: [[21, 'element', d(']')]],
   R15: [[22, 'element', d('parent table')]],
   R17: [[20, 'element']],
-  R18: [[38, 'element']],
+  R18: [[81, 'element']],
   G1: [[40, 'member', d('zz')]],
   G3: [[23, 'element']],
   M1: [[40, 'tail', d('zz')]],
@@ -709,6 +709,7 @@ export const CODE_TEMPLATES: ReadonlyMap<number, RegExp> = new Map([
   // 키 자리에는 `@box`(숫자 개수)도 온다
   [79, /^canvas object value out of range for "[@A-Za-z0-9_]+"$/],
   [80, new RegExp(`^unknown line route ${Q}$`)],
+  [81, /^a relationship with a many parent end takes no columns$/],
 ]);
 
 /** 메시지에 맞는 틀의 코드 목록(정상이면 하나) */

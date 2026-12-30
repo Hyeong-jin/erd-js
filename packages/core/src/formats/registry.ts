@@ -20,13 +20,18 @@ export interface FormatAdapter {
   readonly name: string;
   /** 텍스트를 스키마로 읽는다. 읽을 수 없으면 오류를 던진다. */
   parse(text: string): Schema;
-  /** 스키마를 텍스트로 쓴다. 같은 스키마는 항상 같은 텍스트가 된다. */
-  serialize(schema: Schema): string;
+  /**
+   * 스키마를 텍스트로 쓴다. 같은 스키마는 항상 같은 텍스트가 된다.
+   * `previous`는 고칠 이전 글이다. 원문을 지키는 형식(Mermaid)만 쓰고, 표준 모양으로 쓰는 형식은 무시한다.
+   */
+  serialize(schema: Schema, previous?: string): string;
   /**
    * 선택. 문법 오류를 던지지 않고 줄·열을 담은 목록과 부분 결과로 돌려준다(erd, YAML).
    * 있으면 `loadSchema`가 이 함수를 쓰고, 없으면 `parse`를 쓴다. 구조 오류(모르는 열거값 등)는 여기서도 던져도 된다.
    */
   read?(text: string): FormatReadResult;
+  /** 선택. 글에 테이블 위치를 담지 못하는 형식이면 true. 다시 읽을 때 같은 테이블의 지금 자리를 지킨다 */
+  readonly withoutPositions?: boolean;
 }
 
 export interface FormatRegistry {

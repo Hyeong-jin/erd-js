@@ -28,7 +28,8 @@ export function endDistance(
 ): number {
   if (notation === 'ie') return NOTATION.ieEndDistance[cardinality];
   const d = NOTATION.idef1xEndDistance;
-  if (role === 'parent') return cardinality === 'zeroOrOne' ? d.diamond : d.none;
+  if (role === 'parent')
+    return cardinality === 'zeroOrOne' ? d.diamond : cardinality === 'one' ? d.none : d.dot;
   return cardinality === 'zeroOrMany' ? d.dot : d.letter;
 }
 
@@ -46,6 +47,7 @@ export function endGap(
   return role === 'parent' && cardinality === 'zeroOrOne' ? 'diamond' : null;
 }
 
+// 다대다 끝은 넣지 않는다: 넣으면 모든 관계선의 통로가 밀린다. 까마귀발 끝(23)도 이 거리(33) 안에 든다
 const PARENT_CARDINALITIES: readonly ParentCardinality[] = ['one', 'zeroOrOne'];
 
 /**

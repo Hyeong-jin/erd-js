@@ -457,7 +457,7 @@ describe('관계 명령', () => {
     expect(ids[1]).toBe('member(member.member_id)-orders(orders.member_id)#2');
   });
 
-  it('addRelationship: 없는 테이블·컬럼, 키가 없는 부모, 같은 ID는 거부한다', () => {
+  it('addRelationship: 없는 테이블·컬럼, 같은 ID는 거부한다', () => {
     const store = createStore(base());
     const common = {
       identifying: false,
@@ -484,10 +484,6 @@ describe('관계 명령', () => {
       }),
       store.execute({
         type: 'addRelationship',
-        relationship: { ...common, parentTableId: 'note', childTableId: 'member' },
-      }),
-      store.execute({
-        type: 'addRelationship',
         relationship: {
           ...common,
           id: 'member(member.member_id)-orders(orders.member_id)',
@@ -496,7 +492,7 @@ describe('관계 명령', () => {
         },
       }),
     ].map((r) => (r.ok ? 'ok' : r.reason.code));
-    expect(codes).toEqual(['NOT_FOUND', 'NOT_FOUND', 'NOT_FOUND', 'INVALID_VALUE', 'DUPLICATE_ID']);
+    expect(codes).toEqual(['NOT_FOUND', 'NOT_FOUND', 'NOT_FOUND', 'DUPLICATE_ID']);
     const garbage = store.execute({
       type: 'addRelationship',
       relationship: {

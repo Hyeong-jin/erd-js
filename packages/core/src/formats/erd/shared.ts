@@ -6,7 +6,12 @@ import { writeName } from './text.js';
 
 // ── 관계 기호 (plan.md §C.1, Mermaid erDiagram 모양) ──────────────────────────
 
-const PARENT_SYMBOL: Record<ParentCardinality, string> = { one: '||', zeroOrOne: '|o' };
+const PARENT_SYMBOL: Record<ParentCardinality, string> = {
+  one: '||',
+  zeroOrOne: '|o',
+  zeroOrMany: '}o',
+  oneOrMany: '}|',
+};
 const CHILD_SYMBOL: Record<ChildCardinality, string> = {
   zeroOrMany: 'o{',
   oneOrMany: '|{',

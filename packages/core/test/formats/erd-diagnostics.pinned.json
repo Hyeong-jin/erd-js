@@ -309,7 +309,7 @@
       "findings": []
     },
     "R18": {
-      "issues": [[9, 13, "unknown relationship symbol"]],
+      "issues": [[9, 1, "a relationship with a many parent end takes no columns"]],
       "findings": []
     },
     "G1": {
