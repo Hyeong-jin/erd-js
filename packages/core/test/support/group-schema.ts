@@ -3,6 +3,7 @@
 // 그룹 g1 "주문 처리" = {orders, order_item}, g2 "상품" = {product}. 관계 r1~r4(앞쪽이 부모).
 // 그룹 상자 사각형은 박아 두지 않는다 — 시험은 렌더링 데이터에서 읽는다(groupRect).
 import type { Column, Relationship, Schema, Table } from '../../src/model/types.js';
+import { columnRows } from './column-rows.js';
 
 const col = (table: string, name: string, primaryKey = false): Column => ({
   id: `${table}.${name}`,
@@ -45,7 +46,7 @@ const rel = (
 
 /** G0 */
 export function groupSchema(): Schema {
-  return {
+  return columnRows({
     version: 1,
     tables: [
       table('member', 0, 0, ['id', 'name']),
@@ -66,5 +67,5 @@ export function groupSchema(): Schema {
       { id: 'g2', name: '상품' },
     ],
     subjectAreas: [],
-  };
+  });
 }

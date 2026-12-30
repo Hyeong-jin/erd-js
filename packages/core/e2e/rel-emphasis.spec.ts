@@ -149,7 +149,8 @@ test('강조선은 테이블 위에 보인다: 테이블 밑에 깔린 구간이
   await page.evaluate(
     async ([tables]) => {
       const h = window.erdHarness;
-      const base = { version: 1, groups: [], subjectAreas: [], indexes: [] };
+      const view = { names: 'logical', notation: 'ie', relationshipSides: false };
+      const base = { version: 1, groups: [], subjectAreas: [], indexes: [], view };
       await h.mount({
         tables: 0,
         schema: {

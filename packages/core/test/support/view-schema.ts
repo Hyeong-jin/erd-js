@@ -4,6 +4,7 @@
 // 스크린숏은 영역 테이블이 있는 왼쪽 위(0, 0 근처)를 가까이 단계로 찍는다. 테이블 사이를 넉넉히 띄워 "둘 다" 보기로 넓어져도
 // 겹치지 않는다. W는 화면 밖(오른쪽 멀리)에 두고 크기만 읽는다.
 import type { Column, Relationship, Schema, Table } from '../../src/model/types.js';
+import { columnRows } from './column-rows.js';
 
 const col = (
   table: string,
@@ -70,7 +71,7 @@ export function viewSchema(): Schema {
       ? col('W', 'very_long_name', WIDE_NAME, 'VARCHAR(200)')
       : col('W', `c${i}`, `컬럼${i}`, 'INT', { primaryKey: i === 0, nullable: i !== 0 }),
   );
-  return {
+  return columnRows({
     version: 1,
     tables: [
       table('member', '회원', 40, 40, [
@@ -141,5 +142,5 @@ export function viewSchema(): Schema {
       notation: 'ie',
       visibleFields: ['type', 'pk', 'nn', 'default', 'comment'],
     },
-  };
+  });
 }

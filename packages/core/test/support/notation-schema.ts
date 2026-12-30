@@ -4,6 +4,7 @@
 // 모든 경로(행·글리프·기호·마우스 아래·초점·순서 드래그·도킹·계보·이름 사각형)를 이 데이터로 시험한다.
 // 부모 테이블 orders(주문번호)·product(상품번호)에서 Q로 관계가 있고, PK가 없는 테이블 log와 긴 타입·UQ·NN이 든 테이블 member가 있다.
 import type { Column, Relationship, Schema, Table } from '../../src/model/types.js';
+import { columnRows } from './column-rows.js';
 
 const col = (
   table: string,
@@ -52,7 +53,7 @@ export const Q_MODEL_ORDER = ['Q.order_no', 'Q.product_no', 'Q.seq', 'Q.qty'] as
 export const Q_DISPLAY_ORDER = ['Q.order_no', 'Q.seq', 'Q.product_no', 'Q.qty'] as const;
 
 export function notationSchema(): Schema {
-  return {
+  return columnRows({
     version: 1,
     tables: [
       table('orders', '주문', 40, 40, [
@@ -86,5 +87,5 @@ export function notationSchema(): Schema {
     ],
     groups: [],
     subjectAreas: [],
-  };
+  });
 }

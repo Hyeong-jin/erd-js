@@ -14,7 +14,8 @@ import {
 import { childMinLength, endDistance, laneBase } from '../../src/render/notation.js';
 import { isHidden } from '../../src/render/render-data/field.js';
 import { createRenderData, type RenderData } from '../../src/render/render-data/index.js';
-import { viewCommand } from '../../src/render/view-settings.js';
+import { createRng } from '../support/random-schema.js';
+import { viewCommand, viewOf } from '../../src/render/view-settings.js';
 
 const box = (x: number, y: number, w = 200, h = 160) => ({ x, y, w, h });
 const HUB = box(0, 0);
@@ -116,6 +117,18 @@ describe('routeSides', () => {
     }
   });
 
+  it('still draws a line when touching tables put both ends on one point', () => {
+    const touching = [box(200, 0), box(-200, 0), box(0, 160), box(0, -160), box(200, 160)];
+    for (const c of touching) {
+      const a = placeEnds(HUB, [end('r', c)]).get('r');
+      const b = placeEnds(c, [end('r', HUB)]).get('r');
+      if (!a || !b) throw new Error('no end');
+      const path = routeSides(HUB, c, a, b, 33, 35);
+      expect(path.length).toBeGreaterThan(0);
+      expect(path.length).toBeLessThanOrEqual(5);
+    }
+  });
+
   it('slides a lone end so that the line is straight', () => {
     const c = box(600, 40);
     const lone = placeEnds(c, [end('r', HUB)]).get('r');
@@ -171,7 +184,7 @@ const schemaOf = (relationshipSides: boolean): Schema => {
       rel('e', 'hub', 'hub'),
       rel('f', 'r1', 'r2'),
     ],
-    view: { names: 'both', notation: 'ie', ...(relationshipSides ? { relationshipSides } : {}) },
+    view: { names: 'both', notation: 'ie', relationshipSides },
   };
 };
 /** 관계마다 그린 선분과 두 끝 */
@@ -217,6 +230,23 @@ describe('relationshipSides in the render data', () => {
     expect(drawn(data)['b']).toEqual(drawn(createRenderData(without))['b']);
     data.syncRelationship(rel('a', 'hub', 'r1'));
     expect(drawn(data)).toEqual(drawn(createRenderData(moved)));
+  });
+
+  it('keeps drawing while tables move onto and against each other', () => {
+    const rng = createRng(20261231);
+    for (let n = 0; n < 200; n++) {
+      const schema = schemaOf(true);
+      const data = createRenderData(schema);
+      const { w, h } = data.tables.rect(0);
+      for (let k = 0; k < 12; k++) {
+        // 테이블 크기의 배수 자리라 서로 맞닿거나 겹치는 일이 잦다
+        const i = rng.int(0, schema.tables.length - 1);
+        data.moveTable(i, rng.int(-1, 1) * w, rng.int(-1, 1) * h);
+        if (k % 4 === 3) data.settleRoutes();
+        for (const [id, line] of Object.entries(drawn(data)))
+          expect(line.segments.length, `${n} ${id}`).toBeGreaterThan(0);
+      }
+    }
   });
 
   it('comes back to exactly the drawing of the column rows', () => {
@@ -455,20 +485,26 @@ describe('fewer crossings', () => {
 });
 
 describe('relationshipSides as a setting', () => {
-  it('is off without a key, keeps the other settings and refuses other values', () => {
-    const schema = schemaOf(false);
-    const on = viewCommand(schema, { relationshipSides: true });
-    expect(on).toMatchObject({ ok: true, command: { view: { relationshipSides: true } } });
+  it('is on without a key, keeps the other settings and refuses other values', () => {
+    const schema: Schema = { ...schemaOf(true), view: { names: 'both', notation: 'ie' } };
+    expect(viewOf(schema).relationshipSides).toBe(true);
+    expect(viewOf((base as { schema: Schema }).schema).relationshipSides).toBe(true);
+    expect(drawn(createRenderData(schema))).toEqual(drawn(createRenderData(schemaOf(true))));
+    const off = viewCommand(schema, { relationshipSides: false });
+    expect(off).toMatchObject({ ok: true, command: { view: { relationshipSides: false } } });
     expect(viewCommand(schema, { relationshipSides: null })).toEqual({ ok: true, command: null });
-    expect(viewCommand(schemaOf(true), { relationshipSides: null })).toMatchObject({
-      command: { view: { names: 'both', notation: 'ie' } },
+    expect(viewCommand(schemaOf(false), { relationshipSides: null })).toEqual({
+      ok: true,
+      command: { type: 'setView', view: schema.view },
     });
     expect(viewCommand(schema, { relationshipSides: 1 as unknown as boolean }).ok).toBe(false);
   });
 
   it('is kept in the .erd file, with the places the user dragged', () => {
-    const text = serializeErd(schemaOf(true));
-    const back = parseErd(text) as { schema: Schema };
+    const read = (on: boolean) => parseErd(serializeErd(schemaOf(on))) as { schema: Schema };
+    // 끈 것도 적어 둔다: 적지 않으면 다시 열 때 기본값(켬)이 된다
+    expect(read(false).schema.view?.relationshipSides).toBe(false);
+    const back = read(true);
     expect(back.schema.view?.relationshipSides).toBe(true);
     expect(back.schema.relationships.find((r) => r.name === undefined && r.route)?.route).toEqual({
       laneOffset: 80,

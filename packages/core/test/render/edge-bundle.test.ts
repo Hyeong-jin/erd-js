@@ -20,6 +20,7 @@ import {
 import type { Segment } from '../../src/render/render-data/edges.js';
 import { displayOrder } from '../../src/render/display-order.js';
 import { LIGHT_THEME } from '../../src/render/theme.js';
+import { columnRows } from '../support/column-rows.js';
 import { viewSchema } from '../support/view-schema.js';
 import {
   NARROW_GAP,
@@ -937,7 +938,7 @@ describe('옆면 공간 배정: 1차 검토 주문 왼쪽 사례와 부분 갱�
       groups: [],
       subjectAreas: [],
     };
-    const d = createRenderData(schema);
+    const d = createRenderData(columnRows(schema));
     const a = rectOf(d, 'A');
     const acBefore = laneXOf(d, 'ac');
     expect(d.laneRecord('ab')?.rank).toBe(0);

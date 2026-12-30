@@ -6,6 +6,7 @@
 //  - 그룹 G에 Q·P(P가 Q 위로 겹침), 그 둘과 겹치고 둘보다 위인 R(G 밖).
 // 대조용 데이터(lOnTop)는 L이 모델 순서 맨 끝이다(처음부터 L이 U를 포함한 모든 테이블 위).
 import type { Column, Relationship, Schema, Table } from '../../src/model/types.js';
+import { columnRows } from './column-rows.js';
 
 export const LAYER = {
   K: 'lay_K',
@@ -144,7 +145,7 @@ export function layeringParts(options: LayeringOptions = {}): {
 
 /** 층 판정 시험 데이터만 든 모델 */
 export function layeringSchema(options: LayeringOptions = {}): Schema {
-  return { version: 1, ...layeringParts(options), subjectAreas: [] };
+  return columnRows({ version: 1, ...layeringParts(options), subjectAreas: [] });
 }
 
 /** 벤치마크 데이터에 층 판정 테이블을 더한다(AC-ENG-013 (6) 테이블 1,000·10,000개 두 벌). 벤치마크 위치와 겹치지 않게 음수 쪽에 둔다 */

@@ -1,8 +1,8 @@
 // 렌더링 데이터 단위 시험용 작은 모델 (SPEC-ENGINE-001 M3).
 // 테이블 셋(위치 있음 둘, 없음 하나), 관계 둘(member → orders 비식별, member 자기 참조 식별).
-import type { Schema } from '../../src/model/index.js';
+import { columnRows } from './column-rows.js';
 
-export const smallSchema: Schema = {
+export const smallSchema = columnRows({
   version: 1,
   tables: [
     {
@@ -75,4 +75,4 @@ export const smallSchema: Schema = {
   ],
   groups: [],
   subjectAreas: [],
-};
+});

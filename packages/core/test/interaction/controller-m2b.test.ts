@@ -161,17 +161,23 @@ describe('T-040 관계 만들기 드래그', () => {
   });
 
   it('거부되면 모델은 그대로이고 마지막 포인터 위치 기준으로 이유를 띄운다', () => {
-    const schema = connectSchema();
-    // C에 PK가 없으면 관계 만들기가 거부된다("has no key columns")
-    const c = schema.tables[2];
-    if (!c) throw new Error('no C');
-    c.columns = c.columns.map((col) => ({ ...col, primaryKey: false }));
-    const m = setup(schema);
+    const m = setup(connectSchema());
+    // A → C가 식별이면 C → A 식별은 고리라 거부된다
+    m.store.execute({
+      type: 'addRelationship',
+      relationship: {
+        parentTableId: 'A',
+        childTableId: 'C',
+        identifying: true,
+        parentCardinality: 'one',
+        childCardinality: 'zeroOrMany',
+      },
+    });
+    m.ui.setConnectPreset('identifying');
     const before = m.json();
     const to = m.rowPoint('A', 1, 60);
     m.drag(m.grab('C'), to);
     expect(m.json()).toBe(before);
-    expect(m.store.canUndo()).toBe(false);
     expect(m.rejections).toHaveLength(1);
     expect(m.rejections[0]?.message).not.toBe('');
     expect(m.rejections[0]?.anchor).toEqual({ kind: 'pointer', x: to.x, y: to.y });

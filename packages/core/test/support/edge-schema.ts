@@ -13,6 +13,7 @@
 // 1280×800 화면에 배율 1(가까이 단계, 컬럼 글자 12px), 화면 왼쪽 위 (0, 0)으로 모두 보이게 놓는다.
 // 단위 시험과 브라우저 시험 페이지(e2e/support/harness-entry.ts)가 함께 쓴다.
 import type { Column, Notation, Schema } from '../../src/model/types.js';
+import { columnRows } from './column-rows.js';
 
 const col = (
   id: string,
@@ -29,7 +30,7 @@ const col = (
   primaryKey: opts.pk ?? false,
 });
 
-export const edgeSchema: Schema = {
+export const edgeSchema = columnRows({
   version: 1,
   tables: [
     {
@@ -312,7 +313,7 @@ export const edgeSchema: Schema = {
   ],
   groups: [],
   subjectAreas: [],
-};
+});
 
 /** 옆면 공간 공유 테이블 S(AC-ENG-008 Given, T-077) */
 export const SHARED_SPACE = {
@@ -339,6 +340,11 @@ export function narrowPairPosition(n1: { x: number; w: number }): { x: number; y
 export function edgeSchemaWithNotation(notation: Notation): Schema {
   return {
     ...edgeSchema,
-    view: { names: 'logical', notation, visibleFields: ['type', 'pk', 'nn'] },
+    view: {
+      names: 'logical',
+      notation,
+      visibleFields: ['type', 'pk', 'nn'],
+      relationshipSides: false,
+    },
   };
 }

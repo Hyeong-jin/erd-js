@@ -402,12 +402,20 @@ describe('AC-REL-013 놓는 곳의 뜻과 만든 뒤 (REQ-REL-013, design.md §9
     expect(m.json()).toBe(before);
   });
 
-  it('만들기 명령이 거부되면(부모에 PK 없음) 이유를 띄우고 선택을 바꾸지 않는다', () => {
+  it('만들기 명령이 거부되면(식별 고리) 이유를 띄우고 선택을 바꾸지 않는다', () => {
     const schema = rel013Schema();
-    const t = schema.tables.find((x) => x.id === 't');
-    if (!t) throw new Error('no t');
-    t.columns = t.columns.map((c) => ({ ...c, primaryKey: false }));
     const m = setupInteraction(schema);
+    m.store.execute({
+      type: 'addRelationship',
+      relationship: {
+        parentTableId: 'cz',
+        childTableId: 't',
+        identifying: true,
+        parentCardinality: 'one',
+        childCardinality: 'zeroOrMany',
+      },
+    });
+    m.ui.setConnectPreset('identifying');
     const before = m.json();
     const start = m.grab('t');
     m.gesture([start, { x: start.x + 40, y: start.y + 200 }, m.headerPoint('cz')]);

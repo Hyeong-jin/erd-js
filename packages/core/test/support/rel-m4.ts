@@ -7,6 +7,7 @@ import type {
   Table,
 } from '../../src/model/types.js';
 import { rel015Schema } from './rel-m3.js';
+import { columnRows } from './column-rows.js';
 
 const col = (tableId: string, name: string, primaryKey = false): Column => ({
   id: `${tableId}.${name}`,
@@ -43,13 +44,8 @@ export const m4Rel = (
   ...(route ? { route } : {}),
 });
 
-export const m4Schema = (tables: Table[], relationships: Relationship[]): Schema => ({
-  version: 1,
-  tables,
-  relationships,
-  groups: [],
-  subjectAreas: [],
-});
+export const m4Schema = (tables: Table[], relationships: Relationship[]): Schema =>
+  columnRows({ version: 1, tables, relationships, groups: [], subjectAreas: [] });
 
 /** AC-REL-020 (가): 가로 범위가 겹친 두 테이블(P 위, C 아래)의 관계 r */
 export const overlapScene = (route?: RelationshipRoute): Schema =>
@@ -98,32 +94,30 @@ export const labelScene = (relationshipLabels?: boolean): Schema => {
     ...r,
     ...extra,
   });
-  return {
-    ...m4Schema(
-      [
-        m4Table('P1', 0, 0),
-        m4Table('A', 500, 100),
-        m4Table('P2', 0, 400),
-        m4Table('B', 500, 500),
-        m4Table('P3', 0, 800),
-        m4Table('C', 500, 900),
-        m4Table('P4', 0, 1200),
-        m4Table('D1', 500, 1100),
-        m4Table('D2', 500, 1450),
-        m4Table('P5', 0, 1800),
-        m4Table('E', 60, 1950),
-      ],
-      [
-        withText(m4Rel('ph', 'P1', 'A'), { phrase: { parent: 'has', child: 'of' } }),
-        withText(m4Rel('nm', 'P2', 'B'), { name: 'owns' }),
-        m4Rel('no', 'P3', 'C'),
-        withText(m4Rel('tr1', 'P4', 'D1'), { phrase: { parent: 'x' } }),
-        withText(m4Rel('tr2', 'P4', 'D2'), { phrase: { parent: 'y' } }),
-        withText(m4Rel('sh', 'P5', 'E'), { phrase: { parent: 'z' } }),
-      ],
-    ),
-    ...(relationshipLabels === undefined
-      ? {}
-      : { view: { names: 'logical' as const, notation: 'ie' as const, relationshipLabels } }),
-  };
+  const scene = m4Schema(
+    [
+      m4Table('P1', 0, 0),
+      m4Table('A', 500, 100),
+      m4Table('P2', 0, 400),
+      m4Table('B', 500, 500),
+      m4Table('P3', 0, 800),
+      m4Table('C', 500, 900),
+      m4Table('P4', 0, 1200),
+      m4Table('D1', 500, 1100),
+      m4Table('D2', 500, 1450),
+      m4Table('P5', 0, 1800),
+      m4Table('E', 60, 1950),
+    ],
+    [
+      withText(m4Rel('ph', 'P1', 'A'), { phrase: { parent: 'has', child: 'of' } }),
+      withText(m4Rel('nm', 'P2', 'B'), { name: 'owns' }),
+      m4Rel('no', 'P3', 'C'),
+      withText(m4Rel('tr1', 'P4', 'D1'), { phrase: { parent: 'x' } }),
+      withText(m4Rel('tr2', 'P4', 'D2'), { phrase: { parent: 'y' } }),
+      withText(m4Rel('sh', 'P5', 'E'), { phrase: { parent: 'z' } }),
+    ],
+  );
+  return relationshipLabels === undefined
+    ? scene
+    : columnRows({ ...scene, view: { names: 'logical', notation: 'ie', relationshipLabels } });
 };
