@@ -31,7 +31,7 @@ const ddl = createDdlAdapter('postgresql', runtime.ddlOptions()).serialize(schem
 - **문서 데이터**: 플러그인 데이터는 기존 `@meta`·`@ext` 안 예약 키 `plugins` 아래 플러그인 id별로 들어갑니다. 새 `.erd` 줄 종류는 없습니다. 문서가 쓰는 플러그인이 실리지 않았으면 `missingPlugins`가 경고하고, DDL 내보내기는 `-- erd-js: plugin <id> is not loaded; its DDL is not included` 줄을 씁니다.
 - **점검**: `runtime.runChecks(schema)`가 플러그인 점검을 돌립니다. 기본 시간 한도는 500 ms(`checkTimeLimitMs`)이고 끝난 뒤에 판정하므로, 무한 반복이나 긴 동기 작업은 막지 못합니다.
 - **도메인 플러그인**(`packages/plugin-domain`): 도메인 사본을 문서에 두고 컬럼을 잇습니다. 점검 코드 `@erd-js/plugin-domain:type-mismatch`·`:missing-domain`·`:name-conflict`, 복사·붙여넣기 때 도메인 함께 나르기, ENUM DDL(PostgreSQL `CREATE TYPE … AS ENUM`, MySQL `ENUM(…)`, 나머지는 `CHECK (… IN (…))`)을 냅니다. 도메인을 고치는 화면은 아직 없습니다.
-- **번들**: `@erd-js/core/plugins` gzip 12,109 B(화면 몫 포함), `@erd-js/ddl/extend` 11,687 B, 도메인 `core.mjs` 2,330 B, `web.mjs` 3,286 B입니다.
+- **번들**: `@erd-js/core/plugins` gzip 12,109 B(화면 몫 포함), `@erd-js/ddl/extend` 11,818 B, 도메인 `core.mjs` 2,330 B, `web.mjs` 3,286 B입니다.
 - **알려진 한계**: 비동기 처리기의 오류는 가두지 못합니다. VS Code 1.74 확장 호스트(Node 16.14)와 VS Code에서 싣기는 시험하지 않았습니다.
 
 ### 플러그인 화면
