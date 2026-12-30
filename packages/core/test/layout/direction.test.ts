@@ -172,3 +172,36 @@ describe('부모는 앞 층 (AC-LAY-006)', () => {
     }
   });
 });
+
+describe('납작한 테이블: 접으면 비가 나빠지는 층은 접지 않는다', () => {
+  it('이름만 있는 테이블 넷(Mermaid 공식 주문 예제)을 한 줄로 쌓지 않고 같은 층 둘을 나란히 놓는다', () => {
+    const layout = input(
+      ['CUSTOMER', 'ORDER', 'LINE_ITEM', 'DELIVERY_ADDRESS'],
+      [180, 43],
+      [
+        ['CUSTOMER', 'ORDER'],
+        ['ORDER', 'LINE_ITEM'],
+        ['CUSTOMER', 'DELIVERY_ADDRESS'],
+      ],
+    );
+    const result = layoutTables(layout);
+    const top = (i: number): number => result.positions[2 * i + 1] as number;
+    expect(top(1)).toBe(top(3));
+    expect(bounds(layout, result)).toEqual({ width: 400, height: 289 });
+    expect(countOverlaps(result.positions, layout)).toBe(0);
+  });
+
+  it('서로 이어지지 않은 묶음 둘은 위아래로 쌓지 않고 나란히 놓는다', () => {
+    const layout = input(
+      ['A', 'B', 'C', 'D'],
+      [120, 30],
+      [
+        ['A', 'B'],
+        ['C', 'D'],
+      ],
+    );
+    const result = layoutTables(layout);
+    expect(bounds(layout, result)).toEqual({ width: 320, height: 140 });
+    expect(countOverlaps(result.positions, layout)).toBe(0);
+  });
+});

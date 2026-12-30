@@ -299,7 +299,23 @@ export function layeredComponent(
     return { width: length, height: depth - GAP_LAYER };
   };
   // 줄 감싸기 한도(D-4): 위→아래 max(가장 넓은 폭, √(넓이×T)), 왼쪽→오른쪽 max(가장 큰 높이, √(넓이/T))
-  const down = place(w, h, Math.max(widest, Math.sqrt(area * TARGET_ASPECT)), x, y);
+  let down = place(w, h, Math.max(widest, Math.sqrt(area * TARGET_ASPECT)), x, y);
+  // 납작한 테이블은 넓이로 정한 한도가 층 간격을 모자라게 셈해, 나란히 놓을 층까지 한 줄로 쌓는다.
+  // 한 줄로만 쌓였으면 접지 않은 배치도 해 보고, 비 거리가 더 작을 때 그것을 쓴다.
+  if (typeof down !== 'string' && down.width === widest && k > layerCount) {
+    const { width, height } = down;
+    const flat = place(w, h, Infinity, key, pos);
+    if (
+      typeof flat !== 'string' &&
+      aspectDistance(flat.width, flat.height) < aspectDistance(width, height) - 1e-9
+    ) {
+      down = flat;
+      for (const v of nodes) {
+        x[v] = key[v] as number;
+        y[v] = pos[v] as number;
+      }
+    }
+  }
   if (typeof down === 'string') return stop(times, 'coordinate', deadline, down, clock);
   exceeded = deadline.check();
   if (exceeded) return stop(times, 'coordinate', deadline, exceeded, clock);
