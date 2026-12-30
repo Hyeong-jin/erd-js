@@ -2186,11 +2186,15 @@ export function createInteraction(
       case 'contextMenu':
         keyboardMenu();
         return true;
-      case 'connect':
-        // 테이블 수준 초점일 때만. 읽기 전용이면 목록을 열지 않는다(REQ-REL-019)
-        if (readOnly || focus?.kind !== 'table') return false;
-        host.connectRequest?.(focus.id);
+      case 'connect': {
+        // 고른 테이블 하나(마우스로 고르면 초점이 따라오지 않는다), 없으면 테이블 수준 초점. 읽기 전용이면 목록을 열지 않는다(REQ-REL-019)
+        const items = selection.items();
+        const only = items.length === 1 ? items[0] : undefined;
+        const at = only?.kind === 'table' ? only : focus;
+        if (readOnly || at?.kind !== 'table') return false;
+        host.connectRequest?.(at.id);
         return true;
+      }
       case 'delete':
         if (readOnly) return false;
         // 추가 자리의 선택은 테이블이지만 지우지 않는다. 칸 수준은 그 칸의 값만 지운다(SPEC-UI-003 design.md §2.3)

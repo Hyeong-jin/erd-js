@@ -106,6 +106,26 @@ describe('AC-REL-017 KeyR 목록 요청 (connectrequest 알림, REQ-REL-017)', (
     expect(none.ui.keyDown({ key: 'r', code: 'KeyR' })).toBe(false);
     expect([...m.connectRequests, ...none.connectRequests]).toEqual([]);
   });
+
+  it('마우스로 테이블 하나를 골랐으면 키보드 초점과 상관없이 그 테이블로 연다', () => {
+    const m = setupInteraction(rel015Schema());
+    m.ui.select([{ kind: 'table', id: 'p1' }]);
+    expect(m.ui.keyDown({ key: 'ㄱ', code: 'KeyR' })).toBe(true);
+    m.ui.setFocus('p1');
+    m.ui.select([{ kind: 'table', id: 'c' }]);
+    expect(m.ui.keyDown({ key: 'r', code: 'KeyR' })).toBe(true);
+    expect(m.connectRequests).toEqual(['p1', 'c']);
+  });
+
+  it('테이블을 여럿 골랐고 테이블 초점이 없으면 알림이 없다', () => {
+    const m = setupInteraction(rel015Schema());
+    m.ui.select([
+      { kind: 'table', id: 'p1' },
+      { kind: 'table', id: 'c' },
+    ]);
+    expect(m.ui.keyDown({ key: 'r', code: 'KeyR' })).toBe(false);
+    expect(m.connectRequests).toEqual([]);
+  });
 });
 
 describe('AC-REL-019 읽기 전용', () => {
