@@ -88,16 +88,16 @@ context.subscriptions.push(
 
 아래 동작은 VS Code 명령이라 VS Code의 바로 가기 키 설정에서 바꿀 수 있습니다. 명령 팔레트에서도 "ERD:"로 찾아 실행합니다.
 
-| 명령                       | 기본 키 (macOS / 그 밖)     |
-| -------------------------- | --------------------------- |
-| ERD: AI에게 요청           | Cmd+K / Ctrl+K              |
-| ERD: 선택 삭제             | Delete, Backspace           |
-| ERD: 모두 선택             | Cmd+A / Ctrl+A              |
-| ERD: 메뉴 열기             | Shift+F10                   |
-| ERD: 관계 만들기 목록 열기 | R (테이블에 초점이 있을 때) |
-| ERD: 전체 보기             | Shift+1                     |
-| ERD: 선택 영역 맞춰 보기   | Shift+2                     |
-| ERD: 확대, ERD: 축소       | 없음 (직접 정해 쓰세요)     |
+| 명령                       | 기본 키 (macOS / 그 밖) |
+| -------------------------- | ----------------------- |
+| ERD: AI에게 요청           | Cmd+K / Ctrl+K          |
+| ERD: 선택 삭제             | Delete, Backspace       |
+| ERD: 모두 선택             | Cmd+A / Ctrl+A          |
+| ERD: 메뉴 열기             | Shift+F10               |
+| ERD: 관계 만들기 목록 열기 | R (테이블을 골랐을 때)  |
+| ERD: 전체 보기             | Shift+1                 |
+| ERD: 선택 영역 맞춰 보기   | Shift+2                 |
+| ERD: 확대, ERD: 축소       | 없음 (직접 정해 쓰세요) |
 
 키를 바꾸는 방법:
 
