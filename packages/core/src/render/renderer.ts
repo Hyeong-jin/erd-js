@@ -425,6 +425,9 @@ export function createRenderer(gl: WebGL2RenderingContext, options: RendererOpti
       // 그리는 관계선을 가린다(그리기 호출 수는 그대로). 선을 다 그린 뒤 깊이를 지운다.
       // 접힌 그룹이 없으면 선 층은 깊이를 쓰지 않는다
       let folded = false;
+      // 상자의 둥근 자리는 덮개를 불투명도로 낸다(line-rule.ts DEVICE_BOX_GLSL): 그룹 상자부터 표 층 끝까지 혼합을 켜 둔다
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       for (let g = 0; g < data.groups.count; g++) folded ||= data.isFolded(g);
       if (data.groups.live > 0) {
         if (folded) {
@@ -435,8 +438,6 @@ export function createRenderer(gl: WebGL2RenderingContext, options: RendererOpti
         groupBoxes.draw(viewUniforms, band, data.groups.count, theme, data.titleScale);
         if (folded) gl.depthMask(false);
       }
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       recorder?.setPipeline('edge');
       recorder?.recordStrokeWidth('edge', edgeWidth);
       if (far) {
@@ -457,16 +458,12 @@ export function createRenderer(gl: WebGL2RenderingContext, options: RendererOpti
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
       gl.depthMask(true);
-      gl.disable(gl.BLEND);
       // 표 층 첫머리: 캔버스 앞 층 물건(초점 물건은 맨 끝)을 물건마다 깊이 m × s(모든 테이블보다 가까움, 뒤에 그릴수록 가까움)로 쓴다.
       // 테이블 상자·행·기호·글리프(LEQUAL)와 그림자(LESS)가 그 아래에서 진다. 앞 층 물건 글은 제 물건 바로 위 깊이로 글리프 호출에
       // 들어가, 뒤에 그린 칠한 물건 아래에서는 픽셀 단위로 가려진다(design.md §6.2, canvasDepths)
       if (canvasObjects && canvas.frontCount > 0) {
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         recorder?.setPipeline('canvas-object');
         canvasObjects.draw(viewUniforms, true, canvas.frontCount);
-        gl.disable(gl.BLEND);
       }
       recorder?.setPipeline('table-box');
       tableBoxes.draw(viewUniforms, band, tableList.count, theme);
@@ -475,8 +472,6 @@ export function createRenderer(gl: WebGL2RenderingContext, options: RendererOpti
         recorder?.setPipeline('row');
         rows.draw(viewUniforms, band, rowList.count, theme);
       }
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       if (!far) {
         recorder?.setPipeline('symbol');
         symbols.draw(viewUniforms, data.symbols.count);

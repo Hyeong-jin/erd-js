@@ -148,18 +148,17 @@ export function createOverviewPipeline(
       // 캔버스 물건만 있는 문서도 그린다(내용 범위가 물건을 담는다, SPEC-CANVAS-001)
       if (fit && (data.tables.count > 0 || objects)) {
         const view: ViewUniforms = { ...fit, cssWidth, cssHeight };
-        gl.disable(gl.BLEND);
+        // 상자의 둥근 자리는 덮개를 불투명도로 낸다. 상자는 장치 픽셀 격자에 맞춘다(rx·ry, line-rule.ts DEVICE_BOX_GLSL)
+        const boxView: ViewUniforms = { ...view, rx: pixelRatio, ry: pixelRatio };
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         // 그룹 상자를 테이블 아래에 먼저 그린다(본 캔버스와 같은 순서)
-        if (data.groups.live > 0) ensureGroups().draw(view, 'near', data.groups.count, theme, 0);
+        if (data.groups.live > 0) ensureGroups().draw(boxView, 'near', data.groups.count, theme, 0);
         // 캔버스 물건 상자·선(SPEC-CANVAS-001 REQ-CAN-021): 글 없이 한 번(그리기 호출 +1). 두 층 모두 테이블 아래에 먼저 그려
         // 테이블 상자가 늘 다 보인다(2026-12-09 사용자 결정). 굵기는 미니맵 배율을 따르고 점선·그림자는 없다(canvas-object.ts u_overview)
-        if (objects) {
-          gl.enable(gl.BLEND);
-          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-          objects(view);
-          gl.disable(gl.BLEND);
-        }
-        if (data.tables.count > 0) pipeline.draw(view, 'overview', data.tables.count, theme);
+        if (objects) objects(view);
+        if (data.tables.count > 0) pipeline.draw(boxView, 'overview', data.tables.count, theme);
+        gl.disable(gl.BLEND);
       }
       gl.disable(gl.SCISSOR_TEST);
     },

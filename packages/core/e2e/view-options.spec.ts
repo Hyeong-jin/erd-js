@@ -422,9 +422,9 @@ function borderSamples(image: RgbaImage, r: TableState['rect']) {
   const right = Math.ceil(r.x + r.w - 1.5);
   const top = Math.floor(r.y + 0.5);
   const bottom = Math.ceil(r.y + r.h - 1.5);
-  // 본문 첫 행 위쪽 4 px(도킹 노치·관계선이 붙는 행 가운데 ± 3을 피함), 아래는 왼쪽에서 4 px 안
+  // 본문 첫 행 위쪽 4 px(도킹 노치·관계선이 붙는 행 가운데 ± 3을 피함), 아래는 둥근 모서리(반지름 6)를 지난 왼쪽에서 8 px 안
   const bodyY = Math.floor(r.y + 30 + 4);
-  const bottomX = Math.floor(r.x + 4);
+  const bottomX = Math.floor(r.x + 8);
   const headerX = Math.floor(r.x + r.w / 2);
   return {
     left: [0, 1, 2].map((d) => pixelOf(image, left + d, bodyY)),

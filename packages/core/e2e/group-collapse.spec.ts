@@ -70,9 +70,9 @@ test('AC-EDIT-004 [F-51] 삼각형 누름으로 접고 펴기 (1)(2)(5), 실행 
   await frames(page);
   const before = JSON.stringify(await model(page));
   const b = await groupRect(page, 'g1');
-  // 펼친 탭: 셰브론 ˅ 꼭짓점(15, −12.5)를 덮는 점(15, −13)이 제목색(group-box.ts 두 선분, 굵기 1.6)
+  // 펼친 탭: 셰브론 ˅ 꼭짓점(15, −12.5)를 덮는 점(15, −13)이 제목색(group-box.ts 두 선분, 굵기 1.6, 가장자리가 부드러워 채널 16까지 허용)
   let img = await shot(page, 'expanded');
-  expect(near(pixel(img, b.left + 15, b.top - 13), TITLE_DARK), '▾ 제목색').toBe(true);
+  expect(near(pixel(img, b.left + 15, b.top - 13), TITLE_DARK, 16), '▾ 제목색').toBe(true);
   // (1) 접기
   await click(page, await triangle(page));
   expect(await collapsedOf(page, 'g1')).toBe(true);
@@ -82,8 +82,8 @@ test('AC-EDIT-004 [F-51] 삼각형 누름으로 접고 펴기 (1)(2)(5), 실행 
   img = await shot(page, 'collapsed');
   // 셰브론 › 꼭짓점(가운데에서 오른쪽 2.5, 위 1.5)이 제목색, 그 오른쪽 위는 바탕
   const c = await triangle(page);
-  expect(near(pixel(img, c.x + 2, c.y - 1.5), TITLE_DARK), '▸ 제목색').toBe(true);
-  expect(near(pixel(img, c.x + 4, c.y - 4), TITLE_DARK), '▸ 밖').toBe(false);
+  expect(near(pixel(img, c.x + 2, c.y - 1.5), TITLE_DARK, 16), '▸ 제목색').toBe(true);
+  expect(near(pixel(img, c.x + 4, c.y - 4), TITLE_DARK, 16), '▸ 밖').toBe(false);
   const name = await page.evaluate(() => window.erdUiParts.nameRect('g1'));
   expect(name?.x).toBeGreaterThan(0);
   expect(await selection(page)).toEqual([]);
