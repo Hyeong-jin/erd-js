@@ -2,6 +2,7 @@
 // 단위 시험과 브라우저 시험 페이지가 같은 장면을 쓴다.
 import type { Column, Schema, Table } from '../../src/model/types.js';
 import { s0Schema } from './rel-m2.js';
+import { columnRows } from './column-rows.js';
 
 const col = (tableId: string, name: string, dataType: string, primaryKey = false): Column => ({
   id: `${tableId}.${name}`,
@@ -24,7 +25,7 @@ const table = (id: string, x: number, y: number, columns: Column[]): Table => ({
  */
 export function rel015Schema(): Schema {
   const s0 = s0Schema();
-  return {
+  return columnRows({
     ...s0,
     tables: [
       ...s0.tables,
@@ -48,7 +49,7 @@ export function rel015Schema(): Schema {
         childCardinality: 'zeroOrMany',
       },
     ],
-  };
+  });
 }
 
 /** AC-REL-017 장면: rel015Schema에서 주제 영역 필터로 g를 숨긴 장면 */
@@ -57,13 +58,13 @@ export function rel017Schema(): Schema {
   return {
     ...s,
     subjectAreas: [{ id: 'sa', name: 'sa', tableIds: ['p1', 'p2', 'c', 'c2', 'p3'] }],
-    view: { names: 'physical', notation: 'ie', subjectAreaId: 'sa' },
+    view: { names: 'physical', notation: 'ie', subjectAreaId: 'sa', relationshipSides: false },
   };
 }
 
 /** AC-REL-018 장면: 대상 mssql, 연결 cc.a와 소유 cc.b를 함께 가진 관계 cpcc(부모 cp(a, b)) */
 export function rel018Schema(): Schema {
-  return {
+  return columnRows({
     version: 1,
     target: 'mssql',
     tables: [
@@ -90,5 +91,5 @@ export function rel018Schema(): Schema {
     ],
     groups: [],
     subjectAreas: [],
-  };
+  });
 }

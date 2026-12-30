@@ -4,6 +4,7 @@
 // AC-ENG-014 시험(관계 만들기 드래그)은 같은 모양에 테이블 이름만 A·B·C로 바꾼 connectSchema를 쓴다.
 // 단위 시험과 브라우저 시험 페이지(e2e/support/harness-entry.ts)가 함께 쓴다.
 import type { Schema } from '../../src/model/types.js';
+import { columnRows } from './column-rows.js';
 
 export function keyboardSchema(): Schema {
   return {
@@ -104,7 +105,7 @@ export function keyboardSchema(): Schema {
  * A의 PK 행에서 C의 컬럼으로 끌면 A → C 관계와 C의 FK 컬럼이 생긴다. B → A를 식별로 만들면 식별 고리라 거부된다.
  */
 export function connectSchema(): Schema {
-  return {
+  return columnRows({
     version: 1,
     tables: [
       {
@@ -177,5 +178,5 @@ export function connectSchema(): Schema {
     ],
     groups: [],
     subjectAreas: [],
-  };
+  });
 }

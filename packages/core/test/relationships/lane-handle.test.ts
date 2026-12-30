@@ -381,7 +381,10 @@ describe('네 변에 나눠 붙인 선 끌기 (2026-12-28 사용자 결정)', ()
     m.ui.doubleClick(middle(m, m.ui.laneHandles()[0]?.rect));
     expect(relOf(m, 'r')?.route).toEqual({ laneOffset: 120 });
     m.store.undo();
-    m.store.execute({ type: 'setView', view: { names: 'both', notation: 'ie' } });
+    m.store.execute({
+      type: 'setView',
+      view: { names: 'both', notation: 'ie', relationshipSides: false },
+    });
     m.data.setSchema(m.store.getSchema());
     m.data.refreshView();
     const p = m.data.tables.rect(m.data.tables.indexOf('P'));

@@ -39,7 +39,7 @@ describe('보기 설정 읽기', () => {
       tableShadow: true,
       // SPEC-REL-001 M4 개정 A9: 관계 라벨(키 없음 = 끔)
       relationshipLabels: false,
-      relationshipSides: false,
+      relationshipSides: true,
     });
     expect(v.tableShadow).toBe(true);
     expect(v.relationshipLabels).toBe(false);

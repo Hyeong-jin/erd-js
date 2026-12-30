@@ -201,7 +201,7 @@ function randomScene(seed: number): Schema {
       ...(route ? { route } : {}),
     };
   });
-  return { version: 1, tables, relationships, groups: [], subjectAreas: [] };
+  return m4Schema(tables, relationships);
 }
 
 describe('AC-REL-020 (사) 무작위 1,000 시드 (렌더링 데이터)', () => {

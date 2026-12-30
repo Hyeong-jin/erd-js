@@ -13,6 +13,7 @@ import type { Column, Relationship, Schema, Table, Viewport } from '../../src/mo
 import { createRenderData, HEADER_HEIGHT, ROW_HEIGHT } from '../../src/render/render-data/index.js';
 import { createSpatialIndex } from '../../src/render/spatial-index/index.js';
 import { syncStore } from '../../src/render/store-sync.js';
+import { columnRows } from './column-rows.js';
 
 const col = (
   tableId: string,
@@ -99,7 +100,7 @@ const rel = (id: string, child: string, childCol: string): Relationship => ({
  * 자식 k1~k3은 h의 오른쪽에 위아래로 놓는다
  */
 export function rel014Schema(): Schema {
-  return {
+  return columnRows({
     version: 1,
     tables: [
       table('h', 0, 160, [col('h', 'id', 'INT', true)]),
@@ -115,7 +116,7 @@ export function rel014Schema(): Schema {
     ],
     groups: [],
     subjectAreas: [],
-  };
+  });
 }
 
 /** DOM 없이 정규화한 입력을 넣는 상호작용 묶음. 화면 상태 기본 x = y = -100, 배율 1 → 화면 = 월드 + 100. 캔버스 1600 × 900 */

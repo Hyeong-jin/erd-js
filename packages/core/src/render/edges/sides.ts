@@ -207,6 +207,8 @@ export function routeSides(
       if (x0 === x1 && y0 === y1) continue;
       segments.push([x0, y0, x1, y1]);
     }
+    // 맞닿은 테이블의 두 끝이 한 점이면 길이 없는 경로가 나온다. 그릴 선이 없으므로 돌아가는 길을 고른다
+    if (segments.length === 0) return;
     let cost = pathCost(segments);
     for (const s of segments) if (crossesRect(s, p) || crossesRect(s, c)) cost += BLOCKED;
     const [first, end] = [all[1], all[all.length - 2]] as [[number, number], [number, number]];
