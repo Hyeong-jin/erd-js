@@ -17,6 +17,7 @@ import { colorSwatches, type ColorSwatches } from './color-picker.js';
 import { attachConnectList } from './connect-list.js';
 import { el, placeAt, wrapIndex } from './dom.js';
 import { showKey, type ShownAction } from './keys.js';
+import { foldCommand, isFoldedNow } from '../model/fold.js';
 import type { UiLabels } from './labels.js';
 import { findElement, readModel } from './model.js';
 import { commandItems, pluginCommands, targetOf } from './plugin-commands.js';
@@ -314,11 +315,13 @@ function entriesOf(editor: ErdEditor, id: string | null, x = 0, y = 0): MenuEntr
     ];
   }
   // 그룹: 제목 바꾸기(인라인 편집기), 테두리색·바탕색 바꾸기(색 견본 창), 그룹 삭제
-  // 접기·펼치기(SPEC-EDIT-001 REQ-EDIT-004): updateGroup 하나. 펼치기는 collapsed 키를 지운다.
+  // 접기·펼치기(SPEC-EDIT-001 REQ-EDIT-004): 지금 탭의 접힘만 바꾸는 명령 하나(model/fold.ts).
   // 그룹 삭제(SPEC-EDIT-001 REQ-EDIT-005): removeGroup 하나, 소속 테이블은 남고 그룹 없음이 된다.
   // 주석을 배열 글자 안에 두면 dist/ui.js에 남아 test:node 비ASCII 검사에 걸리므로 여기 둔다
   if (found?.kind === 'group') {
     const group = found.group;
+    const schema = readModel(editor);
+    const folded = isFoldedNow(schema, 'group', group);
     const colorOf = (key: 'color' | 'fill', label: string): PaletteRequest => ({
       label,
       current: group[key],
@@ -337,15 +340,9 @@ function entriesOf(editor: ErdEditor, id: string | null, x = 0, y = 0): MenuEntr
         run: { palette: colorOf('fill', L.fillColor) },
       },
       {
-        label: group.collapsed === true ? L.expandGroup : L.collapseGroup,
+        label: folded ? L.expandGroup : L.collapseGroup,
         action: 'collapse-group',
-        run: {
-          command: {
-            type: 'updateGroup',
-            groupId: group.id,
-            set: { collapsed: group.collapsed === true ? undefined : true },
-          },
-        },
+        run: { command: foldCommand(schema, 'group', group.id, !folded) },
       },
       {
         label: L.deleteGroup,

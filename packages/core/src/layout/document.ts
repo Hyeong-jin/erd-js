@@ -2,6 +2,7 @@
 // 스키마를 받아 바탕 탭 자리와 영역 탭 자리를 채운 새 스키마를 돌려준다. 입력은 바꾸지 않는다.
 // 편집기는 이 함수를 부르지 않는다(지금 경로 유지). 같은 배치 함수(layoutPending·layoutTables)를 쓰므로 결과 규칙은 같다.
 import type { Position, Schema, SubjectArea, Table } from '../model/types.js';
+import { foldedAs } from '../model/fold.js';
 import { getOwn, setOwn } from '../model/own-property.js';
 import type { LayoutBudgets } from './budget.js';
 import { buildLayoutInput } from './input.js';
@@ -81,7 +82,10 @@ export function layoutDocument(
   let placedAreaPositions = 0;
   const subjectAreas = schema.subjectAreas.map((area): SubjectArea => {
     const members = new Set(area.tableIds);
-    const scoped: Schema = { ...schema, tables: schema.tables.filter((t) => members.has(t.id)) };
+    const scoped: Schema = {
+      ...schema,
+      tables: schema.tables.filter((t) => members.has(t.id)).map((t) => foldedAs('table', t, area)),
+    };
     const placed = place(scoped, (t) => getOwn(area.positions, t.id), options);
     if (placed.length === 0) return area;
     const positions: Record<string, Position> = { ...area.positions };

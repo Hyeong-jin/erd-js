@@ -3,6 +3,7 @@
 // 대상 테이블(M5, design.md §16.2): 엔진 초점이 컬럼·추가 자리인 테이블, 없으면 칸 편집 세션의 테이블(선택만으로는 보이지 않음). 읽기 전용, 접힌 테이블,
 // 테이블 이름이 그려지지 않음, 마지막 컬럼 이름 칸이 그려지지 않음이면 숨긴다. 추가 자리면 data-erd-active로 강조한다(DOM 초점은 옮기지 않음).
 import type { ErdEditor } from '../editor/types.js';
+import { isFoldedNow } from '../model/fold.js';
 import { el } from './dom.js';
 import type { UiLabels } from './labels.js';
 import { displayColumns, readModel } from './model.js';
@@ -66,7 +67,7 @@ export function addRow(
       const shown =
         table !== undefined &&
         box !== null &&
-        table.collapsed !== true &&
+        !isFoldedNow(readModel(editor), 'table', table) &&
         editor.getNameRect(table.id) !== null &&
         (!last || editor.getCellRect(last.id, 'name') !== null);
       tableId = shown ? table.id : null;

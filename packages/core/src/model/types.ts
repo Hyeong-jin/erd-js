@@ -202,6 +202,13 @@ export interface SubjectArea {
    * 없으면 탭 자리 없음(바탕 자리 Table.position을 쓴다). 빈 맵은 키 없음으로 정규화한다
    */
   positions?: Record<string, Position>;
+  /**
+   * 이 영역 탭에서 접힘이 기본값(Table.collapsed)과 다른 테이블: ID → 접힘. 키는 tableIds 안의 테이블 ID만이고, 없는 테이블은
+   * 기본값을 따른다. 빈 맵은 키 없음으로 정규화한다
+   */
+  collapsedTables?: Record<string, boolean>;
+  /** 이 영역 탭에서 접힘이 기본값(Group.collapsed)과 다른 그룹: ID → 접힘 */
+  collapsedGroups?: Record<string, boolean>;
   extra?: UnknownFields;
 }
 

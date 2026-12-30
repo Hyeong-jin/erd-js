@@ -52,7 +52,10 @@ export type RelationshipPatch = Patch<
 >;
 export type GroupPatch = Patch<Group, 'name' | 'color' | 'fill' | 'collapsed' | 'extra'>;
 // positions: 탭 자리(SPEC-AREA-001). tableIds에서 빠지는 테이블의 자리는 같은 명령에서 함께 빠진다
-export type SubjectAreaPatch = Patch<SubjectArea, 'name' | 'tableIds' | 'positions' | 'extra'>;
+export type SubjectAreaPatch = Patch<
+  SubjectArea,
+  'name' | 'tableIds' | 'positions' | 'collapsedTables' | 'collapsedGroups' | 'extra'
+>;
 /**
  * 캔버스 물건 부분 변경(SPEC-CANVAS-001 design.md §3). id·kind는 바꾸지 않는다. 종류가 받지 않는 필드는 거부한다.
  * 빈 글(`text: ""`)·거짓 깃발(`false`)은 키를 지운다

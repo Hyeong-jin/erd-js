@@ -25,7 +25,9 @@ type Field =
   | { key: string; kind: 'literal'; value: number }
   | { key: string; kind: 'object' | 'array'; spec: Spec; optional?: true }
   // 테이블 ID → 자리 맵(SPEC-AREA-001 탭 자리). 키 차례는 같은 객체의 `order` 배열(tableIds) 차례, 빈 맵은 키 없음
-  | { key: string; kind: 'positions'; order: string; optional: true };
+  | { key: string; kind: 'positions'; order: string; optional: true }
+  // ID → 참·거짓 맵(영역 탭의 접힘). 빈 맵은 키 없음
+  | { key: string; kind: 'flags'; optional: true };
 
 interface Spec {
   readonly fields: readonly Field[];
@@ -157,6 +159,8 @@ const SUBJECT_AREA = spec([
   { key: 'tableIds', kind: 'strings' },
   // 탭 자리(SPEC-AREA-001 design.md §2.1). 키가 tableIds 안인지는 명령(handlers.ts)과 검사(validate.ts)가 본다
   { key: 'positions', kind: 'positions', order: 'tableIds', optional: true },
+  { key: 'collapsedTables', kind: 'flags', optional: true },
+  { key: 'collapsedGroups', kind: 'flags', optional: true },
 ]);
 
 const VIEW = spec([
@@ -260,18 +264,22 @@ export type ObjectKind = keyof typeof KNOWN_FIELDS;
 /**
  * 옛 빌드가 모르는 필드(`extra`)로 보관했을 수 있는 알려진 필드(SPEC-REL-001 결정 D1, design.md §7.2).
  * 읽는 쪽이 `extra`에서 찾으면 코덱 규칙으로 검사해 필드로 올리고, `.erd` 쓰기는 이 필드를 `@ext` 줄에 함께 쓴다.
- * 보기 설정은 `relationshipLabels`(M4)와 `relationshipSides`, 컬럼은 꾸밈 `style`(SPEC-STYLE-001)이다
+ * 보기 설정은 `relationshipLabels`(M4)와 `relationshipSides`, 컬럼은 꾸밈 `style`(SPEC-STYLE-001),
+ * 주제 영역은 탭의 접힘이다
  */
 export const PROMOTED_FIELDS: Readonly<Partial<Record<ObjectKind, readonly string[]>>> = {
   relationship: ['constraintName', 'phrase', 'route'],
   view: ['relationshipLabels', 'relationshipSides'],
   column: ['style'],
+  // 영역 줄의 속성으로 쓰면 옛 빌드가 영역 줄 전체를 잃는다
+  subjectArea: ['collapsedTables', 'collapsedGroups'],
 };
 
 const SPEC_OF: Readonly<Partial<Record<ObjectKind, Spec>>> = {
   relationship: RELATIONSHIP,
   view: VIEW,
   column: COLUMN,
+  subjectArea: SUBJECT_AREA,
 };
 
 function promotedField(kind: ObjectKind, key: string): Field {
@@ -358,7 +366,9 @@ function decodeField(raw: unknown, field: Field, path: string, owner?: PlainObje
       // meta는 값을 해석하지 않고 그대로 보존한다(JSON.parse 결과는 이미 자기 속성만 가진다).
       return expectPlainObject(raw, path);
     case 'stringRecord':
-      return stringRecord(raw, path, false);
+      return typedRecord(raw, path, false, 'string');
+    case 'flags':
+      return nonEmpty(typedRecord(raw, path, false, 'boolean'));
     default:
       return checkScalar(raw, field, path);
   }
@@ -388,17 +398,25 @@ function positionMap(
 }
 
 /** 값이 모두 문자열인 객체를 자기 속성만 가진 새 객체로 복사한다. sorted면 키를 사전 순으로 쓴다 */
-function stringRecord(raw: unknown, path: string, sorted: boolean): PlainObject {
+function typedRecord(
+  raw: unknown,
+  path: string,
+  sorted: boolean,
+  type: 'string' | 'boolean',
+): PlainObject {
   const input = expectPlainObject(raw, path);
   const out: PlainObject = {};
   const keys = Object.keys(input);
   for (const key of sorted ? keys.sort() : keys) {
     const value = input[key];
-    if (typeof value !== 'string') fail(`${path}[${JSON.stringify(key)}]`, 'string');
+    if (typeof value !== type) fail(`${path}[${JSON.stringify(key)}]`, type);
     setOwn(out, key, value);
   }
   return out;
 }
+
+const nonEmpty = (map: PlainObject): PlainObject | undefined =>
+  Object.keys(map).length === 0 ? undefined : map;
 
 function encodeObject(value: unknown, s: Spec, path: string): PlainObject {
   const input = expectPlainObject(value, path);
@@ -444,7 +462,9 @@ function encodeField(raw: unknown, field: Field, path: string, owner?: PlainObje
     case 'record':
       return canonicalJson(expectPlainObject(raw, path), path);
     case 'stringRecord':
-      return stringRecord(raw, path, true);
+      return typedRecord(raw, path, true, 'string');
+    case 'flags':
+      return nonEmpty(typedRecord(raw, path, true, 'boolean'));
     case 'strings':
     case 'numbers':
       return [...(checkScalar(raw, field, path) as unknown[])];
@@ -536,6 +556,7 @@ function describeExpected(field: Field): string {
     case 'record':
     case 'stringRecord':
     case 'positions':
+    case 'flags':
       return 'object';
     default:
       return field.kind;

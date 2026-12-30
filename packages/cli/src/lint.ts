@@ -4,7 +4,7 @@
 // 심각도는 늘 warning, `elementKind`는 기존 값(table·column)만 쓴다(D2, JSON v1 계약).
 // M3은 겹침 검사(TABLE_OVERLAP·CANVAS_OBJECT_OVER_TABLE·GROUP_OVER_TABLE)를 더한다(design.md §5, REQ-AG2-008~011).
 import { unsupportedDefault } from '@erd-js/core/dialects';
-import { forEachOverlap, sizeViewOf, type SizeView } from '@erd-js/core/layout';
+import { foldedAs, forEachOverlap, sizeViewOf, type SizeView } from '@erd-js/core/layout';
 import { DATABASES, isDatabaseId } from '@erd-js/core/model';
 import type {
   CanvasBoxObject,
@@ -142,15 +142,17 @@ interface Tab {
 
 /** 탭마다 자리를 적은 테이블(design.md §5.1). 접힌 그룹의 소속과 그 탭에서 자리가 없는 테이블은 건너뛴다 */
 function tabsOf(schema: Schema): Tab[] {
-  const collapsedGroups = new Set(
-    schema.groups.filter((g) => g.collapsed === true).map((g) => g.id),
-  );
-  const shown = schema.tables.filter(
-    (t) => t.groupId === undefined || !collapsedGroups.has(t.groupId),
-  );
+  const shownIn = (area: SubjectArea | undefined): Table[] => {
+    const collapsedGroups = new Set(
+      schema.groups.filter((g) => foldedAs('group', g, area).collapsed === true).map((g) => g.id),
+    );
+    return schema.tables
+      .filter((t) => t.groupId === undefined || !collapsedGroups.has(t.groupId))
+      .map((t) => foldedAs('table', t, area));
+  };
   const view = sizeViewOf(schema);
   const main: Placed[] = [];
-  for (const table of shown) {
+  for (const table of shownIn(undefined)) {
     if (table.position === undefined) continue;
     main.push({
       table,
@@ -163,7 +165,7 @@ function tabsOf(schema: Schema): Tab[] {
     const members = new Set(area.tableIds);
     const placed: Placed[] = [];
     // A·B 차례는 schema.tables 차례다(design.md §5.3). 탭 자리는 자기 속성만 읽는다(area-position.ts와 같은 규칙)
-    for (const table of shown) {
+    for (const table of shownIn(area)) {
       if (!members.has(table.id)) continue;
       const at = tabPosition(table, area);
       if (at === undefined) continue;
@@ -225,7 +227,7 @@ function overlapFindings(schema: Schema): LintFinding[] {
   const firstGroup = (id: string | undefined): number =>
     id === undefined ? -1 : (firstIndex.get(id) ?? -1);
   for (const tab of tabsOf(schema)) {
-    const { placed, label } = tab;
+    const { area, placed, label } = tab;
     const counts = new Map<OverlapCode, OverlapCount>(
       OVERLAP_CODES.map((code) => [code, { count: 0, dropped: null }]),
     );
@@ -271,7 +273,7 @@ function overlapFindings(schema: Schema): LintFinding[] {
     );
     // 펼친 그룹 상자(그 탭에서 자리를 적은 소속으로 셈)가 소속 아닌 테이블을 덮으면(REQ-AG2-010). 그룹 차례는 schema.groups 차례다
     for (const group of schema.groups) {
-      if (group.collapsed === true) continue;
+      if (foldedAs('group', group, area).collapsed === true) continue;
       for (const j of groupHits.get(firstGroup(group.id)) ?? []) {
         const p = placed[j] as Placed;
         const message = () =>

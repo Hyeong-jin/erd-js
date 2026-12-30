@@ -421,7 +421,7 @@ function writeExtras(
   withOccurrence(schema.subjectAreas.map((a) => a.id)).forEach(([id, n], i) => {
     ext(
       `area ${writeOccurrence(id, n)}`,
-      schema.subjectAreas[i]?.extra,
+      promoted('subjectArea', schema.subjectAreas[i], `$.subjectAreas[${i}]`),
       `$.subjectAreas[${i}].extra`,
     );
   });

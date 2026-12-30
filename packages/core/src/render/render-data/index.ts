@@ -11,6 +11,7 @@ import type {
   Schema,
   Table,
 } from '../../model/types.js';
+import { foldedAs } from '../../model/fold.js';
 import { visiblePosition } from '../area-position.js';
 import { parseHexColor, type Rgb } from '../colors.js';
 import { displayOrder } from '../display-order.js';
@@ -615,7 +616,9 @@ export function createRenderData(initial: Schema, options: RenderDataOptions = {
           left = Math.min(left, t.position.x);
           bottom = Math.max(
             bottom,
-            t.position.y + HEADER_HEIGHT + ROW_HEIGHT * displayedColumns(t).length,
+            t.position.y +
+              HEADER_HEIGHT +
+              ROW_HEIGHT * displayedColumns(foldedAs('table', t, view.area)).length,
           );
           continue;
         }
@@ -1510,6 +1513,10 @@ export function createRenderData(initial: Schema, options: RenderDataOptions = {
   const refreshAll = (): void => {
     version++;
     building = true;
+    // 탭이 바뀌면 그 탭의 접힘으로 바꾼 뒤 테이블을 다시 맞춘다(접힌 그룹의 소속은 숨는다)
+    for (const group of schema.groups) {
+      if (groupRefs.has(group.id)) groupRefs.set(group.id, foldedAs('group', group, view.area));
+    }
     holdRoutes(() => {
       for (const table of schema.tables) data.syncTable(table, true);
     });
@@ -1579,9 +1586,20 @@ export function createRenderData(initial: Schema, options: RenderDataOptions = {
       const next = resolveView(schema);
       if (sameView(view, next)) {
         const moved = view.area?.positions !== next.area?.positions;
-        if (view.tableShadow === next.tableShadow && !moved) return false;
+        const folded =
+          view.area?.collapsedTables !== next.area?.collapsedTables ||
+          view.area?.collapsedGroups !== next.area?.collapsedGroups;
+        if (view.tableShadow === next.tableShadow && !moved && !folded) return false;
         // 그림자만 바뀌었으면 테이블 크기·관계선 경로가 그대로라 렌더링 데이터를 다시 쓰지 않는다(판 번호 그대로, 다음 프레임만 그림, T-081)
         view = next;
+        // 이 탭에서 접거나 편 것만 다시 맞춘다(그대로인 요소는 같은 객체라 바로 돌아온다)
+        if (folded) {
+          for (const group of schema.groups) {
+            if (groupRefs.get(group.id) !== foldedAs('group', group, view.area))
+              data.syncGroup(group);
+          }
+          for (const table of schema.tables) data.syncTable(table);
+        }
         // 탭 자리만 바뀌었으면(updateSubjectArea positions, SPEC-AREA-001 design.md §3.3) 보이는 자리가 바뀐 테이블만 옮긴다
         if (moved) {
           for (const table of schema.tables) {
@@ -1814,7 +1832,8 @@ export function createRenderData(initial: Schema, options: RenderDataOptions = {
       return out;
     },
 
-    syncTable(table, force = false) {
+    syncTable(model, force = false) {
+      const table = foldedAs('table', model, view.area);
       let i = tables.indexOf(table.id);
       const old = i >= 0 ? refs[i] : undefined;
       if (old === table && !force) return;
@@ -1924,7 +1943,8 @@ export function createRenderData(initial: Schema, options: RenderDataOptions = {
       if (view.areaTables !== null) markGlyphs(rel.parentTableId);
     },
 
-    syncGroup(group) {
+    syncGroup(model) {
+      const group = foldedAs('group', model, view.area);
       version++;
       const old = groupRefs.get(group.id);
       groupRefs.set(group.id, group);
@@ -2288,7 +2308,7 @@ export function createRenderData(initial: Schema, options: RenderDataOptions = {
     link(relsByTable, rel.childTableId, rel.id);
   }
   for (const group of initial.groups) {
-    groupRefs.set(group.id, group);
+    groupRefs.set(group.id, foldedAs('group', group, view.area));
     groups.add(group.id);
   }
   holdRoutes(() => {

@@ -27,6 +27,7 @@ import { icon, type IconName } from './icons.js';
 import { showKey } from './keys.js';
 import type { UiLabels } from './labels.js';
 import { popup as menuPopup } from './menu.js';
+import { foldCommand, isFoldedNow } from '../model/fold.js';
 import { readModel, type Schema, type Table } from './model.js';
 import { matchNames } from './name-match.js';
 import { commandItems, pluginCommands, selectionTarget } from './plugin-commands.js';
@@ -299,12 +300,9 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     if (!readOnly && r.kind !== 'group') {
       const m = readModel(editor);
       const gid = m.tables.find((t) => t.id === r.tableId)?.groupId;
-      if (m.groups.some((g) => g.id === gid && g.collapsed === true))
-        editor.execute({
-          type: 'updateGroup',
-          groupId: gid as string,
-          set: { collapsed: undefined },
-        });
+      const group = m.groups.find((g) => g.id === gid);
+      if (group && isFoldedNow(m, 'group', group))
+        editor.execute(foldCommand(m, 'group', group.id, false));
     }
     setAt(found.indexOf(r));
     editor.focusElement(r.id);

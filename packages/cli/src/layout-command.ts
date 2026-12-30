@@ -3,6 +3,7 @@
 // → 출력 글(.erd는 자리 줄만 고침, json·yaml은 어댑터 직렬화) → 표준 출력 또는 --write.
 // 종료 코드: 0 배치함(바뀐 것 없음 포함), 2 오류 있는 파일, 3 사용법·읽기·쓰기 실패. 1(경고)은 쓰지 않는다.
 import {
+  foldedAs,
   headlessTextMeasure,
   layoutDocument,
   overlappingTables,
@@ -115,7 +116,6 @@ interface FixOutcome {
 function fixOverlapsDocument(schema: Schema): FixOutcome {
   const view = sizeViewOf(schema);
   const groupIndex = new Map(schema.groups.map((g, i) => [g.id, i]));
-  const groupCollapsed = Uint8Array.from(schema.groups, (g) => (g.collapsed === true ? 1 : 0));
   const groupTitle = new Float64Array(schema.groups.length * 4).fill(Number.NaN);
   let tables: Table[] = schema.tables.map((t) => ({ ...t }));
   let areas: SubjectArea[] = schema.subjectAreas.map((a) => ({ ...a }));
@@ -125,7 +125,12 @@ function fixOverlapsDocument(schema: Schema): FixOutcome {
   for (let k = 0; k <= schema.subjectAreas.length; k++) {
     const area = k === 0 ? undefined : (areas[k - 1] as SubjectArea);
     const members = area ? new Set(area.tableIds) : null;
-    const inTab = tables.filter((t) => members === null || members.has(t.id));
+    const inTab = tables
+      .filter((t) => members === null || members.has(t.id))
+      .map((t) => foldedAs('table', t, area));
+    const groupCollapsed = Uint8Array.from(schema.groups, (g) =>
+      foldedAs('group', g, area).collapsed === true ? 1 : 0,
+    );
     if (inTab.length === 0) continue;
     const n = inTab.length;
     const positions = new Float64Array(2 * n);
