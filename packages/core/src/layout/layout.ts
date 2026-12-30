@@ -76,20 +76,17 @@ export interface SchemaLayoutOptions extends LayoutOptions, LayoutInputOptions {
 
 /** 묶음 사이 간격, 위치가 있는 테이블과 새로 놓는 영역 사이 간격 */
 const COMPONENT_GAP = 80;
-/** 그룹 덩어리가 있을 때 시험하는 줄 너비 배율. 1이 먼저라 비 거리가 같으면 기본 줄 너비를 쓴다 */
-const GROUP_SCALES = [1, 0.8, 1.25, 1.6, 2];
+/** 상자가 적을 때 시험하는 줄 너비 배율. 1이 먼저라 비 거리가 같으면 기본 줄 너비를 쓴다 */
+const PACK_SCALES = [1, 0.8, 1.25, 1.6, 2];
 
 /**
- * 그룹 덩어리 패킹: 상자가 적고 커서 기본 줄 너비로는 한 줄에 하나씩 쌓여 세로로 길어지기 쉽다(progress.md §E.2 M3).
+ * 상자가 적을 때의 패킹: 기본 줄 너비로는 한 줄에 하나씩 쌓여 세로로 길어지기 쉽다(progress.md §E.2 M3).
  * 줄 너비 배율 몇 개로 패킹해 전체 상자의 비 거리가 가장 작은 것을 고른다. 결정적이다.
  */
-function packGrouped(
-  width: Float64Array,
-  height: Float64Array,
-): { x: Float64Array; y: Float64Array } {
+function packBest(width: Float64Array, height: Float64Array): { x: Float64Array; y: Float64Array } {
   let best = skylinePack(width, height, COMPONENT_GAP);
   let bestDistance = Infinity;
-  for (const scale of GROUP_SCALES) {
+  for (const scale of PACK_SCALES) {
     const packed = scale === 1 ? best : skylinePack(width, height, COMPONENT_GAP, scale);
     let right = 0;
     let bottom = 0;
@@ -107,7 +104,7 @@ function packGrouped(
 }
 
 // @MX:ANCHOR: [AUTO] 배치 실행 핵심 — layoutTables, layoutSchema, layoutSelection, applyAutoLayout이 모두 이 함수를 지나고, SPEC-ENGINE-001 워커가 같은 경로를 부른다.
-// @MX:REASON: 예산 검사 순서(남은 전체 예산 확인 → 묶음 배치 → C 대체 → 패킹)와 결과 기록 모양이 AC-CORE-022 판정과 엔진 표시를 함께 정한다. 순서를 바꾸면 대체 경로 판정과 겹침 0 보장이 달라진다. 경로 A 기록의 direction·down·right와 정수 좌표(SPEC-LAYOUT-001 REQ-LAY-005·007)도 이 함수가 정한다. 그룹 덩어리(REQ-LAY-012, L7)도 여기서 한다: 덩어리가 다른 관계로는 묶음을 잇지 않고, 같은 그룹 묶음을 여백 둔 상자 하나로 모아 패킹하므로 그룹 상자끼리·남의 테이블과 겹치지 않는다. 덩어리 배열이 없거나 모두 -1이면 패킹 입력이 묶음 패킹과 같아 그룹 전(M2) 결과와 같다.
+// @MX:REASON: 예산 검사 순서(남은 전체 예산 확인 → 묶음 배치 → C 대체 → 패킹)와 결과 기록 모양이 AC-CORE-022 판정과 엔진 표시를 함께 정한다. 순서를 바꾸면 대체 경로 판정과 겹침 0 보장이 달라진다. 경로 A 기록의 direction·down·right와 정수 좌표(SPEC-LAYOUT-001 REQ-LAY-005·007)도 이 함수가 정한다. 그룹 덩어리(REQ-LAY-012, L7)도 여기서 한다: 덩어리가 다른 관계로는 묶음을 잇지 않고, 같은 그룹 묶음을 여백 둔 상자 하나로 모아 패킹하므로 그룹 상자끼리·남의 테이블과 겹치지 않는다. 덩어리 배열이 없거나 모두 -1이면 패킹 입력이 묶음 패킹과 같다.
 // @MX:NOTE: [AUTO] 묶음은 큰 것부터 배치한다(사용자 결정, 2026-11-06). 남은 전체 예산이 여유 아래로 내려간 뒤의 묶음은 모두 C(예산 초과, 'total')다. 묶음 분리·인접 목록·패킹은 예산 없이 끝까지 한다(O2). 경로 A 묶음은 두 방향 가운데 고른 방향으로 놓이고(SPEC-LAYOUT-001 L6), 최종 좌표는 정수다(D-5).
 function run(
   input: LayoutInput,
@@ -214,7 +211,7 @@ function run(
     // 그룹 덩어리: 소속 묶음을 모으고 둘레에 그룹 상자 여백(왼·오른·아래 16, 위 48)을 더한다
     const w = Float64Array.from(list, (c) => boxWidth[c] as number);
     const h = Float64Array.from(list, (c) => boxHeight[c] as number);
-    const inner = packGrouped(w, h);
+    const inner = packBest(w, h);
     let right = 0;
     let bottom = 0;
     list.forEach((c, j) => {
@@ -226,11 +223,11 @@ function run(
     unitWidth[k] = right + GROUP_SIDE;
     unitHeight[k] = bottom + GROUP_SIDE;
   });
-  // 그룹 덩어리가 없으면 묶음 패킹 그대로(M2와 같음)
-  const packed =
-    unitOfGroup.size > 0
-      ? packGrouped(unitWidth, unitHeight)
-      : skylinePack(unitWidth, unitHeight, COMPONENT_GAP);
+  // 그룹 덩어리가 없으면 묶음 패킹 그대로(M2와 같음). 한 줄로만 쌓였으면 줄 너비를 시험한다
+  let packed = skylinePack(unitWidth, unitHeight, COMPONENT_GAP);
+  if (unitOfGroup.size > 0 || packed.x.every((left) => left === 0)) {
+    packed = packBest(unitWidth, unitHeight);
+  }
   const positions = new Float32Array(2 * n);
   // 정수 좌표(SPEC-LAYOUT-001 D-5): 묶음 안 좌표, 덩어리 안 위치, 패킹 위치를 더한 뒤 한 번 반올림한다. 간격이 40·80 px라 반올림으로 겹치지 않는다.
   for (let v = 0; v < n; v++) {
