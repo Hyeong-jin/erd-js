@@ -135,7 +135,7 @@ jobs:
         run: node scripts/bundle-size.mjs --adapter packages/ddl
 
       # SPEC-MERMAID-001 M1 (REQ-MMD-022, AC-MMD-022, design.md §12.3): Mermaid 어댑터 패키지로도 0바이트 증가 검사를 돈다.
-      # 크기 행(mermaid, 10 KB)은 M4에서 더했고, 이 실행에서 mermaid 행은 (가)·(나)에서 빠진다(design.md §12.2).
+      # 크기 행(mermaid, 11 KB)은 M4에서 더했고, 이 실행에서 mermaid 행은 (가)·(나)에서 빠진다(design.md §12.2).
       - name: Zero-byte growth with the Mermaid adapter package (AC-MMD-022)
         run: node scripts/bundle-size.mjs --adapter packages/mermaid
 

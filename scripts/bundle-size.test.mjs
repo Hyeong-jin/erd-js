@@ -441,7 +441,7 @@ describe('ENTRIES — 내장 UI 진입점 행 (SPEC-UI-001 M1, REQ-UI-019 예산
     const ui = ENTRIES.find((e) => e.name === 'ui');
     assert.ok(ui, 'ui entry row');
     assert.equal(ui.file, 'ui.js');
-    assert.equal(ui.budget, 69_715);
+    assert.equal(ui.budget, 70_915);
     assert.equal(ui.gated, true);
   });
 });
@@ -475,7 +475,7 @@ describe('ENTRIES — DDL 확장 하위 경로 행 (SPEC-PLUGIN-001 M5, 시작 �
     assert.ok(row, 'ddl-extend entry row');
     assert.equal(row.pkg, 'ddl');
     assert.equal(row.file, 'extend.js');
-    assert.equal(row.budget, 11_687);
+    assert.equal(row.budget, 11_818);
     assert.ok(row.budget <= 14 * KB);
     assert.equal(row.gated, true);
     assert.deepEqual(row.external, ['@erd-js/core', '@erd-js/core/*']);
@@ -508,13 +508,13 @@ describe('ENTRIES — 도메인 플러그인 web 행 (SPEC-PLUGIN-002 M5, 시작
   });
 });
 
-describe('ENTRIES — Mermaid 어댑터 패키지 행 (SPEC-MERMAID-001 M4, REQ-MMD-021, 10 KB 예산)', () => {
-  it('@erd-js/mermaid는 packages/mermaid/dist/index.js를 재는 10 KB 예산의 판정 대상이고 peer @erd-js/core를 외부로 둔다', () => {
+describe('ENTRIES — Mermaid 어댑터 패키지 행 (SPEC-MERMAID-001 M4, REQ-MMD-021, 11 KB 예산)', () => {
+  it('@erd-js/mermaid는 packages/mermaid/dist/index.js를 재는 11 KB 예산의 판정 대상이고 peer @erd-js/core를 외부로 둔다', () => {
     const mermaid = ENTRIES.find((e) => e.name === 'mermaid');
     assert.ok(mermaid, 'mermaid entry row');
     assert.equal(mermaid.pkg, 'mermaid');
     assert.equal(mermaid.file, 'index.js');
-    assert.equal(mermaid.budget, 10 * KB);
+    assert.equal(mermaid.budget, 11 * KB);
     assert.equal(mermaid.gated, true);
     assert.deepEqual(mermaid.external, ['@erd-js/core', '@erd-js/core/*']);
   });

@@ -82,13 +82,13 @@
 //  10. DDL 어댑터(SPEC-DB-001 M4, REQ-DB-024·025): @erd-js/ddl ≤ 16 KB(결정 14 시작 예산). packages/ddl/dist/index.js를 peer @erd-js/core를
 //      외부로 둔 채 잰다(--ddl-dist). 0바이트 증가 검사는 `--adapter packages/ddl`로도 돈다(design.md §9.2): (가)·(나)는 어댑터 패키지 안에서
 //      재는 행을 빼고, (다)는 어댑터가 import하는 core 공개 진입점을 두 소비자 번들 모두에 이름공간 import로 넣고 비교한다.
-//  11. Mermaid 어댑터(SPEC-MERMAID-001 M4, REQ-MMD-021·022): @erd-js/mermaid ≤ 10 KB(spec 0.1.5 사용자 결정). packages/mermaid/dist/index.js를
+//  11. Mermaid 어댑터(SPEC-MERMAID-001 M4, REQ-MMD-021·022): @erd-js/mermaid ≤ 11 KB(2026-12-31 사용자 결정, 처음 10 KB). packages/mermaid/dist/index.js를
 //      peer @erd-js/core를 외부로 둔 채 잰다(--mermaid-dist). 0바이트 증가 검사는 `--adapter packages/mermaid`로도 돌고, 규칙 10과 같이
 //      (가)·(나)는 어댑터 패키지 안에서 재는 행(mermaid 행)을 뺀다(design.md §12.2).
 //  12. 플러그인 런타임(SPEC-PLUGIN-001 M1, design.md §10·S-12): @erd-js/core/plugins ≤ 10 KB(D-11 시작 예산). core dist의 plugins.js를
 //      다른 core 행과 같이 잰다. plugins-separation: `export * from '@erd-js/core'`와 /model, /ui 번들에 dist/plugins.js나 원본이
 //      src/plugins/인 모듈이 0개다(ui-separation과 같은 방식, 소스 맵으로 판정).
-//  13. DDL 확장(SPEC-PLUGIN-001 M5, design.md §8·§10): @erd-js/ddl/extend ≤ 11,687 B(시작 예산 14 KB 안 측정 값).
+//  13. DDL 확장(SPEC-PLUGIN-001 M5, design.md §8·§10): @erd-js/ddl/extend ≤ 11,818 B(시작 예산 14 KB 안 측정 값).
 //      packages/ddl/dist/extend.js를 규칙 10과 같은 --ddl-dist에서 peer @erd-js/core를 외부로 둔 채 잰다. 0바이트 증가 검사는
 //      exports['.']만 등록하므로 이 진입점을 보지 않고, 루트 `ddl` 행 규칙은 그대로다.
 //  14. 도메인 플러그인(SPEC-PLUGIN-001 M6, design.md §10): plugin-domain ≤ 2,330 B(시작 예산 8 KB 안 첫 측정 값). packages/plugin-domain/dist/core.mjs를
@@ -114,7 +114,8 @@ export const ENTRIES = [
   // 2026-12-25 주제 영역 차례 옮기기 명령: 잰 값 39,836(+21). 남은 몫 2,148
   // 2026-12-25 스키마 바꾸기 명령(replaceSchema): 잰 값 39,914(+78). 남은 몫 2,070
   // 2026-12-28 관계선 네 변에 나눠 붙이기(relationshipSides·route.sides): 잰 값 40,025(+111). 남은 몫 1,959
-  { name: 'model', file: 'model.js', budget: 40_427, gated: true, label: '@erd-js/core/model' },
+  // 2026-12-31 다대다 관계(컬럼 쌍 없는 관계): 잰 값 40,794(+367). 남은 몫 1,190
+  { name: 'model', file: 'model.js', budget: 40_794, gated: true, label: '@erd-js/core/model' },
   { name: 'yaml', file: 'yaml.js', budget: 22 * KB, gated: true, label: '@erd-js/core/yaml' },
   {
     name: 'layout',
@@ -158,7 +159,8 @@ export const ENTRIES = [
     // 2026-12-28 관계 툴팁의 부모·자식 이름: 잰 값 146,234(+46). 남은 몫 2,246
     // 2026-12-30 관계의 논리명·설명 복사, 배치 뒤 다시 맞춤, 접힘을 주제 영역마다: 잰 값 147,183(+949). 남은 몫 1,297
     // 2026-12-30 상자 모서리를 픽셀 격자에 맞춰 부드럽게, 그룹 네 모서리 둥글게: 잰 값 147,384(+201). 남은 몫 1,096
-    budget: 147_384,
+    // 2026-12-31 다대다 관계를 한 선으로 그리기, 네 변에 나눠 붙이기 기본 켬: 잰 값 147,990(+606). 남은 몫 490
+    budget: 147_990,
     gated: true,
     label: '@erd-js/core (createErd)',
     lazyExternal: true,
@@ -201,7 +203,8 @@ export const ENTRIES = [
     // 2026-12-28 관계선 네 변에 나눠 붙이기 단추와 방식별 경로 초기화: 잰 값 69,146(+199). 남은 몫 4,582
     // 2026-12-28 테이블 접기 단추 그림: 잰 값 69,294(+148). 남은 몫 4,434
     // 2026-12-28 관계 툴팁의 부모·자식 줄: 잰 값 69,334(+40). 남은 몫 4,394
-    budget: 69_715,
+    // 2026-12-31 다대다 관계 만들기와 매개 테이블로 풀기: 잰 값 70,915(+1,200). 남은 몫 2,813
+    budget: 70_915,
     gated: true,
     label: '@erd-js/core/ui (built-in UI)',
     lazyExternal: true,
@@ -280,23 +283,23 @@ export const ENTRIES = [
   // @MX:NOTE: [AUTO] DDL 확장 하위 경로 예산 — 시작 예산 14 KB(SPEC-PLUGIN-001 design.md §10, plan.md §D.3 5번) 안에서 첫 측정 값
   // 11,608 B(M5, Node 22.20.0)로 맞췄다. 그 뒤 올리려면 사용자 승인이다.
   // 2026-12-24 사용자 승인으로 11,687 B(DDL 주석에 논리명, +79 B)로 올렸다. extend.js는 생성기 공유 청크를 import하므로 이 행은
-  // 생성기 전체를 함께 잰다. 루트 `ddl` 행과 0바이트 증가 검사(exports['.']만 등록)는 이 진입점을 보지 않는다
+  // 생성기 전체를 함께 잰다. 2026-12-31 사용자 승인으로 11,818 B(다대다 관계를 빼고 경고, +131 B)로 올렸다. 루트 `ddl` 행과 0바이트 증가 검사(exports['.']만 등록)는 이 진입점을 보지 않는다
   {
     name: 'ddl-extend',
     pkg: 'ddl',
     file: 'extend.js',
-    budget: 11_687,
+    budget: 11_818,
     gated: true,
     label: '@erd-js/ddl/extend (createDdlAdapter)',
     external: ['@erd-js/core', '@erd-js/core/*'],
   },
-  // @MX:NOTE: [AUTO] Mermaid 어댑터 패키지 예산 10 KB(gzip, peer 제외) — SPEC-MERMAID-001 REQ-MMD-021, design.md §12.2. M2 끝에 잰 9,056 B를 보고
-  // 사용자가 8 KB에서 10 KB로 올렸다(spec 0.1.5). peer @erd-js/core(/model)는 external로 둔다. 예산을 넘으면 사용자 결정이다
+  // @MX:NOTE: [AUTO] Mermaid 어댑터 패키지 예산 11 KB(gzip, peer 제외) — SPEC-MERMAID-001 REQ-MMD-021, design.md §12.2. M2 끝에 잰 9,056 B를 보고
+  // 사용자가 8 KB에서 10 KB로 올렸다(spec 0.1.5). 2026-12-31 원문을 지키며 다시 쓰기(잰 값 11,130 B)로 사용자가 11 KB로 올렸다. peer @erd-js/core(/model)는 external로 둔다. 예산을 넘으면 사용자 결정이다
   {
     name: 'mermaid',
     pkg: 'mermaid',
     file: 'index.js',
-    budget: 10 * KB,
+    budget: 11 * KB,
     gated: true,
     label: '@erd-js/mermaid (Mermaid adapter)',
     external: ['@erd-js/core', '@erd-js/core/*'],
