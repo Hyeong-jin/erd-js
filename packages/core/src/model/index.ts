@@ -23,7 +23,11 @@ export {
   sameColumnType,
 } from './data-types.js';
 export type { DatabaseId, InterpretedType, LogicalType, TypeArgs } from './data-types.js';
-export { applyCreateRelationshipRule } from './relationship-columns.js';
+export {
+  applyCreateRelationshipRule,
+  FOREIGN_KEY_MARK,
+  isMarkedForeignKey,
+} from './relationship-columns.js';
 export type { CreateRelationshipInput, CreateRelationshipResult } from './relationship-columns.js';
 export { createStore } from './store.js';
 export { validateSchema } from './validate.js';

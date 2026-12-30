@@ -27,10 +27,15 @@ const expected: Record<
     parentCardinality: 'zeroOrOne',
     childCardinality: 'zeroOrMany',
   },
+  manyToMany: {
+    identifying: false,
+    parentCardinality: 'zeroOrMany',
+    childCardinality: 'zeroOrMany',
+  },
 };
 
 describe('K31 관계 종류 — 놓는 곳의 뜻', () => {
-  it('종류 여섯이 이 차례이고 기본은 첫 종류(예전 고정 값)', () => {
+  it('종류 일곱이 이 차례이고 기본은 첫 종류(예전 고정 값)', () => {
     expect(Object.keys(CONNECT_PRESETS)).toEqual(Object.keys(expected));
     expect(DEFAULT_CONNECT_PRESET).toBe('oneToMany');
     expect(CONNECT_PRESETS.oneToMany).toEqual(expected.oneToMany);

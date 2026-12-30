@@ -186,8 +186,11 @@ export interface ErdEditor {
    * 이유를 돌려준다(예외 없음). 교체는 SPEC-CORE-001 규칙대로 실행 취소 기록을 비운다
    */
   load(input: LoadInput): LoadResult;
-  /** 지금 모델을 형식 텍스트로 쓴다. 등록되지 않은 형식이면 SPEC-CORE-001 ErdError(ADAPTER_NOT_REGISTERED)를 던진다 */
-  serialize(format: string): string;
+  /**
+   * 지금 모델을 형식 텍스트로 쓴다. 등록되지 않은 형식이면 SPEC-CORE-001 ErdError(ADAPTER_NOT_REGISTERED)를 던진다.
+   * `previous`(고칠 이전 글)를 주면 원문을 지키는 형식(Mermaid)은 바뀐 조각만 고친 글을 돌려준다. 다른 형식은 무시한다
+   */
+  serialize(format: string, previous?: string): string;
   /**
    * 편집할 수 있는 이름(테이블 ID면 헤더 이름, 컬럼 ID면 그 행 이름)을 그린 자리의 화면 사각형(캔버스 왼쪽 위 기준 CSS px).
    * 가로는 그린 글자의 펜 범위, 세로는 그 줄 가운데의 글자 크기 높이다. 그 이름을 그리지 않는 경우(멀리 단계, 중간 단계의 컬럼,

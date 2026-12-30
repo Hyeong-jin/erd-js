@@ -16,6 +16,7 @@ import { applyTheme, busOf, type ConnectListRequest } from './bus.js';
 import { colorSwatches, type ColorSwatches } from './color-picker.js';
 import { attachConnectList } from './connect-list.js';
 import { el, placeAt, wrapIndex } from './dom.js';
+import { junctionCommand } from './junction.js';
 import { showKey, type ShownAction } from './keys.js';
 import { foldCommand, isFoldedNow } from '../model/fold.js';
 import type { UiLabels } from './labels.js';
@@ -360,11 +361,22 @@ function entriesOf(editor: ErdEditor, id: string | null, x = 0, y = 0): MenuEntr
   const sides = editor.getView().relationshipSides;
   // 자기 참조는 두 끝이 같은 테이블이라 하나만 둔다
   const self = rel.parentTableId === rel.childTableId;
+  // 다대다 관계에만: 매개 테이블과 식별 관계 둘로 푼다. 누르면 새 테이블로 초점이 간다
+  const junction = junctionCommand(editor, relationshipId);
   return [
     { label: L.menuGoToParent, action: 'go-parent', run: { goTo: rel.parentTableId } },
     ...(self
       ? []
       : [{ label: L.menuGoToChild, action: 'go-child', run: { goTo: rel.childTableId } }]),
+    ...(junction
+      ? [
+          {
+            label: L.resolveManyToMany,
+            action: 'junction',
+            run: { command: junction.command, focus: junction.tableId },
+          },
+        ]
+      : []),
     {
       label: rel.identifying ? L.makeNonIdentifying : L.makeIdentifying,
       action: 'identifying',

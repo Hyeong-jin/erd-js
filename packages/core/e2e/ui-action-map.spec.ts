@@ -469,8 +469,11 @@ async function expectActiveTable(page: Page, tableId: string): Promise<void> {
     tableId,
   );
 }
+/** 관계선을 컬럼 행에 붙이는 방식: 경로 옆면과 통로 거리는 이 방식에만 있다 */
+const columnRows = (page: Page) => both(page, 'setView', { relationshipSides: false });
 /** U-47·U-53 시작 상태: r1의 route를 { laneOffset: 40 }으로 넣은 뒤 r1 선택 */
 const S0_R1_ROUTE = async (page: Page) => {
+  await columnRows(page);
   await both(page, 'execute', {
     type: 'updateRelationship',
     relationshipId: 'r1',
@@ -930,7 +933,10 @@ const PLANS: Record<string, Plan> = {
     },
   },
   'U-52': {
-    start: (p) => select(p, 'r1'),
+    start: async (p) => {
+      await columnRows(p);
+      await select(p, 'r1');
+    },
     act: async (p) => {
       await part(p, 'inspector').locator('[data-field="routeSide"]').selectOption('left');
     },
@@ -1439,6 +1445,26 @@ const PLANS: Record<string, Plan> = {
         .getByRole('button', { name: '지우기', exact: true })
         .click(),
   },
+  // 다대다를 매개 테이블로 풀기(2026-12-31 사용자 요청)
+  'U-117': {
+    start: async (p) => {
+      await both(p, 'execute', { type: 'removeRelationship', relationshipId: 'r1' });
+      await both(p, 'execute', {
+        type: 'addRelationship',
+        relationship: {
+          id: 'mn',
+          parentTableId: 'member',
+          childTableId: 'orders',
+          identifying: false,
+          parentCardinality: 'zeroOrMany',
+          childCardinality: 'zeroOrMany',
+        },
+      });
+      await select(p, 'mn');
+      await openLineMenu(p, 'mn');
+    },
+    act: (p) => menuItem(p, 'junction').click(),
+  },
   // SPEC-PLUGIN-002 M2(design.md §11.3): UI 쪽에만 시험 플러그인 test.cmd를 붙인다. 명령 rename은 고른 테이블(t1 = member) 물리 이름 끝에
   // _x를 붙이는 execute(updateTable) 하나다. API 쪽은 기록한 그 호출을 다시 부른다
   'U-114': {
@@ -1491,9 +1517,9 @@ const rowOf = (id: string): ActionRow => {
 // SPEC-PLUGIN-002 M2: U-114~U-116은 실행 계획이 생겨 대기 행에서 뺐다
 // SPEC-PLUGIN-002 M5: U-110~U-113도 실행 계획이 생겨 대기 행 집합이 비었다
 const PLUGIN2_PENDING = new Set<string>([]);
-test('AC-UI-003 표 형식: 행 116개(SPEC-UI-001 U-01~U-39 + SPEC-DB-001 U-40~U-42 + SPEC-REL-001 U-43~U-54 + SPEC-UI-003 U-55~U-62 + SPEC-STYLE-001 U-63~U-67 + SPEC-VIEW-001 U-68~U-71 + SPEC-EDIT-001 U-72~U-77 + SPEC-AREA-001 U-78~U-85 + SPEC-CANVAS-001 U-86~U-109 + SPEC-PLUGIN-002 U-110~U-116), 행마다 함수 하나·명령 하나 이하, 모든 행에 실행 계획 또는 행 시험이 있다', () => {
+test('AC-UI-003 표 형식: 행 117개(SPEC-UI-001 U-01~U-39 + SPEC-DB-001 U-40~U-42 + SPEC-REL-001 U-43~U-54 + SPEC-UI-003 U-55~U-62 + SPEC-STYLE-001 U-63~U-67 + SPEC-VIEW-001 U-68~U-71 + SPEC-EDIT-001 U-72~U-77 + SPEC-AREA-001 U-78~U-85 + SPEC-CANVAS-001 U-86~U-109 + SPEC-PLUGIN-002 U-110~U-116 + 매개 테이블 U-117), 행마다 함수 하나·명령 하나 이하, 모든 행에 실행 계획 또는 행 시험이 있다', () => {
   expect(ROWS.map((r) => r.id)).toEqual(
-    Array.from({ length: 116 }, (_, i) => `U-${String(i + 1).padStart(2, '0')}`),
+    Array.from({ length: 117 }, (_, i) => `U-${String(i + 1).padStart(2, '0')}`),
   );
   for (const row of ROWS) {
     expect(row.function, row.id).toMatch(/^[a-zA-Z]+$/);

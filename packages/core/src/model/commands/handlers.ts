@@ -7,7 +7,11 @@ import { CANVAS_OBJECT_FIELDS, elementIds, lineTargetVisible } from '../canvas-o
 import { DATABASES, isDatabaseId } from '../data-types.js';
 import { ownedColumnIds, relationshipIdsOfTable } from '../derived-index.js';
 import { normalizeOwnedChildColumnIds } from '../normalize.js';
-import { applyCreateRelationshipRule, precheckChildColumns } from '../relationship-columns.js';
+import {
+  applyCreateRelationshipRule,
+  isManyEnd,
+  precheckChildColumns,
+} from '../relationship-columns.js';
 import type {
   CanvasObject,
   Column,
@@ -36,6 +40,7 @@ import {
 } from './guards.js';
 import type { CommandContext } from './context.js';
 import {
+  clearPairs,
   reconnectRelationship,
   remapRelationship,
   reverseRelationship,
@@ -481,17 +486,21 @@ function addRelationship(
   if (!isPlainObject(input)) reject('INVALID_VALUE', 'relationship must be an object');
   const parent = requireTable(ctx, input.parentTableId);
   const child = requireTable(ctx, input.childTableId);
-  const parentColumns =
-    input.parentColumnIds === undefined
+  // 컬럼 쌍 없는 관계: 다대다이거나, 부모에 PK가 없거나, parentColumnIds에 빈 목록을 주었다
+  const many = isManyEnd(input.parentCardinality);
+  if (many && (input.parentColumnIds?.length || input.childColumnIds?.length))
+    reject('INVALID_VALUE', 'A many-to-many relationship has no column pairs');
+  const parentColumns = many
+    ? []
+    : input.parentColumnIds === undefined
       ? parent.columns.filter((c) => c.primaryKey)
       : stringList(input.parentColumnIds, 'parentColumnIds').map(
           (id) => requireIn(ctx, { kind: 'columns', tableId: parent.id }, id, 'column') as Column,
         );
-  if (parentColumns.length === 0)
-    reject('INVALID_VALUE', `Table "${parent.id}" has no key columns`);
+  const bare = parentColumns.length === 0;
   const at = position(index, ctx.schema.relationships.length, 'index');
   const selfReference = parent.id === child.id;
-  if (input.identifying === true) assertIdentifyingAllowed(ctx, parent.id, child.id, null);
+  if (input.identifying === true && !bare) assertIdentifyingAllowed(ctx, parent.id, child.id, null);
   const choices = childColumnChoices(input.childColumnIds);
   if (choices !== undefined) {
     const rejection = precheckChildColumns({
@@ -562,11 +571,8 @@ function insertRelationship(ctx: CommandContext, input: unknown, index: number |
   const parent = requireTable(ctx, relationship.parentTableId);
   const child = requireTable(ctx, relationship.childTableId);
   const { parentColumnIds, childColumnIds } = relationship;
-  if (parentColumnIds.length === 0 || parentColumnIds.length !== childColumnIds.length) {
-    reject(
-      'INVALID_VALUE',
-      'parentColumnIds and childColumnIds must be non-empty and of equal length',
-    );
+  if (parentColumnIds.length !== childColumnIds.length) {
+    reject('INVALID_VALUE', 'parentColumnIds and childColumnIds must be of equal length');
   }
   const childSet = new Set(childColumnIds);
   if (childSet.size !== childColumnIds.length) {
@@ -576,7 +582,8 @@ function insertRelationship(ctx: CommandContext, input: unknown, index: number |
   requireColumns(childColumnIds, new Set(child.columns.map((c) => c.id)));
   const stray = relationship.ownedChildColumnIds?.find((id) => !childSet.has(id));
   if (stray !== undefined) reject('INVALID_VALUE', `Owned column "${stray}" is not a child column`);
-  if (relationship.identifying) assertIdentifyingAllowed(ctx, parent.id, child.id, null);
+  if (relationship.identifying && parentColumnIds.length > 0)
+    assertIdentifyingAllowed(ctx, parent.id, child.id, null);
   ctx.add(RELATIONSHIPS, at, relationship);
 }
 
@@ -612,10 +619,16 @@ function updateRelationship(ctx: CommandContext, relationshipId: string, set: un
     RELATIONSHIP_FIELDS,
     sanitize.relationship,
   );
+  // 부모 끝을 여럿으로 바꾸면 다대다다: 컬럼 쌍을 비우고 이 관계가 만든 FK 컬럼을 정리한다
+  if (
+    before.parentColumnIds.length > 0 &&
+    isManyEnd((ctx.findRelationship(before.id) as Relationship).parentCardinality)
+  )
+    clearPairs(ctx, before);
   const rel = ctx.findRelationship(before.id) as Relationship;
   const childId = rel.childTableId;
 
-  if (rel.identifying && !before.identifying) {
+  if (rel.identifying && !before.identifying && rel.parentColumnIds.length > 0) {
     assertIdentifyingAllowed(ctx, rel.parentTableId, childId, rel);
     for (const columnId of rel.childColumnIds) {
       const column = ctx.findColumn(childId, columnId);

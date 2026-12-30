@@ -9,7 +9,11 @@
 //  - 헤더·본문·접힌 테이블이거나 부모 키가 2컬럼 이상이면 관계 만들기 규칙(REQ-CORE-013).
 //  - 원본 테이블에 놓으면 원본 테이블을 벗어났다 돌아온 경우에만 자기 참조다. 벗어나지 않았으면 아무것도 하지 않는다.
 import type { Command } from '../model/commands/types.js';
-import { precheckChildColumns, type ChildColumnRejection } from '../model/relationship-columns.js';
+import {
+  isManyEnd,
+  precheckChildColumns,
+  type ChildColumnRejection,
+} from '../model/relationship-columns.js';
 import type { ChildCardinality, ParentCardinality, Schema } from '../model/types.js';
 import {
   facingSide,
@@ -27,7 +31,7 @@ export const CONNECT_GAP_PX = -9;
 /** 옆면에서 손잡이 바깥 끝까지에 여유 4를 더한 띠: 이 안에서는 손잡이가 사라지지 않고, 원본 테이블을 벗어난 것도 아니다 */
 export const CONNECT_BAND_PX = CONNECT_GAP_PX + CONNECT_HANDLE_PX + 4;
 /** 손잡이에 머물면 펼치는 관계 종류 부채꼴: 손잡이 중심에서 아이콘 중심까지의 거리와 위아래 간격(CSS px) */
-export const FAN_RADIUS_PX = 74;
+export const FAN_RADIUS_PX = 88;
 export const FAN_STEP_PX = 28;
 /** 부채꼴 아이콘 상자의 크기(CSS px) */
 export const FAN_CHIP = { w: 46, h: 26 } as const;
@@ -115,7 +119,7 @@ export interface ConnectPresetValue {
   readonly childCardinality: ChildCardinality;
 }
 
-// @MX:NOTE: [AUTO] 관계 잇기 종류 여섯(부모 : 자식, K31). 차례가 곧 고르기 메뉴의 차례이고 첫 종류가 기본(예전 고정 값 one / zeroOrMany 비식별)이다
+// @MX:NOTE: [AUTO] 관계 잇기 종류 일곱(부모 : 자식, K31, 다대다는 2026-12-31 사용자 요청). 차례가 곧 고르기 메뉴의 차례이고 첫 종류가 기본(예전 고정 값 one / zeroOrMany 비식별)이다
 export const CONNECT_PRESETS = {
   oneToMany: { identifying: false, parentCardinality: 'one', childCardinality: 'zeroOrMany' },
   oneToOneOrMany: { identifying: false, parentCardinality: 'one', childCardinality: 'oneOrMany' },
@@ -125,6 +129,11 @@ export const CONNECT_PRESETS = {
   optionalToMany: {
     identifying: false,
     parentCardinality: 'zeroOrOne',
+    childCardinality: 'zeroOrMany',
+  },
+  manyToMany: {
+    identifying: false,
+    parentCardinality: 'zeroOrMany',
     childCardinality: 'zeroOrMany',
   },
 } as const satisfies Record<string, ConnectPresetValue>;
@@ -142,7 +151,7 @@ export function fanOffsets(): { preset: ConnectPreset; x: number; y: number }[] 
   });
 }
 
-/** 이름이 종류 여섯 가운데 하나인가 */
+/** 이름이 종류 가운데 하나인가 */
 export function isConnectPreset(name: unknown): name is ConnectPreset {
   return typeof name === 'string' && Object.prototype.hasOwnProperty.call(CONNECT_PRESETS, name);
 }
@@ -183,7 +192,8 @@ export function connectCommand(
     command: { type: 'addRelationship', relationship: { ...relationship } },
     rejection: null,
   };
-  if (drop.kind === 'table' || key.length !== 1) return byRule;
+  if (drop.kind === 'table' || key.length !== 1 || isManyEnd(preset.parentCardinality))
+    return byRule;
   const rejection = precheckChildColumns({
     parentColumns: key,
     child,
@@ -255,7 +265,8 @@ export function reconnectCommand(
     return { command: null, rejection: { kind: 'identifyingSelf', message } };
   }
   if (end === 'parent') {
-    if (target.columns.some((c) => c.primaryKey)) return { command, rejection: null };
+    if (rel.parentColumnIds.length === 0 || target.columns.some((c) => c.primaryKey))
+      return { command, rejection: null };
     const message = `Table "${target.id}" has no primary key to reference`;
     return { command: null, rejection: { kind: 'noKey', message } };
   }

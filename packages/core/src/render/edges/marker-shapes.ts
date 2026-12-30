@@ -118,7 +118,7 @@ export const markerParts = (kind: MarkerKind): readonly MarkerPart[] => PARTS[ki
 
 /**
  * 관계 끝의 카디널리티 기호(REQ-ENG-008). 없으면 null.
- * IE는 부모·자식 모두 기호가 있다. IDEF1X는 자식 끝에 점(+P·Z·1)을, 부모 끝에는 선택적(zeroOrOne)일 때만 빈 마름모를 둔다.
+ * IE는 부모·자식 모두 기호가 있다. IDEF1X는 자식 끝에 점(+P·Z·1)을, 부모 끝에는 선택적(zeroOrOne)이면 빈 마름모, 여럿(다대다)이면 점을 둔다.
  */
 export function endMarkerKind(
   notation: Notation,
@@ -126,7 +126,12 @@ export function endMarkerKind(
   cardinality: ParentCardinality | ChildCardinality,
 ): MarkerKind | null {
   if (notation === 'ie') return `ie-${cardinality}`;
-  if (role === 'parent') return cardinality === 'zeroOrOne' ? 'idef1x-diamond' : null;
+  if (role === 'parent')
+    return cardinality === 'zeroOrOne'
+      ? 'idef1x-diamond'
+      : cardinality === 'one'
+        ? null
+        : 'idef1x-dot';
   return cardinality === 'zeroOrMany'
     ? 'idef1x-dot'
     : `idef1x-dot-${cardinality === 'oneOrMany' ? 'p' : cardinality === 'one' ? '1' : 'z'}`;

@@ -126,7 +126,11 @@ describe('insertRelationship — 거부 (상태·기록·이벤트 그대로)', 
       rel('member', ['member.id'], 'orders', ['orders.member_id', 'orders.buyer'], { id: 'x' }),
       'INVALID_VALUE',
     ],
-    ['컬럼 쌍이 없음', rel('member', [], 'orders', [], { id: 'x' }), 'INVALID_VALUE'],
+    [
+      '한쪽만 컬럼이 있음',
+      rel('member', ['member.id'], 'orders', [], { id: 'x' }),
+      'INVALID_VALUE',
+    ],
     [
       '같은 자식 컬럼 두 번',
       rel('orders', ['orders.id', 'orders.id'], 'orders', ['orders.buyer', 'orders.buyer'], {

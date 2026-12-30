@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// SPEC-CANVAS-001 K31(2026-12-10 사용자 결정): 아래 막대 관계 잇기 도구에 도형·선처럼 종류 고르기. 고르기는 까마귀발 아이콘 단추 여섯의 한 줄이고,
+// SPEC-CANVAS-001 K31(2026-12-10 사용자 결정): 아래 막대 관계 잇기 도구에 도형·선처럼 종류 고르기. 고르기는 까마귀발 아이콘 단추 일곱의 한 줄이고,
 // 관계 단추는 고른 종류의 아이콘·▾와 이름("관계 잇기: 1 : 0..N")을 보인다. 관계 잇기(도구·연결 드래그)는 고른 종류의 관계를 만든다
 import { afterEach, describe, expect, it } from 'vitest';
 import { registerCanvasTools, type CanvasToolChannel } from '../../src/editor/ui-host.js';
@@ -62,8 +62,17 @@ const ORDER = [
   'oneToZeroOrOne',
   'identifying',
   'optionalToMany',
+  'manyToMany',
 ];
-const TITLES = ['1 : 0..N', '1 : 1..N', '1 : 1', '1 : 0..1', '식별 1 : 0..N', '0..1 : 0..N'];
+const TITLES = [
+  '1 : 0..N',
+  '1 : 1..N',
+  '1 : 1',
+  '1 : 0..1',
+  '식별 1 : 0..N',
+  '0..1 : 0..N',
+  '0..N : 0..N',
+];
 const SPOKEN = [
   '하나 대 0개 이상',
   '하나 대 1개 이상',
@@ -71,15 +80,16 @@ const SPOKEN = [
   '하나 대 0개 또는 1개',
   '식별, 하나 대 0개 이상',
   '0개 또는 1개 대 0개 이상',
+  '다대다, 0개 이상 대 0개 이상',
 ];
 
-describe('관계 종류 고르기 — 까마귀발 아이콘 단추 여섯의 한 줄', () => {
-  it('종류 여섯이 차례대로 아이콘 단추이고 눈에 보이는 이름은 title, 읽는 이름은 aria-label, 글자는 없다', () => {
+describe('관계 종류 고르기 — 까마귀발 아이콘 단추 일곱의 한 줄', () => {
+  it('종류 일곱이 차례대로 아이콘 단추이고 눈에 보이는 이름은 title, 읽는 이름은 aria-label, 글자는 없다', () => {
     const { items, menu } = setup();
     expect(menu).not.toBeNull();
     expect(menu.getAttribute('aria-orientation')).toBe('horizontal');
     expect(menu.hasAttribute('data-erd-pop')).toBe(true);
-    expect(items).toHaveLength(6);
+    expect(items).toHaveLength(7);
     expect(items.map((b) => b.dataset.relationship)).toEqual(ORDER);
     expect(items.map(iconOf)).toEqual([
       'rel-one-many',
@@ -88,6 +98,7 @@ describe('관계 종류 고르기 — 까마귀발 아이콘 단추 여섯의 �
       'rel-one-zero-one',
       'rel-identifying',
       'rel-zero-one-many',
+      'rel-many-many',
     ]);
     expect(items.map((b) => b.title)).toEqual(TITLES);
     expect(items.map((b) => b.getAttribute('aria-label'))).toEqual(SPOKEN);
@@ -98,7 +109,15 @@ describe('관계 종류 고르기 — 까마귀발 아이콘 단추 여섯의 �
     const { items } = setup();
     const dashedOf = (b: Element): string | null =>
       b.querySelector('path[stroke-dasharray]')?.getAttribute('stroke-dasharray') ?? null;
-    expect(items.map((b) => dashedOf(b) !== null)).toEqual([true, true, true, true, false, true]);
+    expect(items.map((b) => dashedOf(b) !== null)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+    ]);
     expect(ICON_DASHED_PATHS['rel-identifying' as keyof typeof ICON_DASHED_PATHS]).toBeUndefined();
   });
 
@@ -149,6 +168,7 @@ describe('관계 종류 고르기 — 까마귀발 아이콘 단추 여섯의 �
       'false',
       'true',
       'false',
+      'false',
     ]);
     expect(document.activeElement).toBe(rel);
     expect(presets.at(-1)).toBe('identifying');
@@ -165,8 +185,8 @@ describe('관계 종류 고르기 — 까마귀발 아이콘 단추 여섯의 �
     expect(document.activeElement).toBe(items[1]);
     key(items[1] as HTMLElement, 'ArrowLeft');
     key(items[0] as HTMLElement, 'ArrowLeft');
-    expect(document.activeElement).toBe(items[5]);
-    key(items[5] as HTMLElement, 'Escape');
+    expect(document.activeElement).toBe(items[6]);
+    key(items[6] as HTMLElement, 'Escape');
     expect(menu.hidden).toBe(true);
     expect(document.activeElement).toBe(rel);
   });

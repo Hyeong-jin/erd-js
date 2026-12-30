@@ -97,6 +97,8 @@ export const ICON_PATHS = {
     'M2 12H7M7 6v12M7 12H37M37 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M45 12H54M45 12L54 6M45 12L54 18',
   'rel-zero-one-many':
     'M2 12H10M6 6v12M10 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M37 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M45 12H54M45 12L54 6M45 12L54 18',
+  'rel-many-many':
+    'M2 12H11M11 12L2 6M11 12L2 18M11 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M37 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M45 12H54M45 12L54 6M45 12L54 18',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
@@ -109,6 +111,7 @@ export const ICON_DASHED_PATHS: Partial<Record<IconName, string>> = {
   'rel-one-one': 'M7 12H44',
   'rel-one-zero-one': 'M7 12H38',
   'rel-zero-one-many': 'M18 12H37',
+  'rel-many-many': 'M19 12H37',
 };
 const DASH = '3.4 2.6';
 

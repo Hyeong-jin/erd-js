@@ -22,7 +22,8 @@ export function assertIdentifyingAllowed(
   }
   const edges = new Map<string, string[]>();
   for (const rel of ctx.schema.relationships) {
-    if (!rel.identifying || rel === except) continue;
+    // 컬럼 쌍 없는 관계는 키를 넘기지 않으므로 고리가 되지 않는다
+    if (!rel.identifying || rel === except || rel.parentColumnIds.length === 0) continue;
     const list = edges.get(rel.parentTableId);
     if (list === undefined) edges.set(rel.parentTableId, [rel.childTableId]);
     else list.push(rel.childTableId);

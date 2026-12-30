@@ -132,7 +132,11 @@ const RELATIONSHIP = spec([
   { key: 'childColumnIds', kind: 'strings' },
   { key: 'ownedChildColumnIds', kind: 'strings', optional: true },
   { key: 'identifying', kind: 'boolean' },
-  { key: 'parentCardinality', kind: 'enum', values: ['one', 'zeroOrOne'] },
+  {
+    key: 'parentCardinality',
+    kind: 'enum',
+    values: ['one', 'zeroOrOne', 'zeroOrMany', 'oneOrMany'],
+  },
   {
     key: 'childCardinality',
     kind: 'enum',

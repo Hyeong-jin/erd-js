@@ -42,6 +42,7 @@ import {
   SHAPE_KINDS,
 } from '../model/canvas-objects.js';
 import { COLUMN_STYLE_COLORS } from '../model/column-style.js';
+import { isMarkedForeignKey } from '../model/relationship-columns.js';
 import { hasRoutePins, withoutRoutePins } from '../model/route-pins.js';
 import type {
   CanvasAlign,
@@ -81,6 +82,7 @@ import {
   wrapIndex,
 } from './dom.js';
 import { icon, type IconName } from './icons.js';
+import { isManyToMany, junctionCommand } from './junction.js';
 import type { UiLabels } from './labels.js';
 import {
   displayColumns,
@@ -126,7 +128,7 @@ interface Choice {
   readonly face?: (doc: Document) => HTMLElement;
 }
 
-const PARENT_CARDINALITIES = ['one', 'zeroOrOne'] as const;
+const PARENT_CARDINALITIES = ['one', 'zeroOrOne', 'zeroOrMany', 'oneOrMany'] as const;
 const CHILD_CARDINALITIES = ['zeroOrMany', 'oneOrMany', 'one', 'zeroOrOne'] as const;
 
 /** 빈 글자 → 지움(선택 필드) */
@@ -1312,6 +1314,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       const fks = new Set(schema.relationships.flatMap((r) => r.childColumnIds));
       list.replaceChildren(
         ...order.map((c) => {
+          if (isMarkedForeignKey(c)) fks.add(c.id);
           const item = el(doc, 'div', {
             role: 'option',
             id: uniqueDomId('column'),
@@ -1682,6 +1685,8 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
   // 쌍 전체로 remapRelationship 하나를 낸다(새 컬럼 = null). 거부되면 commit이 선택을 모델 값으로 되돌리고 이유를 보인다
   /** 컬럼 대응 표의 행들 */
   const mappingRows = (rr: (r: ElementRef) => Relationship, rel: Relationship): HTMLElement[] => {
+    // 다대다처럼 컬럼 쌍이 없는 관계는 대응 표를 두지 않는다
+    if (rel.parentColumnIds.length === 0) return [];
     const heading = el(doc, 'div', { 'data-erd-mapping': true }, L.columnMapping);
     const parent = readModel(editor).tables.find((t) => t.id === rel.parentTableId);
     const rows = rel.parentColumnIds.map((parentColumnId, i) => {
@@ -1957,6 +1962,20 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       describedBy(binding);
     }
     if (!readOnly) {
+      if (isManyToMany(ref.relationship)) {
+        nodes.push(
+          button(
+            doc,
+            L.resolveManyToMany,
+            () => {
+              const junction = junctionCommand(editor, ref.relationship.id);
+              if (junction && editor.execute(junction.command).ok)
+                editor.focusElement(junction.tableId);
+            },
+            { 'data-action': 'junction' },
+          ),
+        );
+      }
       nodes.push(
         button(doc, L.deleteRelationship, () => {
           editor.execute({ type: 'removeRelationship', relationshipId: ref.relationship.id });

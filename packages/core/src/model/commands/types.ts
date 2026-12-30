@@ -93,7 +93,8 @@ export interface SchemaPatch {
 /**
  * 새 관계. 자식 컬럼은 관계 만들기 규칙이 정한다(REQ-CORE-013). `childColumnIds`를 주면 그 선택을 따른다(SPEC-REL-001 REQ-REL-005).
  * `id`가 없으면 기본 규칙(`부모ID(컬럼…)-자식ID(컬럼…)`, 같은 끝점이면 `#N`, design.md §4.3)으로 만든다.
- * `parentColumnIds`가 없으면 부모 PK 컬럼 전부다.
+ * `parentColumnIds`가 없으면 부모 PK 컬럼 전부다. 빈 목록이거나, 부모에 PK가 없거나, 부모 끝이 여럿(다대다)이면
+ * 컬럼 쌍 없이 테이블끼리만 잇는다.
  */
 export interface NewRelationship {
   id?: string;
@@ -287,8 +288,11 @@ export interface Store {
   redo(): ChangeEvent | null;
   canUndo(): boolean;
   canRedo(): boolean;
-  /** 외부 스키마 교체 (REQ-CORE-011). 차이가 없으면 아무것도 하지 않고 null */
-  setSchema(schema: Schema): ChangeEvent | null;
+  /**
+   * 외부 스키마 교체 (REQ-CORE-011). 차이가 없으면 아무것도 하지 않고 null.
+   * `keepPositions`면 새 스키마에 위치가 없는 테이블은 손으로 옮긴 자리도 지킨다(위치를 담지 못하는 형식)
+   */
+  setSchema(schema: Schema, keepPositions?: boolean): ChangeEvent | null;
   /** 자동 위치 설정 (REQ-CORE-012). 적용한 테이블 ID 목록을 돌려준다. 이벤트와 기록을 남기지 않는다 */
   setAutoPositions(positions: Iterable<AutoPosition>): string[];
   subscribe(listener: ChangeListener): () => void;

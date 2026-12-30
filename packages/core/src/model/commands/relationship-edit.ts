@@ -71,6 +71,13 @@ function rewritePairs(
   finish(ctx, rel.id, child.id, applied.becameKey);
 }
 
+/** 컬럼 쌍을 비운다(다대다로 바꾸기). 이 관계가 소유하던 FK 컬럼은 다른 관계가 쓰지 않으면 지운다 */
+export function clearPairs(ctx: CommandContext, rel: Relationship): void {
+  const owned = ownedColumnIds(rel);
+  setPairs(ctx, rel, [], [], []);
+  releaseOwnedColumns(ctx, rel.childTableId, owned);
+}
+
 // ── 재연결 ────────────────────────────────────────────────────────────
 
 /** reconnectRelationship (REQ-REL-007, design.md §4.3) */
@@ -109,7 +116,7 @@ function moveChildEnd(
     if (choices !== undefined) rewritePairs(ctx, rel, parent, parentColumns, choices);
     return;
   }
-  if (rel.identifying) {
+  if (rel.identifying && parentColumns.length > 0) {
     assertIdentifyingAllowed(ctx, parent.id, target.id, rel);
     const owned = ownedColumnIds(rel);
     const user = ctx.schema.relationships.find(
@@ -150,14 +157,17 @@ function moveParentEnd(
   columnIds: (string | null)[] | undefined,
 ): void {
   if (target.id === rel.parentTableId && columnIds === undefined) return;
-  const newKey =
-    columnIds === undefined
+  // 컬럼 쌍 없는 관계는 끝 테이블만 바꾼다
+  const bare = rel.parentColumnIds.length === 0 && columnIds === undefined;
+  const newKey = bare
+    ? []
+    : columnIds === undefined
       ? target.columns.filter((c) => c.primaryKey)
       : keyColumns(target, columnIds);
-  if (newKey.length === 0) {
+  if (!bare && newKey.length === 0) {
     reject('INVALID_VALUE', `Table "${target.id}" has no primary key to reference`);
   }
-  if (rel.identifying) assertIdentifyingAllowed(ctx, target.id, rel.childTableId, rel);
+  if (rel.identifying && !bare) assertIdentifyingAllowed(ctx, target.id, rel.childTableId, rel);
   const child = requireTable(ctx, rel.childTableId);
   const owned = new Set(ownedColumnIds(rel));
   const typeChanged: string[] = [];
@@ -213,7 +223,7 @@ function moveParentEnd(
 export function reverseRelationship(ctx: CommandContext, id: unknown): void {
   const rel = requireRelationship(ctx, id);
   if (rel.parentTableId === rel.childTableId) return;
-  if (rel.identifying) {
+  if (rel.identifying && rel.parentColumnIds.length > 0) {
     reject('INVALID_VALUE', `Relationship "${rel.id}" is identifying and cannot be reversed`);
   }
   const oldChild = requireTable(ctx, rel.childTableId);
@@ -235,8 +245,9 @@ export function reverseRelationship(ctx: CommandContext, id: unknown): void {
   if (user !== undefined) {
     reject('IN_USE', `An FK column of "${rel.id}" is a parent column of relationship "${user.id}"`);
   }
-  const newKey = oldChild.columns.filter((c) => c.primaryKey);
-  if (newKey.length === 0) {
+  const bare = rel.parentColumnIds.length === 0;
+  const newKey = bare ? [] : oldChild.columns.filter((c) => c.primaryKey);
+  if (!bare && newKey.length === 0) {
     reject('INVALID_VALUE', `Table "${oldChild.id}" has no primary key to reference`);
   }
   const oldParent = requireTable(ctx, rel.parentTableId);

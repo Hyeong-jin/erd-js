@@ -154,7 +154,7 @@ describe('AC-CLI-001 특성: 경계 사례 묶음과 코드 덮기 표', () => {
   });
 
   // SPEC-AREA-001 §2.2: @apos 오류 틀 63·64·65를 더해 55 → 58. SPEC-CANVAS-001 §2.5: 66~69·78·79·80을 더해 65
-  it('코드 덮기 K<nn>의 첫 이슈 메시지는 코드 nn의 틀에만 맞고, 65개 틀을 모두 어떤 사례가 낸다', () => {
+  it('코드 덮기 K<nn>의 첫 이슈 메시지는 코드 nn의 틀에만 맞고, 66개 틀을 모두 어떤 사례가 낸다', () => {
     const seen = new Set<number>();
     for (const c of Object.values(pinned.corpus)) {
       for (const [, , message] of c.issues) seen.add(templateCodes(message)[0] as number);
@@ -165,7 +165,7 @@ describe('AC-CLI-001 특성: 경계 사례 묶음과 코드 덮기 표', () => {
       expect(templateCodes((first as PinnedIssue)[2]), id).toEqual([Number(id.slice(1))]);
       for (const [, , message] of c.issues) seen.add(templateCodes(message)[0] as number);
     }
-    expect(CODE_TEMPLATES.size).toBe(65); // SPEC-AREA-001 §2.2: 63·64·65, SPEC-CANVAS-001 §2.5: 66~69·78~80 더함
+    expect(CODE_TEMPLATES.size).toBe(66); // SPEC-AREA-001 §2.2: 63·64·65, SPEC-CANVAS-001 §2.5: 66~69·78~80 더함
     expect([...seen].sort((a, b) => a - b)).toEqual([...CODE_TEMPLATES.keys()]);
   });
 });

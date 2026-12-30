@@ -54,7 +54,8 @@ export function loadIntoStore(
     return { ok: false, reason: { code: 'INVALID_INPUT', message: 'load needs a text string' } };
   }
   try {
-    const read = loadSchema(text, registry.get(format));
+    const adapter = registry.get(format);
+    const read = loadSchema(text, adapter);
     // @MX:NOTE: [AUTO] subjectAreaId 덮어쓰기(SPEC-AREA-001 A9) — 호스트가 이미 연 문서를 다시 읽을 때 지금 탭을 넘긴다.
     // 파일의 `@view area=`를 따르는 것은 필드가 없을 때, 곧 처음 열 때뿐이다. 알림은 지금처럼 'replace' 하나다
     const wanted = input?.subjectAreaId;
@@ -67,7 +68,7 @@ export function loadIntoStore(
               ? wanted
               : undefined,
           );
-    const event = store.setSchema(schema);
+    const event = store.setSchema(schema, adapter.withoutPositions);
     return { ok: true, changed: event !== null, errors: read.errors, findings: read.findings };
   } catch (error) {
     const code = error instanceof ErdError ? error.code : 'LOAD_FAILED';

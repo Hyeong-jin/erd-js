@@ -286,11 +286,11 @@ export function createStore(initial: Schema): Store {
     canUndo: () => undoStack.length > 0,
     canRedo: () => redoStack.length > 0,
 
-    setSchema(schema) {
+    setSchema(schema, keepPositions = false) {
       const next = prepareSchema(schema);
       closeOpenTransaction();
       const { draft, ctx } = context();
-      diffSchema(ctx, next, (tableId) => autoPlaced.has(tableId));
+      diffSchema(ctx, next, (tableId) => keepPositions || autoPlaced.has(tableId));
       // 차이가 없으면 교체할 것이 없다. 기록도 그대로 둔다(같은 내용을 다시 넣는 호스트 왕복이 실행 취소를 지우지 않게).
       if (ctx.ops.length === 0) return null;
       current = draft.schema;

@@ -808,7 +808,7 @@ export function createInteraction(
     const { width, height } = host.size();
     const r = toScreen(h.rect);
     const reach = FAN_RADIUS_PX + FAN_CHIP.w / 2;
-    const tall = FAN_STEP_PX * 2.5 + FAN_CHIP.h / 2;
+    const tall = FAN_STEP_PX * 3 + FAN_CHIP.h / 2;
     const cx = r.x + r.w / 2;
     const x = h.side === 1 ? Math.min(cx, width - reach) : Math.max(cx, reach);
     const y = Math.max(tall, Math.min(r.y + r.h / 2, height - tall));

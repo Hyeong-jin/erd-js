@@ -736,7 +736,7 @@
       "command": "updateRelationship",
       "literalArgs": null,
       "kind": "change",
-      "start": "`execute(updateRelationship)`로 r1의 `route`를 `{ laneOffset: 40 }`으로 넣은 뒤 r1 선택. UI 쪽만: r1 관계선 가운데 점을 오른쪽 클릭해 메뉴를 열어 둔다",
+      "start": "`setView`로 관계선을 컬럼 행에 붙인 뒤 `execute(updateRelationship)`로 r1의 `route`를 `{ laneOffset: 40 }`으로 넣은 뒤 r1 선택. UI 쪽만: r1 관계선 가운데 점을 오른쪽 클릭해 메뉴를 열어 둔다",
       "startNone": false,
       "observePath": "serialization",
       "observeDetail": "",
@@ -811,7 +811,7 @@
       "command": "updateRelationship",
       "literalArgs": null,
       "kind": "change",
-      "start": "r1 선택",
+      "start": "`setView`로 관계선을 컬럼 행에 붙인 뒤 r1 선택",
       "startNone": false,
       "observePath": "serialization",
       "observeDetail": "",
@@ -1775,6 +1775,21 @@
       "startNone": false,
       "observePath": "serialization",
       "observeDetail": "t1 이름 끝 `_x`(`실험` 자리)",
+      "monitored": true
+    },
+    {
+      "id": "U-117",
+      "part": "contextMenu",
+      "operation": "\"매개 테이블로 풀기\" 누름 (캔버스 메뉴)",
+      "api": "`execute(batch)`",
+      "function": "execute",
+      "command": "batch",
+      "literalArgs": null,
+      "kind": "change",
+      "start": "member와 orders 사이의 다대다 관계 mn을 넣고 선택. UI 쪽만: mn 관계선을 오른쪽 클릭해 메뉴를 열어 둔다",
+      "startNone": false,
+      "observePath": "serialization",
+      "observeDetail": "member_orders 테이블과 식별 관계 둘, mn 없음",
       "monitored": true
     }
   ]

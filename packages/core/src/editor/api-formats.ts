@@ -25,6 +25,11 @@ export function createEditorFormats(extra: readonly FormatAdapter[] = []): Forma
  * 지금 모델을 형식 텍스트로 쓴다. 등록되지 않은 형식이면 SPEC-CORE-001 ErdError(ADAPTER_NOT_REGISTERED)를 던진다
  * (형식 이름은 호스트 코드가 정하는 값이라 잘못이면 프로그램 오류다. 사용자 텍스트를 읽는 load는 던지지 않는다)
  */
-export function serializeWith(registry: FormatRegistry, format: string, schema: Schema): string {
-  return registry.get(format).serialize(schema);
+export function serializeWith(
+  registry: FormatRegistry,
+  format: string,
+  schema: Schema,
+  previous?: string,
+): string {
+  return registry.get(format).serialize(schema, previous);
 }

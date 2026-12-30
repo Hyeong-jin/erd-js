@@ -369,8 +369,10 @@ function relationshipWarnings(
   const out: LoadFinding[] = [];
   const target = isDatabaseId(schema.target) ? schema.target : null;
 
-  for (const ids of duplicateGroups(valid, (r) =>
-    JSON.stringify([r.parentTableId, r.childTableId, r.parentColumnIds, r.childColumnIds]),
+  // 컬럼 쌍 없는 관계는 이름만 다른 여러 관계가 같은 두 테이블을 이을 수 있다
+  for (const ids of duplicateGroups(
+    valid.filter((r) => r.parentColumnIds.length > 0),
+    (r) => JSON.stringify([r.parentTableId, r.childTableId, r.parentColumnIds, r.childColumnIds]),
   )) {
     out.push({
       code: 'REL_DUPLICATE',
@@ -504,8 +506,8 @@ function identifyingCycles(schema: Schema, l: Lookup, valid: readonly Relationsh
   const edges = new Map<string, string[]>();
   const selfLoops = new Set<string>();
   for (const rel of valid) {
-    if (!rel.identifying || !l.tables.has(rel.parentTableId) || !l.tables.has(rel.childTableId))
-      continue;
+    if (!rel.identifying || rel.parentColumnIds.length === 0) continue;
+    if (!l.tables.has(rel.parentTableId) || !l.tables.has(rel.childTableId)) continue;
     if (rel.parentTableId === rel.childTableId) selfLoops.add(rel.parentTableId);
     const list = edges.get(rel.parentTableId);
     if (list === undefined) edges.set(rel.parentTableId, [rel.childTableId]);
