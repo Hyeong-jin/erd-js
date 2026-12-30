@@ -1619,6 +1619,7 @@ function linkRelationship(
       child,
       selfReference: parent === child,
       parentTableName: parent.physicalName,
+      parentTableLogicalName: parent.logicalName,
       identifying: row.identifying,
       parentCardinality: row.parentCardinality,
       context: { relationships: previous, parentTableId: parent.id },

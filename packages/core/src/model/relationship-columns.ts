@@ -31,6 +31,11 @@ export interface CreateRelationshipInput {
    * 없으면 부모 컬럼 물리명을 그대로 쓴다(공개 함수의 하위 호환). 판정은 automaticChildName 하나다
    */
   parentTableName?: string;
+  /**
+   * 부모 테이블 논리명. 있으면 새 FK의 논리명이 `<부모 테이블 논리명> <부모 컬럼 논리명>`이다(사용자 결정 2026-12-30).
+   * 없으면 부모 컬럼 논리명을 그대로 쓴다. 판정은 automaticChildLogicalName 하나다
+   */
+  parentTableLogicalName?: string | undefined;
   identifying: boolean;
   parentCardinality: ParentCardinality;
   /**
@@ -120,9 +125,15 @@ export function applyCreateRelationshipRule(
     }
 
     const name = freeName(base, takenNames);
+    const logicalName = automaticChildLogicalName(
+      parentColumn,
+      input.selfReference,
+      input.parentTableLogicalName,
+      context,
+    );
     const column: Column = {
       id: freeId(`${child.id}.${name}`, takenIds),
-      ...(parentColumn.logicalName === undefined ? {} : { logicalName: parentColumn.logicalName }),
+      ...(logicalName === undefined ? {} : { logicalName }),
       physicalName: name,
       dataType: parentColumn.dataType,
       ...(parentColumn.length === undefined ? {} : { length: parentColumn.length }),
@@ -134,6 +145,7 @@ export function applyCreateRelationshipRule(
         : { physicalTypes: { ...parentColumn.physicalTypes } }),
       nullable: !notNull,
       primaryKey: identifying,
+      ...(parentColumn.comment === undefined ? {} : { comment: parentColumn.comment }),
     };
     takenNames.add(name);
     takenIds.add(column.id);
@@ -232,6 +244,25 @@ export function automaticChildName(
   if (parentTableName === undefined || migratedKey(context, parentColumn.id)) return name;
   const prefix = `${parentTableName}_`;
   return name.toLowerCase().startsWith(prefix.toLowerCase()) ? name : prefix + name;
+}
+
+/**
+ * 부모 컬럼 하나의 자동 FK 논리명: `<부모 테이블 논리명> <부모 컬럼 논리명>`(사용자 결정 2026-12-30, 회원.번호 → 회원 번호).
+ * 부모 테이블에 논리명이 없거나, 자기 참조거나, 부모가 다른 테이블에서 받은 키거나, 컬럼 논리명이 이미 부모 테이블 논리명으로
+ * 시작하면(대소문자 무시) 그대로 쓴다. 만들기와 따라가기가 함께 쓰는 이유는 automaticChildName과 같다
+ */
+export function automaticChildLogicalName(
+  parentColumn: { readonly id: string; readonly logicalName?: string | undefined },
+  selfReference: boolean,
+  parentTableLogicalName: string | undefined,
+  context: RelationshipContext | undefined,
+): string | undefined {
+  const name = parentColumn.logicalName;
+  if (!name || !parentTableLogicalName || selfReference || migratedKey(context, parentColumn.id))
+    return name;
+  return name.toLowerCase().startsWith(parentTableLogicalName.toLowerCase())
+    ? name
+    : `${parentTableLogicalName} ${name}`;
 }
 
 /** 비어 있는 이름: `base`가 비었으면 그대로, 아니면 비어 있는 가장 작은 `<base>_N`(N≥2) */

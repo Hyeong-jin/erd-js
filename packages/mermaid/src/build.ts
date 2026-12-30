@@ -402,6 +402,7 @@ function connect(
     child,
     selfReference: parent === child,
     parentTableName: parent.physicalName,
+    parentTableLogicalName: parent.logicalName,
     identifying: l.identifying,
     parentCardinality: l.parentCardinality,
     context: { relationships: done, parentTableId: parent.id },
