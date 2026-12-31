@@ -107,6 +107,8 @@ clean_build_outputs() {
 # 실제 VS Code 스모크 시험(SPEC-VSCODE-001 REQ-VSC-025). 리눅스는 화면이 없으므로 xvfb-run -a로 감싸고, macOS는 그대로 돈다.
 # 사용: vscode_smoke <패키지 이름>(erd-js-vscode 또는 erd-js-markdown)
 vscode_smoke() {
+  # VS Code 버전 정보를 받는 연결이 느리면 Node 기본 한도(250 ms)를 넘어 ETIMEDOUT으로 멈춘다. 이 시험에서만 늘린다
+  local -x NODE_OPTIONS="--network-family-autoselection-attempt-timeout=3000"
   if [ "$(uname -s)" = "Linux" ]; then
     xvfb-run -a pnpm --filter "$1" test:smoke
   else
