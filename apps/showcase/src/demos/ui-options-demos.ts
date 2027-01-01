@@ -23,6 +23,8 @@ const bar = document.getElementById('erd-toolbar');
 // to change them, mount the UI again
 ui.destroy();
 ui = mountUi(editor, {
+  // Let the parts float over the canvas instead of docking to the edges
+  arrangement: 'floating',
   // Put the toolbar at the end of that element, off the canvas.
   // Without it the toolbar stays inside the editor
   ...(bar ? { toolbarContainer: bar } : {}),
@@ -32,6 +34,7 @@ ui = mountUi(editor, {
   run(editor: ErdEditor, previous: UiHandle | null, options: MountOptions): UiHandle {
     previous?.destroy();
     return mountUi(editor, {
+      arrangement: 'floating',
       ...(options.toolbar ? { toolbarContainer: options.toolbar } : {}),
       inspectorWhenEmpty: options.hideWhenEmpty ? 'hide' : 'show',
       ...(options.labels ? { labels: options.labels } : {}),

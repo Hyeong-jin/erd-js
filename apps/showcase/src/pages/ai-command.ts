@@ -8,7 +8,7 @@ import { createDocSection, createRelated, docControls } from '../components/doc-
 import { createErdFrame } from '../components/erd-frame';
 import { createPageHead } from '../components/page-head';
 import { DOC_PAGES, sectionId } from '../content/doc-pages';
-import { AI_COMMAND_DEMOS, SERVER_SAMPLE } from '../demos/ai-command-demos';
+import { AI_COMMAND_DEMOS, AI_REQUESTS, SERVER_SAMPLE } from '../demos/ai-command-demos';
 import { ENGINE_DEMOS } from '../demos/engine-demos';
 import { startViewport } from '../demos/sample-schema';
 import { THEME_DEMOS } from '../demos/theme-demos';
@@ -17,7 +17,6 @@ import { uiLabelsFor } from '../demos/ui-labels-en';
 import type { PageModule } from '../page';
 
 const PATH = '/ai-command';
-const REQUESTS = ['aiCommand.try.coupon', 'aiCommand.try.phone', 'aiCommand.try.shipping'] as const;
 
 const aiCommand: PageModule = {
   mount(container, { t, lang }) {
@@ -26,7 +25,7 @@ const aiCommand: PageModule = {
     const snippet = (code: string) => createCodeSnippet({ code, language: 'ts', t, scope });
     const frame = createErdFrame({ label: t('aiCommand.editorLabel'), size: 'panel' });
 
-    const requests = REQUESTS.map((key) =>
+    const requests = AI_REQUESTS.map((key) =>
       createButton(t(key), () => AI_COMMAND_DEMOS.ask.run(ai, t(key))),
     );
     const sections = [
