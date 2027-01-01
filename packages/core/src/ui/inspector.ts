@@ -3,6 +3,8 @@
 // 토글 변경) 명령 하나로 실행하고 입력 중 키마다 명령을 만들지 않는다. 거부되면 기호와 문장으로 이유를 입력 옆에 보이고
 // aria-describedby로 잇고 값은 거부 전 값으로 되돌린다. 연쇄로 다른 요소가 바뀌면 그 결과를 기호와 문장으로 보이고, 열린 입력칸은
 // 변경 알림으로 바로 고친다(REQ-UI-007). 선택 설명 알림 영역(aria-live)도 이 부품에 있다(U-38).
+import { columnStyleTargets } from '../interaction/column-style.js';
+import { styleControls } from './style-popover.js';
 import { insertIntoAreaCommand } from '../editor/area-membership.js';
 import type { CellField, FocusValue } from '../editor/types.js';
 import type {
@@ -1235,7 +1237,6 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
           ),
         ),
       ),
-      columnsSection(ref.table.id),
       section('appearance', L.sectionAppearance, ...appearance),
       section(
         'comment',
@@ -1282,13 +1283,17 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       }
       nodes.push(section('areas', L.subjectAreas, box));
     }
+    // 길어질 수 있는 컬럼 목록은 맨 아래(2027-01-01 사용자 결정)
+    nodes.push(columnsSection(ref.table.id));
     return nodes;
   };
 
   // @MX:NOTE: [AUTO] 테이블 패널 컬럼 목록(design.md §7.3): listbox 하나에 표시 순서 항목. 탭 자리는 하나(roving)이고 방향키로 항목 사이를 옮긴다.
   // 누름·Enter·Space = 그 컬럼 선택(경로 단추와 같은 화면 되돌림), Alt+↑/↓와 끌어 놓기 = 같은 영역(키 / 나머지) 안 moveColumn 하나.
   // 모델이 바뀌면 같은 패널에서 목록만 다시 만들고, 목록 안에 있던 초점은 같은 컬럼 항목으로 돌려준다(이어서 Alt+방향키를 누를 수 있게)
-  /** "컬럼 N" 섹션: 제목 줄의 "컬럼 추가" 단추와 컬럼 목록 */
+  /** 컬럼 목록을 접었는가. 다른 테이블을 골라도 그대로다(마운트 동안 기억) */
+  let columnsFolded = false;
+  /** "컬럼 N" 섹션: 접고 펴는 제목, "컬럼 추가" 단추와 컬럼 목록 */
   const columnsSection = (tableId: string): HTMLElement => {
     const box = section('columns', L.sectionColumns);
     const title = box.querySelector('h3') as HTMLElement;
@@ -1326,14 +1331,29 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       box.appendChild(add);
     }
     const count = el(doc, 'span', { 'data-erd-count': true });
-    title.append(' ', count);
     const names = el(doc, 'div', { 'aria-hidden': 'true' });
     names.append(
       ...[L.columnKey, L.sectionName, L.sectionType, 'NN'].map((x) => el(doc, 'span', {}, x)),
     );
-    const grid = el(doc, 'div', { 'data-erd-columns': true });
+    const grid = el(doc, 'div', { 'data-erd-columns': true, id: uniqueDomId('columns') });
     grid.append(names, list);
     box.appendChild(grid);
+    const fold = button(
+      doc,
+      '',
+      () => {
+        columnsFolded = !columnsFolded;
+        syncFold();
+      },
+      { 'aria-controls': grid.id },
+    );
+    fold.replaceChildren(icon(doc, 'dropdown'), el(doc, 'span', {}, L.sectionColumns), ' ', count);
+    const syncFold = (): void => {
+      grid.hidden = columnsFolded;
+      fold.setAttribute('aria-expanded', String(!columnsFolded));
+    };
+    syncFold();
+    title.replaceChildren(fold);
 
     const tableOf = (): Table | undefined => readModel(editor).tables.find((x) => x.id === tableId);
     const options = (): HTMLElement[] => [...list.querySelectorAll<HTMLElement>('[role="option"]')];
@@ -1353,6 +1373,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       if (!table) return;
       const order = displayColumns(table);
       count.textContent = String(order.length);
+      fold.setAttribute('aria-label', `${L.sectionColumns} ${order.length}`);
       const focused = optionOf(doc.activeElement);
       const keep = focused && list.contains(focused) ? focused.dataset.erdColumn : undefined;
       const stop = options().find((o) => o.tabIndex === 0)?.dataset.erdColumn;
@@ -1554,6 +1575,33 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
     return box;
   };
 
+  /** 컬럼 꾸밈 섹션: 글자 모양, 글자색, 바탕색, 지우기. 캔버스의 꾸밈 팝업과 같은 단추다(2027-01-01 사용자 결정) */
+  const styleSection = (ids: readonly string[]): HTMLElement => {
+    const selected = ids.map((id) => ({ id }));
+    const controls = styleControls(
+      doc,
+      editor,
+      L,
+      () => columnStyleTargets(readModel(editor), null, selected)?.targets ?? null,
+    );
+    const { flagGroup, text, fill, clear, alert } = controls;
+    const named = (label: string, node: HTMLElement): HTMLElement => {
+      const wrap = el(doc, 'div', { 'data-erd-style-row': true });
+      wrap.append(el(doc, 'small', { 'aria-hidden': 'true' }, label), node);
+      return wrap;
+    };
+    refreshers.push(() => void controls.refresh());
+    return section(
+      'style',
+      L.columnStyle,
+      named(L.styleText, flagGroup),
+      named(L.styleColor, text.node),
+      named(L.fillColor, fill.node),
+      clear,
+      alert,
+    );
+  };
+
   const columnPanel = (ref: Extract<ElementRef, { kind: 'column' }>): HTMLElement[] => {
     const c = (r: ElementRef) => (r as Extract<ElementRef, { kind: 'column' }>).column;
     const set = (patch: ColumnPatch): Command => ({
@@ -1687,6 +1735,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
         ),
       ),
     ];
+    if (!readOnly) nodes.push(styleSection([ref.column.id]));
     const end = section('end', null);
     nodes.push(end);
     // 이 컬럼을 FK로 가진 관계의 카디널리티(연쇄로 바뀌면 다시 열지 않아도 바뀐다, REQ-UI-007)
@@ -2290,6 +2339,14 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       );
       nodes.push(edit);
     }
+    if (
+      columnStyleTargets(
+        schema,
+        null,
+        [...wanted].map((id) => ({ id })),
+      )
+    )
+      nodes.push(styleSection(ids));
     nodes.push(section('end', null, eraseButton(doc, editor, ids.length, first !== undefined)));
     return nodes;
   };
@@ -2465,7 +2522,8 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
   render();
   applyTheme(panel, editor);
   const batch = createFrameBatch(win, (flags) => {
-    if (flags.has('selection') || flags.has('model')) render();
+    // 테마가 바뀌면 꾸밈 견본 색도 다시 칠한다
+    if (flags.has('selection') || flags.has('model') || flags.has('theme')) render();
     if (flags.has('selection')) announce();
     // 칸 알림은 같은 프레임의 선택 알림 뒤에 써서 앞선다(칸 누름은 선택과 칸 초점을 함께 바꾼다)
     if (pendingCell !== null) live.textContent = pendingCell;

@@ -548,11 +548,19 @@ export const createInlineEditor: UiPartFactory = (slot, editor, subscribe, conte
     const o = canvasOffset();
     pop.open(r.x + r.width + 16 + o.x, r.y + r.height + 4 + o.y);
   };
+  /** 열려 있는 오른쪽 패널(붙박이 배치) */
+  const wing = (): HTMLElement | null =>
+    bus.docked && !bus.narrow
+      ? (bus.canvasHost?.parentElement?.querySelector<HTMLElement>(
+          ':scope>[data-erd-wing]:not([hidden])',
+        ) ?? null)
+      : null;
   /** 캔버스 그리기 면(겹침 층 기준 위치와 크기). 도구가 이 밖으로 나가면 숨는다 */
   const canvasBox = (): CanvasBox => ({
     ...canvasOffset(),
     width: bus.canvasHost?.clientWidth ?? 0,
     height: bus.canvasHost?.clientHeight ?? 0,
+    covered: wing()?.offsetWidth ?? 0,
   });
 
   // 캔버스 물건 글 편집 칸(SPEC-CANVAS-001 §4.4): 같은 겹침 층에 놓는다. 자리 요소가 그려지지 않으면 열지 않는다
@@ -585,6 +593,9 @@ export const createInlineEditor: UiPartFactory = (slot, editor, subscribe, conte
     place(s);
   });
   // 엔진 선택·초점이 바뀌면 꾸밈 팝업을 닫는다(대상이 바뀜, design.md §7.5). 배열 안에 주석을 두면 dist/ui.js에 남는다
+  // 오른쪽 패널을 여닫으면 가린 폭이 바뀐다
+  const onCover = (): void => batch.mark('viewport');
+  bus.viewListeners.add(onCover);
   const offs = [
     subscribe('viewportchange', () => batch.mark('viewport')),
     subscribe('change', () => batch.mark('model')),
@@ -610,6 +621,7 @@ export const createInlineEditor: UiPartFactory = (slot, editor, subscribe, conte
   bus.openInlineEditor = open;
   bus.openCellEditor = openCell;
   return () => {
+    bus.viewListeners.delete(onCover);
     for (const off of offs) off();
     offHandles?.();
     canvasText.close(true);
