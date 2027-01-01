@@ -5,7 +5,7 @@ import { demoBackend } from '@erd-js/ai/demo';
 import { createAiHandler } from '@erd-js/ai/server';
 import { mountAi, type WebAi } from '@erd-js/ai/web';
 import type { ErdEditor } from '@erd-js/core';
-import type { Lang } from '../i18n/i18n';
+import { translate, type Lang } from '../i18n/i18n';
 import { AI_LABELS_EN, AI_SESSION_TEXTS_EN } from './ai-labels-en';
 import type { Demo } from './demo';
 
@@ -14,6 +14,19 @@ function demoServer(lang: Lang): typeof fetch {
   const handler = createAiHandler({ backend: demoBackend({ lang }), allow: () => true });
   return (url, init) => handler(new Request(new URL(String(url), location.href), init));
 }
+
+/** 가짜 AI가 답하는 요청들 */
+export const AI_REQUESTS = [
+  'aiCommand.try.coupon',
+  'aiCommand.try.phone',
+  'aiCommand.try.shipping',
+] as const;
+
+/** 그 요청들을 첫 화면의 보기로 둔 문구 */
+const labelsOf = (lang: Lang) => ({
+  ...(lang === 'en' && AI_LABELS_EN),
+  suggestions: AI_REQUESTS.map((key) => translate(lang, key)),
+});
 
 const mount = {
   keyCalls: ['mountAi(editor, {', "url: '/api/ai'"],
@@ -35,7 +48,8 @@ ai.ask('Add coupons');`,
       url: '/api/ai',
       fetch: demoServer(lang),
       storage: null,
-      ...(lang === 'en' ? { labels: AI_LABELS_EN, sessionTexts: AI_SESSION_TEXTS_EN } : {}),
+      labels: labelsOf(lang),
+      ...(lang === 'en' && { sessionTexts: AI_SESSION_TEXTS_EN }),
     });
   },
 } satisfies Demo;
