@@ -1115,6 +1115,7 @@ export const uiPartsHarness = {
   /** SPEC-AREA-001 M2: 실행 취소 단계 수 = 받은 change 알림 가운데 cause 'command'의 수(실행 취소 왕복으로 재지 않음) */
   commandSteps: (): number => needParts().changes.filter((c) => c === 'command').length,
   namePoint: (id: string) => namePoint(needParts().editor, needParts().host, id),
+  elementRect: (id: string) => needParts().editor.getElementRect(id),
   nameRect: (id: string) => needParts().editor.getNameRect(id),
   // ── M6 기능 표면 시험(AC-UI-021) 결과 읽기: 좌표 바꾸기와 상호작용 상태. 모델·화면을 바꾸지 않는다 ──
   /** 월드 좌표 → 페이지 좌표(지금 화면 위치 기준) */

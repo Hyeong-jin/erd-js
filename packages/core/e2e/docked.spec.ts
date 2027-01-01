@@ -71,3 +71,30 @@ test('캔버스의 테이블을 다른 주제 영역 탭에 놓으면 그 영역
   expect(after.subjectAreas.find((a) => a.id === area.id)?.tableIds).toContain(table.id);
   expect(after.tables.find((t) => t.id === table.id)?.position).toEqual(table.position);
 });
+
+test('"관계 만들기…" 목록은 그 테이블 옆에 열리고, 오른쪽이 패널로 막히면 왼쪽에 열린다', async ({
+  harness: page,
+}) => {
+  await mount(page);
+  const list = page.locator('[data-erd-connect-list]');
+  const open = async () => {
+    const p = await page.evaluate(() => window.erdUiParts.namePoint('orders'));
+    if (!p) throw new Error('no orders');
+    await page.mouse.click(p.x, p.y, { button: 'right' });
+    await page.locator('[data-erd-menu]').getByText(L.createRelationshipTo).click();
+    const box = await list.boundingBox();
+    const table = await page.evaluate(() => window.erdUiParts.elementRect('orders'));
+    if (!box || !table) throw new Error('no list');
+    await page.keyboard.press('Escape');
+    return { box, table };
+  };
+  const left = await open();
+  expect(left.box.x + left.box.width).toBeCloseTo(left.table.x - 8, 0);
+  expect(left.box.y).toBeCloseTo(left.table.y, 0);
+
+  await page.locator(`[data-erd-part="toolbar"] [aria-label="${L.wing}"]`).click();
+  await frames(page);
+  const right = await open();
+  expect(right.box.x).toBeCloseTo(right.table.x + right.table.width + 8, 0);
+  expect(right.box.y).toBeCloseTo(right.table.y, 0);
+});

@@ -15,6 +15,9 @@ interface Candidate {
   readonly reason: string | null;
 }
 
+/** 목록과 테이블, 목록과 가장자리 사이(CSS px) */
+const GAP = 8;
+
 /** 주제 영역 필터로 보이는 테이블(모델 순서) */
 function visibleTables(editor: ErdEditor, schema: Schema): Table[] {
   const areaId = editor.getView().subjectAreaId;
@@ -162,6 +165,32 @@ export function attachConnectList(
     if (created !== undefined) editor.focusElement(created);
   };
 
+  /** 그 테이블(재연결이면 바꿀 끝의 지금 테이블) 오른쪽에 둔다. 툴바·패널에 막히면 왼쪽, 둘 다 좁으면 빈 칸 안으로 당긴다 */
+  const place = (next: ConnectListRequest): void => {
+    const host = bus.canvasHost;
+    let id: string | undefined;
+    if (next.mode === 'create') id = next.tableId;
+    else {
+      const rel = readModel(editor).relationships.find((r) => r.id === next.relationshipId);
+      id = next.mode === 'parent' ? rel?.parentTableId : rel?.childTableId;
+    }
+    const at = id === undefined ? null : editor.getElementRect(id);
+    const inset = editor.getViewInsets();
+    const minX = inset.left + GAP;
+    const maxX = (host?.clientWidth ?? 0) - inset.right - GAP - box.offsetWidth;
+    const minY = inset.top + GAP;
+    const maxY = (host?.clientHeight ?? 0) - inset.bottom - GAP - box.offsetHeight;
+    let x = at ? at.x + at.width + GAP : minX;
+    if (at && x > maxX && at.x - GAP - box.offsetWidth >= minX) x = at.x - GAP - box.offsetWidth;
+    placeAt(
+      box,
+      layer,
+      host,
+      Math.max(minX, Math.min(x, maxX)),
+      Math.max(minY, Math.min(at?.y ?? minY, maxY)),
+    );
+  };
+
   const open = (next: ConnectListRequest): void => {
     if (readOnly) return;
     const found = candidatesOf(editor, next, L.noPrimaryKey);
@@ -182,7 +211,7 @@ export function attachConnectList(
     render();
     applyTheme(box, editor);
     box.hidden = false;
-    placeAt(box, layer, bus.canvasHost, 16, 16);
+    place(next);
     input.focus();
   };
 
