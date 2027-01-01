@@ -141,7 +141,7 @@ describe('AC-TED-005 (24) 순서 끌기 자동 이동', () => {
     startReorder(m, 'handle');
     m.send('pointermove', 100, H - 10);
     run(m, 1000, 8);
-    const lines = m.ui.overlay(1).filter((o) => o.h === 2 && o.w > 100);
+    const lines = m.ui.overlay(1).filter((o) => o.h === 4 && o.w > 100);
     expect(lines).toHaveLength(1);
     const v = m.editor.getViewport();
     const pointerWorldY = v.y + (H - 10);
