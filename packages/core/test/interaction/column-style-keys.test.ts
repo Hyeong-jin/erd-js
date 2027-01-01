@@ -259,10 +259,10 @@ describe('AC-STY-012 팝업 열기 동작과 편집 요청', () => {
     expect(m.requests).toEqual([]);
   });
 
-  it('(4) 중간 단계(0.6)에서는 이름 칸이 그려지지 않아 알림 없음', () => {
+  it('(4) 중간 단계(0.45)에서는 이름 칸이 그려지지 않아 알림 없음', () => {
     const m = setup(s0(), opener);
     m.at('type');
-    m.zoom(0.6);
+    m.zoom(0.45);
     expect(m.key('s', { alt: true })).toBe(false);
     expect(m.requests).toEqual([]);
   });

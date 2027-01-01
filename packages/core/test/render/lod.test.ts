@@ -10,11 +10,11 @@ import {
   zoomForColumnPx,
 } from '../../src/render/lod.js';
 
-// LOD 구간 (design.md §3.3, M1 스파이크 결정값). 기준은 화면상 컬럼 글자 크기(CSS px)다.
+// LOD 구간 (design.md §3.3). 기준은 화면상 컬럼 글자 크기(CSS px)다.
 
 describe('LOD 구간', () => {
-  it('M1 결정값: 멀리 < 5px, 중간 5px 이상 9px 미만, 가까이 9px 이상', () => {
-    expect(LOD_BANDS).toEqual({ middleFromPx: 5, nearFromPx: 9 });
+  it('결정값(2026-12-31): 멀리 < 4.8px(40%), 중간 4.8px 이상 6px 미만, 가까이 6px(50%) 이상', () => {
+    expect(LOD_BANDS).toEqual({ middleFromPx: 4.8, nearFromPx: 6 });
   });
 
   it('컬럼 글자 크기는 100% 확대에서 12px이고 배율에 비례한다', () => {
@@ -25,11 +25,12 @@ describe('LOD 구간', () => {
 
   it.each([
     [4 / 12, 'far'],
-    [4.99 / 12, 'far'],
-    [5 / 12, 'middle'],
-    [7 / 12, 'middle'],
-    [8.99 / 12, 'middle'],
-    [9 / 12, 'near'],
+    [0.399, 'far'],
+    [0.4, 'middle'],
+    [0.45, 'middle'],
+    [0.499, 'middle'],
+    [0.5, 'near'],
+    [0.75, 'near'],
     [1, 'near'],
     [0.02, 'far'],
   ] as const)('배율 %f → %s', (zoom, band) => {
@@ -42,11 +43,11 @@ describe('LOD 구간', () => {
 describe('LOD 단계 판정과 단계별 표현', () => {
   it.each([
     [4, 'far'],
-    [7, 'middle'],
+    [5.5, 'middle'],
     [12, 'near'],
-    [5, 'middle'],
-    [9, 'near'],
-  ] as const)('화면 컬럼 글자 %ipx → %s (AC-ENG-005의 세 확대 비율 포함)', (px, band) => {
+    [4.8, 'middle'],
+    [6, 'near'],
+  ] as const)('화면 컬럼 글자 %fpx → %s (AC-ENG-005의 세 확대 비율 포함)', (px, band) => {
     expect(lodBandForColumnPx(px)).toBe(band);
     expect(lodBand(zoomForColumnPx(px))).toBe(band);
   });
@@ -59,7 +60,7 @@ describe('LOD 단계 판정과 단계별 표현', () => {
   it('헤더 이름 글자 크기(월드): 가까이 13, 중간은 화면에서 9px 이상, 멀리는 그리지 않음(0)', () => {
     expect(headerTextSize(1)).toBe(13);
     expect(headerTextSize(4 / 12)).toBe(0);
-    for (let px = 5; px < 9; px += 0.25) {
+    for (let px = 4.8; px < 5.95; px += 0.1) {
       const zoom = zoomForColumnPx(px);
       expect(headerTextSize(zoom) * zoom).toBeGreaterThanOrEqual(9);
     }

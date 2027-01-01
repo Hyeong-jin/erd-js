@@ -577,9 +577,9 @@ describe('AC-STY-010 꾸밈 없는 그림 불변(인스턴스 값)', () => {
     }
   });
 
-  it('중간 단계(0.6)에서는 글자·선 인스턴스가 행에 없다(꾸밈을 그리지 않음)', () => {
+  it('중간 단계(0.45)에서는 글자·선 인스턴스가 행에 없다(꾸밈을 그리지 않음)', () => {
     const s = setup();
-    s.draw(0.6);
+    s.draw(0.45);
     for (let k = 0; k < s.data.glyphs.count; k++) {
       expect(s.data.glyphs.roleAt(k)).toBe('header');
       expect(s.value(k, 11)).toBeLessThan(4);

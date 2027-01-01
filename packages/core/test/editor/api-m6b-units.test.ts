@@ -136,8 +136,8 @@ describe('오버레이 계산의 갈래(api-overlay.ts)', () => {
       view: { names: 'logical', notation: 'ie', visibleFields: [] },
     });
     expect(nameRectWorld(data, estimateTextWidth, 1, 'c2')?.h).toBe(12);
-    const middle = nameRectWorld(data, estimateTextWidth, 0.5, 'T1');
-    expect((middle?.h ?? 0) * 0.5).toBeGreaterThanOrEqual(9);
+    const middle = nameRectWorld(data, estimateTextWidth, 0.45, 'T1');
+    expect((middle?.h ?? 0) * 0.45).toBeGreaterThanOrEqual(9);
   });
 
   it('주제 영역 필터로 숨긴 테이블, 접혀 보이지 않는 컬럼, 문자열이 아닌 ID는 null', () => {

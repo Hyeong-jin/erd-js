@@ -65,7 +65,7 @@ describe('AC-REL-015 재연결 손잡이의 자리와 조건', () => {
       { kind: 'table', id: 'g' },
     ]);
     expect(m.ui.reconnectHandles()).toEqual([]);
-    const mid = setupInteraction(rel015Schema(), {}, { x: -100, y: -100, zoom: 0.6 });
+    const mid = setupInteraction(rel015Schema(), {}, { x: -100, y: -100, zoom: 0.45 });
     selectR(mid);
     expect(mid.ui.reconnectHandles()).toEqual([]);
     const ro = setupInteraction(rel015Schema(), { readOnly: true });

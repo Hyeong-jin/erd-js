@@ -20,7 +20,7 @@ import { CHANNEL_TOLERANCE, captureEngine } from './support/screenshot-compare.j
 // 같은 선택·같은 초점으로 찍는다. 판정 영역 안의 모든 픽셀이 RGBA 채널 차이 8/255 이내(다른 픽셀 0개)여야 같다.
 
 const VIEW = { x: -60, y: -60 } as const;
-const ZOOMS = { far: 4 / 12, middle: 7 / 12, near: 1 } as const;
+const ZOOMS = { far: 4 / 12, middle: 5.5 / 12, near: 1 } as const;
 
 interface SceneState {
   readonly viewport: Viewport;

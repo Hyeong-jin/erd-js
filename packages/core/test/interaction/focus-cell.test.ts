@@ -643,7 +643,7 @@ describe('AC-TED-006 포인터 칸 누름과 구역 순서', () => {
     const m = setup();
     m.press(m.rowPoint('member', 1, cellMid(m, 'member', 'type')));
     const before = m.focusEvents.length;
-    m.setZoom(0.5);
+    m.setZoom(0.45);
     expect(m.ui.focus).toEqual(inner('member.email', 'member'));
     expect(m.focusEvents.length).toBe(before + 1);
   });

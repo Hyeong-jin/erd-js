@@ -202,12 +202,12 @@ test('AC-STY-008 (5) 연결 끌기 놓기 표시는 꾸밈 바탕 위에 섞인�
   await settle(page);
 });
 
-test('AC-STY-008 (7) 중간 단계(0.6)는 꾸밈을 그리지 않는다: 꾸밈 없는 S0와 같은 화면', async ({
+test('AC-STY-008 (7) 중간 단계(0.45)는 꾸밈을 그리지 않는다: 꾸밈 없는 S0와 같은 화면', async ({
   harness: page,
 }) => {
-  await mount(page, s0(), { zoom: 0.6 });
+  await mount(page, s0(), { zoom: 0.45 });
   const plain = decodePng(await captureEngine(page));
-  await mount(page, s0Styled(), { zoom: 0.6 });
+  await mount(page, s0Styled(), { zoom: 0.45 });
   const styled = decodePng(await captureEngine(page));
   const r = compareImages(styled, plain);
   console.log(`[AC-STY-008 (7)] diff=${r.differentPixels}`);
