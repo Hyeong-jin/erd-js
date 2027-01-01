@@ -62,8 +62,13 @@ const accessibleName = (node: Element): string =>
       node.getAttribute('aria-label') ??
       '');
 /** 패널 안 컨트롤 목록(문서 순서): "태그:data-field 또는 data-action:보이는 이름" */
+/** 패널의 컨트롤. 펼친 고르기 단추(radio)는 값을 가진 선택 상자 하나로 센다 */
 const controls = (k: Kit): string[] =>
-  [...panel(k).querySelectorAll('input:not([data-erd-picker]), select, textarea, button')].map(
+  [
+    ...panel(k).querySelectorAll(
+      'input:not([data-erd-picker]), select, textarea, button:not([role="radio"])',
+    ),
+  ].map(
     (n) =>
       `${n.tagName.toLowerCase()}:${n.getAttribute('data-field') ?? n.getAttribute('data-action') ?? ''}:${accessibleName(n)}`,
   );
@@ -119,29 +124,30 @@ describe('AC-TED-015 카드, 머리, 섹션 (REQ-TED-015)', () => {
     expect(head?.contains(buttonOf(k, L.nextColumn))).toBe(true);
   });
 
-  it('(3) 테이블·관계·그룹을 고르면 종류 표가 "테이블"·"관계"·"그룹"이고 이름은 논리명 우선', async () => {
+  it('(3) 테이블·관계·그룹을 고르면 종류 표가 "테이블"·"관계"·"그룹"이고 이름은 논리명 우선(관계는 부모 → 자식)', async () => {
     const k = kit({ schema: withGroup() });
     await selectNow(k, ['orders']);
     expect(kindText(k)).toEqual({ text: `${L.table} 주문`, tag: L.table, name: '주문' });
     await selectNow(k, ['r1']);
     expect(kindText(k)).toEqual({
-      text: `${L.relationship} 주문자`,
+      text: `${L.relationship} 회원 → 주문`,
       tag: L.relationship,
-      name: '주문자',
+      name: '회원 → 주문',
     });
     await selectNow(k, ['g1']);
     expect(kindText(k)).toEqual({ text: `${L.group} 묶음`, tag: L.group, name: '묶음' });
-    // 그룹 섹션: 제목, 색
-    expect(headings(k)).toEqual([L.groupTitle, L.color]);
+    // 그룹 섹션: 제목, 색, 소속 테이블
+    expect(headings(k)).toEqual([L.groupTitle, L.color, L.sectionMembers]);
   });
 
-  it('(4) 관계 패널 컨트롤 이름 목록이 기준 커밋(260ff69)과 같다', async () => {
+  it('(4) 관계 패널 컨트롤 이름과 차례', async () => {
     const k = kit();
     await selectNow(k, ['r1']);
     expect(controls(k)).toEqual([
+      `button::${L.clearSelection}`,
       `input:name:${L.name}`,
-      `select:parentCardinality:${L.parentCardinality}`,
-      `select:childCardinality:${L.childCardinality}`,
+      'select:parentCardinality:부모',
+      'select:childCardinality:자식',
       `input:identifying:${L.identifying}`,
       `select:onDelete:${L.onDelete}`,
       `select:onUpdate:${L.onUpdate}`,
@@ -149,23 +155,24 @@ describe('AC-TED-015 카드, 머리, 섹션 (REQ-TED-015)', () => {
       `button:go-parent:${L.goToParent}`,
       `button:go-child:${L.goToChild}`,
       'select:pair-0:member_id',
-      `input:phraseParent:${L.phraseParent}`,
-      `input:phraseChild:${L.phraseChild}`,
+      'input:phraseParent:부모 → 자식',
+      'input:phraseChild:자식 → 부모',
       `select:routeSide:${L.routeSide}`,
       `button:reset-route:${L.resetRoute}`,
+      `button::${L.reverseRelationship}`,
       `button::${L.deleteRelationship}`,
     ]);
   });
 
-  it('선택이 없거나 여럿이면 머리를 숨기고 지금 문구를 카드 본문에 보인다', async () => {
+  it('선택이 없으면 머리를 숨기고 안내를 본문에 보이며, 여럿이면 머리에 고른 수를 보인다', async () => {
     const k = kit();
     await k.frame();
     const head = panel(k).querySelector<HTMLElement>('[data-erd-head]');
     expect(head?.hidden).toBe(true);
-    expect(panel(k).querySelector('[data-erd-body]')?.textContent).toBe(L.noSelection);
+    expect(panel(k).querySelector('[data-erd-body]')?.textContent).toContain(L.emptyTitle);
     await selectNow(k, ['member', 'orders']);
-    expect(head?.hidden).toBe(true);
-    expect(panel(k).querySelector('[data-erd-body]')?.textContent).toBe(`${L.selectedCount}: 2`);
+    expect(head?.hidden).toBe(false);
+    expect(head?.textContent).toContain('2');
   });
 });
 
@@ -525,6 +532,13 @@ describe('AC-TED-017 테이블 패널 (REQ-TED-017)', () => {
 });
 
 describe('design.md §12.2 카드·섹션·단추 스타일 (REQ-TED-015·016, AC-TED-021)', () => {
+  /** panel-style.ts의 규칙: 패널 셋의 공통 선택자 뒤에 selector가 온다 */
+  const panelRule = (selector: string): string =>
+    UI_STYLE_TEXT.split('\n').find((line) =>
+      line.startsWith(
+        `:is([data-erd-part="inspector"],[data-erd-part="tableList"],[data-erd-face])${selector}{`,
+      ),
+    ) ?? '';
   const rule = (selector: string): string =>
     UI_STYLE_TEXT.split('\n').find((line) => line.startsWith(`${selector}{`)) ?? '';
 
@@ -537,21 +551,21 @@ describe('design.md §12.2 카드·섹션·단추 스타일 (REQ-TED-015·016, A
       'border-radius:8px',
     ])
       expect(card).toContain(part);
-    const body = rule('[data-erd-part="inspector"]>[data-erd-body]');
+    const body = panelRule('>[data-erd-body]');
     expect(body).toContain('overflow-y:auto');
     expect(body).toContain('min-height:0');
-    expect(rule('[data-erd-head]')).toContain('flex:none');
+    expect(panelRule(' [data-erd-head]')).toContain('flex:none');
   });
 
-  it('종류 표, 섹션 제목(11px·600·위 12px·보조 글자), 제약 단추(높이 28·둥근 14), 흐린 칸', () => {
-    expect(rule('[data-erd-tag]')).toContain('background:var(--erd-active)');
-    expect(rule('[data-erd-tag]')).toContain('color:var(--erd-text)');
-    const title = rule('[data-erd-section]>h3');
-    for (const part of ['font-size:11px', 'font-weight:600', 'margin:12px 0', 'opacity:.8'])
+  it('종류 표, 섹션 제목(11px·700·보조 글자), 단추(높이 30·둥근 6), 흐린 칸', () => {
+    expect(panelRule(' [data-erd-tag]')).toContain('border:1px solid var(--erd-border)');
+    expect(panelRule(' [data-erd-tag]')).toContain('color:var(--erd-soft)');
+    const title = panelRule(' h3');
+    for (const part of ['font-size:11px', 'font-weight:700', 'color:var(--erd-soft)'])
       expect(title).toContain(part);
-    const toggle = rule('[data-erd-constraints] button');
-    expect(toggle).toContain('min-height:28px');
-    expect(toggle).toContain('border-radius:14px');
+    const toggle = panelRule(' button');
+    expect(toggle).toContain('min-height:30px');
+    expect(toggle).toContain('border-radius:6px');
     expect(UI_STYLE_TEXT).toContain('[data-erd-unused]');
     // 새 색을 만들지 않는다: 카드 규칙은 기존 토큰 변수만 쓴다(design.md §12.2 "기존 토큰을 먼저 쓴다")
     for (const line of UI_STYLE_TEXT.split('\n')) {
@@ -612,8 +626,8 @@ describe('AC-EDIT-004 그룹 카드 접기', () => {
     await selectNow(k, ['g1']);
     expect(box(k).type).toBe('checkbox');
     expect(box(k).checked).toBe(false);
-    // 섹션 제목은 그대로(제목, 색) — 체크 상자는 제목 섹션 안
-    expect(headings(k)).toEqual([L.groupTitle, L.color]);
+    // 섹션 제목은 그대로 — 체크 상자는 제목 섹션 안
+    expect(headings(k)).toEqual([L.groupTitle, L.color, L.sectionMembers]);
     press(box(k));
     await k.frame();
     expect(box(k).checked).toBe(true);

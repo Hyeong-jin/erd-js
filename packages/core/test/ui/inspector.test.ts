@@ -44,15 +44,16 @@ const toggle = (input: HTMLInputElement | HTMLSelectElement): void => {
 };
 
 describe('보이는 내용', () => {
-  it('선택 없음·여럿이면 입력칸이 없고, 하나면 그 요소의 속성 입력칸이 있다. 알림 영역은 describeSelection 문구다(U-38)', async () => {
+  it('선택 없음·여럿이면 이름 입력칸이 없고, 하나면 그 요소의 속성 입력칸이 있다. 알림 영역은 describeSelection 문구다(U-38)', async () => {
     // 선택 없음 패널을 보려고 'show'(기본은 비었을 때 숨김, 2026-12-09)
     const k = kit({ ui: { inspectorWhenEmpty: 'show' } });
     await k.frame();
     const panel = k.part('inspector');
     expect(panel.querySelectorAll('input, select')).toHaveLength(0);
-    expect(panel.textContent).toContain(LABELS.noSelection);
+    expect(panel.textContent).toContain(LABELS.emptyTitle);
     await selectNow(k, ['member', 'orders']);
-    expect(panel.querySelectorAll('input, select')).toHaveLength(0);
+    // 여럿이면 함께 바꾸는 색 칸만 있고 한 요소의 이름 칸은 없다
+    expect(panel.querySelector('[data-field="logicalName"]')).toBeNull();
     expect(panel.textContent).toContain('2');
     await selectNow(k, ['member']);
     expect(field(k, 'logicalName').value).toBe('회원');
@@ -79,9 +80,7 @@ describe('보이는 내용', () => {
     ]) {
       expect(field(k, name), name).toBeTruthy();
     }
-    expect(k.part('inspector').querySelector('[data-erd-fk]')?.textContent).toContain(
-      'one : zeroOrMany',
-    );
+    expect(k.part('inspector').querySelector('[data-erd-fk]')?.textContent).toContain('(1 : 0..N)');
   });
 
   it('관계 패널은 이름, 부모·자식 카디널리티, 식별, ON DELETE·UPDATE를 보인다', async () => {
@@ -315,7 +314,7 @@ describe('거부와 연쇄 (REQ-UI-007)', () => {
     expect(identifying.getAttribute('aria-disabled')).toBeNull();
   });
 
-  it('FK 컬럼을 NULL 허용으로 바꾸면 연쇄로 바뀐 관계를 기호와 문장으로 보이고, 다시 열지 않아도 카디널리티가 zeroOrOne이다', async () => {
+  it('FK 컬럼을 NULL 허용으로 바꾸면 연쇄로 바뀐 관계를 기호와 문장으로 보이고, 다시 열지 않아도 카디널리티가 0..1이다', async () => {
     const k = kit({ schema: cycleSchema() });
     await selectNow(k, ['D.c_id']);
     const nullable = field(k, 'nullable');
@@ -323,10 +322,10 @@ describe('거부와 연쇄 (REQ-UI-007)', () => {
     await k.frame();
     const note = k.part('inspector').querySelector('[data-erd-cascade]');
     expect(note?.querySelector('svg[data-erd-icon="info"]')).not.toBeNull();
-    expect(note?.textContent).toContain('zeroOrOne');
+    expect(note?.textContent).toContain('0..1');
     expect(nullable.getAttribute('aria-describedby')).toContain(note?.id ?? '-');
     expect(k.part('inspector').querySelector('[data-erd-fk]')?.textContent).toContain(
-      'zeroOrOne : zeroOrMany',
+      '(0..1 : 0..N)',
     );
   });
 });

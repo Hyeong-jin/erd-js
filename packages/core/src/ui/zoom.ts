@@ -22,6 +22,15 @@ const MAX_ZOOM = 4;
 const LOG_MIN = Math.log2(MIN_ZOOM);
 const LOG_MAX = Math.log2(MAX_ZOOM);
 
+/** 에디터 루트의 전체 화면을 켜고 끈다(확대 줄 단추와 보기 메뉴) */
+export function toggleFullscreen(root: HTMLElement | null | undefined): void {
+  if (!root) return;
+  const doc = root.ownerDocument;
+  const done = doc.fullscreenElement === root ? doc.exitFullscreen() : root.requestFullscreen?.();
+  // 거부(몸짓 없음, 정책)는 상태를 바꾸지 않고 버린다
+  done?.catch(() => {});
+}
+
 export const createZoomButtons: UiPartFactory = (slot, editor, subscribe) => {
   const doc = slot.ownerDocument;
   const bus = busOf(editor);
@@ -33,11 +42,16 @@ export const createZoomButtons: UiPartFactory = (slot, editor, subscribe) => {
     'aria-label': L.zoom,
   });
   // 접기 토글(design.md §3.4): 지도가 없는 카드면 숨긴다. 접기 상태는 카드(view-dock.ts)가 갖는다
-  const toggle = iconButton(doc, L.minimapToggle, 'dropdown', () => bus.viewFold?.toggle(), {
-    'aria-expanded': 'true',
-  });
   const card = slot.closest('[data-erd-view-card]');
-  toggle.hidden = !card || card.hasAttribute('data-erd-no-map');
+  const toggle = iconButton(
+    doc,
+    L.minimapToggle,
+    card ? 'dropdown' : 'map',
+    () => bus.viewFold?.toggle(),
+    { 'aria-expanded': 'true' },
+  );
+  // 아래 줄에 붙은 단추(카드 밖)는 미니맵이 있을 때 mount.ts가 data-erd-map을 단다
+  toggle.hidden = !(card ? !card.hasAttribute('data-erd-no-map') : slot.dataset.erdMap);
   const zoomOut = iconButton(doc, L.zoomOut, 'zoom-out', () => {
     if (zoom() !== MIN_ZOOM) editor.zoomBy(ZOOM_STEP_OUT);
   });
@@ -76,13 +90,9 @@ export const createZoomButtons: UiPartFactory = (slot, editor, subscribe) => {
   ratio.addEventListener('click', () => editor.zoomBy(1 / zoom()));
   // 전체 화면(design.md §3.5): 대상은 에디터 루트, 상태 기준은 fullscreenElement === 루트 하나
   const rootOf = (): HTMLElement | null => bus.canvasHost?.parentElement ?? null;
-  const fullscreen = iconButton(doc, L.fullscreenEnter, 'fullscreen', () => {
-    const root = rootOf();
-    if (!root) return;
-    const done = doc.fullscreenElement === root ? doc.exitFullscreen() : root.requestFullscreen?.();
-    // 거부(몸짓 없음, 정책)는 상태를 바꾸지 않고 버린다
-    done?.catch(() => {});
-  });
+  const fullscreen = iconButton(doc, L.fullscreenEnter, 'fullscreen', () =>
+    toggleFullscreen(rootOf()),
+  );
   fullscreen.hidden = !doc.fullscreenEnabled;
   // @MX:WARN: [AUTO] 전체 화면 단추 상태는 document의 fullscreenchange 하나로 맞춘다 — 단추 누름 결과로 상태를 바꾸면 안 된다
   // @MX:REASON: 브라우저 Esc, 스크립트 exitFullscreen, 같은 페이지 다른 에디터 루트의 전체 화면은 단추를 거치지 않는다. 약속 결과로 바꾸면
@@ -94,7 +104,8 @@ export const createZoomButtons: UiPartFactory = (slot, editor, subscribe) => {
     fullscreen.setAttribute('aria-label', label);
   };
   doc.addEventListener('fullscreenchange', onFullscreen);
-  part.append(toggle, zoomOut, slider, zoomIn, ratio, fullscreen);
+  // 아래 줄에서는 확대 막대 없이 비율을 두 단추 사이에 둔다
+  part.append(toggle, zoomOut, ...(card ? [slider, zoomIn, ratio] : [ratio, zoomIn]), fullscreen);
   slot.appendChild(part);
 
   const setDisabled = (button: HTMLElement, disabled: boolean): void => {

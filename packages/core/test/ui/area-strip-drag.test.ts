@@ -65,6 +65,7 @@ const send = (target: EventTarget, type: string, x: number, pointerType = 'mouse
       button: 0,
       pointerId: 1,
       pointerType,
+      buttons: type === 'pointermove' ? 1 : 0,
       clientX: x,
       clientY: 15,
     }),

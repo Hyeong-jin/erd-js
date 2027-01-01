@@ -21,7 +21,7 @@ import { CELL_RING_TOP, cellRingLeft } from '../src/interaction/cell-ring.js';
 import { LABELS as L } from '../src/ui/labels.js';
 import { groupSchema } from '../test/support/group-schema.js';
 import { expect, test } from './support/fixtures.js';
-import { revealing } from './support/toolbar-overflow.js';
+import { openImport, revealing } from './support/toolbar-overflow.js';
 import type { ViewState } from './support/ui-m3-harness.js';
 
 interface ActionRow {
@@ -299,7 +299,10 @@ const S0_T2_FAR = async (page: Page) => {
 };
 /** UI 쪽만: 툴바 팝업(보기·다이어그램 패널, 자동 배치 메뉴, 검색 상자)을 여는 단추를 눌러 열어 둔다(SPEC-UI-001 개정 A6, SPEC-DB-001 D1) */
 const openTool = async (page: Page, opener: string): Promise<void> => {
-  const button = tool(page, opener);
+  // 배치처럼 묶음 안 단추가 여는 메뉴면 그 단추를 누른다
+  const named = tool(page, opener);
+  const inner = named.locator('> [aria-haspopup]');
+  const button = (await inner.count()) > 0 ? revealing(inner) : named;
   if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
 };
 // SPEC-AREA-001 M6(design.md §9.1 U-18·U-19 고침, U-78~U-82): 영역 띠·탭 메뉴·테이블 목록. 띠는 UI 쪽에만 있다
@@ -537,7 +540,7 @@ const PLANS: Record<string, Plan> = {
   'U-06': {
     start: async (p) => {
       await S0_T2_FAR(p);
-      await openTool(p, L.autoLayout);
+      await openTool(p, L.groupArrange);
     },
     act: (p) => tool(p, L.layoutAll).click(),
     settleUi: (p, n) => waitChange(p, 'ui', n),
@@ -573,7 +576,7 @@ const PLANS: Record<string, Plan> = {
         ['member', 'orders'],
         ['member', 'orders'],
       ]);
-      await openTool(p, L.autoLayout);
+      await openTool(p, L.groupArrange);
     },
     act: (p) => tool(p, L.layoutSelection).click(),
     settleUi: (p, n) => waitChange(p, 'ui', n),
@@ -624,9 +627,7 @@ const PLANS: Record<string, Plan> = {
     start: (p) => tool(p, L.filePanel).click(),
     act: async (p) => {
       const x = await p.evaluate(() => window.erdUiMap.xText());
-      await part(p, 'importExportMenu')
-        .locator('[data-format="erd"] [data-action="import"]')
-        .click();
+      await openImport(part(p, 'importExportMenu'), 'erd');
       await part(p, 'importExportMenu').locator('textarea').fill(x);
       await part(p, 'importExportMenu').locator(`[aria-label="${L.importConfirm}"]`).click();
     },
@@ -938,7 +939,9 @@ const PLANS: Record<string, Plan> = {
       await select(p, 'r1');
     },
     act: async (p) => {
-      await part(p, 'inspector').locator('[data-field="routeSide"]').selectOption('left');
+      await part(p, 'inspector')
+        .locator('[data-erd-field="routeSide"] [data-value="left"]')
+        .click();
     },
   },
   'U-53': {

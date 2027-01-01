@@ -114,8 +114,8 @@ test.describe('AC-UIH-019 엄격한 CSP 페이지', () => {
     const r = await run(browser, true);
     expect(r.pageErrors, 'page errors').toEqual([]);
     expect(r.violations).toEqual([]);
-    // 스타일 적용 증거: 공유 스타일 요소의 규칙(툴바 inline-flex)과 메뉴 목록(CSSOM list-style:none)
-    expect(r.toolbarDisplay).toBe('inline-flex');
+    // 스타일 적용 증거: 공유 스타일 요소의 규칙(툴바 flex)과 메뉴 목록(CSSOM list-style:none)
+    expect(r.toolbarDisplay).toBe('flex');
     expect(r.menuListStyle).toBe('none');
     // 순서가 실제로 돌았는지: 테이블을 눌러 속성 패널이 member를 보인다
     expect(r.inspectorShowsMember).toBe(true);

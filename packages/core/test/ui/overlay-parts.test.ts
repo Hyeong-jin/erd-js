@@ -6,7 +6,10 @@ import { ImageError, captureImage } from '../../src/image/capture.js';
 import { LABELS } from '../../src/ui/labels.js';
 import { indicatorRect, worldAt } from '../../src/ui/minimap.js';
 import { tooltipLines } from '../../src/ui/tooltip.js';
-import { key, modelOf, mountKit, s0Schema, typeInto, type Kit } from './kit.js';
+import { key, type Kit, modelOf, mountKit, preferFloating, s0Schema, typeInto } from './kit.js';
+
+// 부품이 캔버스 위에 뜨는 배치의 시험이다(붙박이 배치는 docked.test.ts)
+preferFloating();
 
 // 그림은 WebGL2로 그리므로 여기서는 부르는 값과 메뉴의 말만 본다(진짜 PNG는 e2e/image-export.spec.ts)
 vi.mock('../../src/image/capture.js', { spy: true });
@@ -312,7 +315,12 @@ describe('가져오기·내보내기 메뉴 (REQ-UI-005, U-14~U-16, O6)', () => 
     const k = kit();
     const text = k.editor.serialize('erd').replace('member', 'member2');
     const menu = openMenu(k);
-    menu.querySelector<HTMLButtonElement>('[data-format="erd"] [data-action="import"]')?.click();
+    /** 가져오기 칸을 열고 형식을 고른다 */
+    const openForm = (format: string): void => {
+      menu.querySelector<HTMLButtonElement>('[data-action="import"]')?.click();
+      (menu.querySelector('[data-erd-import] select') as HTMLSelectElement).value = format;
+    };
+    openForm('erd');
     // 빈 글자는 불러오지 않는다
     typeInto(menu.querySelector('textarea') as HTMLTextAreaElement, '   ');
     menu.querySelector<HTMLButtonElement>(`button[aria-label="${LABELS.importConfirm}"]`)?.click();
@@ -320,11 +328,11 @@ describe('가져오기·내보내기 메뉴 (REQ-UI-005, U-14~U-16, O6)', () => 
     menu.querySelector<HTMLButtonElement>(`button[aria-label="${LABELS.importCancel}"]`)?.click();
     openMenu(k);
     openMenu(k);
-    menu.querySelector<HTMLButtonElement>('[data-format="json"] [data-action="import"]')?.click();
+    openForm('json');
     typeInto(menu.querySelector('textarea') as HTMLTextAreaElement, '{ not json');
     menu.querySelector<HTMLButtonElement>(`button[aria-label="${LABELS.importConfirm}"]`)?.click();
     expect(menu.querySelector('[data-erd-error]')?.textContent?.length).toBeGreaterThan(0);
-    menu.querySelector<HTMLButtonElement>('[data-format="erd"] [data-action="import"]')?.click();
+    openForm('erd');
     typeInto(menu.querySelector('textarea') as HTMLTextAreaElement, text);
     menu.querySelector<HTMLButtonElement>(`button[aria-label="${LABELS.importConfirm}"]`)?.click();
     expect(k.calls.filter((c) => c.name === 'load').map((c) => c.args[0])).toEqual([

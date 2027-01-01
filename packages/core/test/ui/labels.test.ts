@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LABELS, resolveLabels, type UiLabels } from '../../src/ui/labels.js';
 import { tooltipLines } from '../../src/ui/tooltip.js';
-import { mountKit, type Kit } from './kit.js';
+import { type Kit, mountKit, preferFloating } from './kit.js';
+
+// 부품이 캔버스 위에 뜨는 배치의 시험이다(붙박이 배치는 docked.test.ts)
+preferFloating();
 
 let kits: Kit[] = [];
 afterEach(() => {

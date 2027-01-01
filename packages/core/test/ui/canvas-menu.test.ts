@@ -38,7 +38,7 @@ const backIds = (k: Kit): string[] =>
     .map((o) => o.id);
 
 describe('AC-CAN-019 캔버스 메뉴 (U-86~U-95)', () => {
-  it('AC-CAN-019 (1) 빈 곳 메뉴는 메모·도형·글자 셋 뒤에 배치 셋(0.1.6)이고, "여기에 메모"는 메뉴를 연 점에 메모 하나(명령 하나)', async () => {
+  it('AC-CAN-019 (1) 빈 곳 메뉴는 메모·도형·글자 셋 뒤에 자동 배치이고, "여기에 메모"는 메뉴를 연 점에 메모 하나(명령 하나)', async () => {
     const k = await kit();
     const v = k.editor.getViewport();
     k.emit('contextmenu', { id: null, x: 700, y: 120, source: 'pointer' });
@@ -46,9 +46,7 @@ describe('AC-CAN-019 캔버스 메뉴 (U-86~U-95)', () => {
       LABELS.menuNoteHere,
       LABELS.menuShapeHere,
       LABELS.menuTextHere,
-      LABELS.layoutAll,
-      LABELS.layoutSelection,
-      LABELS.layoutOverlaps,
+      LABELS.autoLayout,
     ]);
     const before = objects(k).map((o) => o.id);
     pick(k, LABELS.menuNoteHere);

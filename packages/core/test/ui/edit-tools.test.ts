@@ -9,7 +9,10 @@ import {
 } from '../../src/editor/ui-host.js';
 import { LABELS } from '../../src/ui/labels.js';
 import { UI_STYLE_TEXT } from '../../src/ui/style.js';
-import { key, modelOf, mountKit, type Kit } from './kit.js';
+import { key, type Kit, modelOf, mountKit, preferFloating } from './kit.js';
+
+// 부품이 캔버스 위에 뜨는 배치의 시험이다(붙박이 배치는 docked.test.ts)
+preferFloating();
 
 let kits: Kit[] = [];
 afterEach(() => {
@@ -37,6 +40,8 @@ const kit = (options: Parameters<typeof mountKit>[0] = {}): Kit => {
     ...options,
     beforeMount: (editor) => {
       const channel: CanvasToolChannel = {
+        run: () => false,
+        selectTables: () => undefined,
         onConnectHandles: () => undefined,
         onConnectPreset: () => undefined,
         setShapeKind: () => undefined,

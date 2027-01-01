@@ -15,11 +15,13 @@ export function watchToolbarInset(
   toolbar: HTMLElement,
   canvasHost: HTMLElement,
   editor: InsetSink,
+  tools?: FitTools,
 ): () => void {
   const before = editor.getViewInsets().top;
   let last: number | null = null;
   const measure = (): void => {
-    const t = toolbar.getBoundingClientRect();
+    // 도구 막대가 위에 있으면 툴바 아래에 이어지므로 그 아래 끝까지다
+    const t = (tools?.side() === 'top' ? tools.bar : toolbar).getBoundingClientRect();
     const c = canvasHost.getBoundingClientRect();
     // 넓이가 없거나(숨김 속성으로 display:none) 캔버스 상자와 겹치지 않으면 0, 아니면 아래 끝 − 캔버스 위 끝(올림, 0~캔버스 높이)
     const top =
@@ -41,7 +43,9 @@ export function watchToolbarInset(
   const observer = Observer ? new Observer(measure) : null;
   observer?.observe(toolbar);
   observer?.observe(canvasHost);
+  tools?.moved.add(measure);
   return () => {
+    tools?.moved.delete(measure);
     observer?.disconnect();
     if (last !== null) editor.setViewInsets({ top: before });
   };
@@ -67,10 +71,18 @@ export function watchBottomInset(
   return watchFitInsets({ bars: elements }, canvasHost, editor);
 }
 
+/** 그리기 도구 막대: 있는 변의 여백에 넣고, 자리가 바뀌면 다시 잰다(tool-dock.ts) */
+export interface FitTools {
+  readonly bar: HTMLElement;
+  readonly side: () => 'left' | 'right' | 'top' | 'bottom';
+  readonly moved: Set<() => void>;
+}
+
 /** 화면 맞춤이 피할 겹침 부품(SPEC-CANVAS-001 K26) */
 export interface FitOverlays {
-  /** 아래에 붙은 막대(탭 띠, 아래 편집 도구 막대): 가장 작은 위 끝까지가 아래 여백 */
+  /** 아래에 붙은 막대(탭 띠): 가장 작은 위 끝까지가 아래 여백 */
   readonly bars: readonly HTMLElement[];
+  readonly tools?: FitTools | null;
   /** 보기 카드의 부품(손잡이 막대·미니맵·확대 단추). 합친 상자가 카드다. 접힌 카드·숨은 부품은 없음으로 친다 */
   readonly card?: readonly HTMLElement[];
   /** 속성 패널 부품: 보이고 캔버스 오른쪽 절반에 있을 때 오른쪽 여백 */
@@ -156,7 +168,9 @@ export function watchFitInsets(
     const clampH = (v: number): number => Math.min(c.height, Math.max(0, Math.ceil(v)));
     const clampW = (v: number): number => Math.min(c.width, Math.max(0, Math.ceil(v)));
     let top = Infinity;
-    for (const element of overlays.bars) {
+    const tools = overlays.tools;
+    const at = tools?.side();
+    for (const element of [...overlays.bars, ...(tools && at === 'bottom' ? [tools.bar] : [])]) {
       const s = shown(element, c);
       if (s) top = Math.min(top, s.top);
     }
@@ -171,6 +185,9 @@ export function watchFitInsets(
     const panel = shown(overlays.inspector, c);
     if (panel && panel.left + panel.right > c.left + c.right)
       next.right = Math.max(next.right, clampW(c.right - panel.left));
+    const bar = shown(tools?.bar, c);
+    if (bar && at === 'left') next.left = Math.max(next.left, clampW(bar.right - c.left));
+    if (bar && at === 'right') next.right = Math.max(next.right, clampW(c.right - bar.left));
     let card: Box | null = null;
     if (!cards.some((e) => e.closest('[data-erd-folded]'))) {
       for (const element of cards) {
@@ -221,6 +238,8 @@ export function watchFitInsets(
   const observer = Observer ? new Observer(measure) : null;
   for (const element of [...overlays.bars, ...cards]) observer?.observe(element);
   if (overlays.inspector) observer?.observe(overlays.inspector);
+  if (overlays.tools) observer?.observe(overlays.tools.bar);
+  overlays.tools?.moved.add(measure);
   observer?.observe(canvasHost);
   // 내용이 바뀌면 카드 자리(오른쪽·아래)를 다시 고른다. VS Code처럼 빈 엔진에 load한 뒤 fitAll하는 호스트도 load 알림에서 맞춰진다
   const off =
@@ -232,6 +251,7 @@ export function watchFitInsets(
       : null;
   return () => {
     observer?.disconnect();
+    overlays.tools?.moved.delete(measure);
     off?.();
     editor.setBarBottom?.(Infinity);
     const restore: Partial<Insets> = {};

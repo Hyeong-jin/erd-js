@@ -3,16 +3,16 @@
 // 탭마다 마지막 화면을 마운트 동안 기억하고(처음 가는 탭은 fitAll), 탭 메뉴와 테이블 목록(area-list.ts)은 띠 위에 뜬다.
 import type { ErdEditor } from '../editor/types.js';
 import type { SubjectArea, Viewport } from '../model/types.js';
+import { areaTabAt, elementAt, putInArea, trackDrag } from './area-drop.js';
 import { openAreaList } from './area-list.js';
 import { applyTheme, busOf } from './bus.js';
 import { el, iconButton, isComposingKey, modified, uniqueDomId, wrapIndex } from './dom.js';
 import { freeId, freeNumber, readModel } from './model.js';
+import { showWingTab } from './wing.js';
 
 /** "전체" 탭의 키 */
 const ALL = '';
 const KEYS = 'F2 Delete Alt+Shift+ArrowLeft Alt+Shift+ArrowRight';
-/** 끌기로 보는 움직임(CSS px) */
-const DRAG = 4;
 
 // @MX:NOTE: [AUTO] 띠는 내장 툴바가 붙을 때만 mount.ts가 만든다(design.md §4.1). 숨김은 CSS([data-erd-ui-hide~="toolbar"])가 맡고,
 // 바뀌는 항목은 읽기 전용이면 모두 아무것도 하지 않는다(탭 바꾸기만 된다, §6.2). 모든 키는 처리 뒤 preventDefault로 캔버스로 새지 않는다
@@ -48,7 +48,7 @@ export function attachAreaStrip(
   let drawn = '';
   let menuFor: string | null = null;
   let closeList: (() => void) | null = null;
-  let drag: { key: string; x: number; y: number; moved: boolean } | null = null;
+  let endDrag: ((drop?: boolean) => void) | null = null;
   let swallowClick = false;
 
   const areas = (): SubjectArea[] => readModel(editor).subjectAreas;
@@ -113,7 +113,8 @@ export function attachAreaStrip(
     const area = { id, name: `${L.subjectAreaName} ${n}`, tableIds: [] };
     if (!editor.execute({ type: 'addSubjectArea', subjectArea: area }).ok) return;
     activate(id);
-    openList(id);
+    // 날개가 있으면 그 테이블 목록이 영역 안팎을 보이며 넣고 뺀다. 없으면 떠 있는 목록을 연다
+    if (!showWingTab(editor, 'tables')) openList(id);
   };
 
   // 탭에 물건이 있으면 지우기 전에 메뉴 자리에서 묻는다(SPEC-CANVAS-001 design.md §13.7, "물건 N개"). 물건이 없으면 지금처럼 바로 지운다.
@@ -213,16 +214,17 @@ export function attachAreaStrip(
     const tab = tabOf(key);
     if (readOnly || key === ALL || !tab) return;
     menuFor = key;
-    const items: [string, () => void][] = [
-      [L.areaMenuRename, () => rename(key)],
+    const items: [string, () => void, string?][] = [
+      [L.areaMenuRename, () => rename(key), 'F2'],
       [L.areaDuplicate, () => duplicate(key)],
-      [L.areaDelete, () => remove(key)],
       [L.areaTables, () => openList(key)],
+      [L.areaDelete, () => remove(key), 'Delete'],
     ];
     menu.replaceChildren(
-      ...items.map(([label, run], i) => {
+      ...items.map(([label, run, shown], i) => {
         const item = el(doc, 'button', { type: 'button', role: 'menuitem', tabindex: i ? -1 : 0 });
         item.textContent = label;
+        if (shown) item.dataset.erdKey = shown;
         item.addEventListener('click', () => {
           closeMenu(false);
           run();
@@ -230,6 +232,7 @@ export function attachAreaStrip(
         return item;
       }),
     );
+    menu.lastElementChild?.before(el(doc, 'div', { role: 'separator' }));
     showMenu(tab);
   };
   const showMenu = (tab: HTMLElement): void => {
@@ -341,55 +344,77 @@ export function attachAreaStrip(
     tab.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
     return to;
   };
-  /** 마지막으로 본 포인터 가로 자리(놓음을 받지 못하면 여기서 놓는다) */
-  let lastX = 0;
-  const win = doc.defaultView;
-  const onMove = (event: PointerEvent): void => {
-    lastX = event.clientX;
-    if (drag && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > DRAG)
-      drag.moved = true;
-    if (drag?.moved) place(drag.key, lastX);
-  };
-  /** 끌기 끝: drop이면 x에 놓는다. 끄는 중이 아니면 아무것도 하지 않는다 */
-  const finishDrag = (x: number, drop: boolean): void => {
-    doc.removeEventListener('pointermove', onMove);
-    doc.removeEventListener('pointerup', onUp);
-    doc.removeEventListener('pointercancel', onCancel);
-    doc.removeEventListener('keydown', onEscape, true);
-    win?.removeEventListener('blur', onBlur);
-    const now = drag;
-    drag = null;
-    if (!now?.moved) return;
-    swallowClick = true;
-    if (drop) move(now.key, place(now.key, x));
-    // 끌며 바꾼 탭 차례와 표시를 모델대로 되돌린다
-    drawn = '';
-    render();
-  };
-  const onUp = (event: PointerEvent): void => finishDrag(event.clientX, true);
-  // 웹뷰(VS Code)는 마우스 놓음 대신 pointercancel·창 초점 잃음만 보내기도 한다: 마지막 점에서 놓는다. 터치 취소만 되돌린다
-  const onCancel = (event: PointerEvent): void => finishDrag(lastX, event.pointerType !== 'touch');
-  const onBlur = (): void => finishDrag(lastX, true);
-  const onEscape = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || !drag?.moved) return;
-    event.preventDefault();
-    event.stopPropagation();
-    finishDrag(lastX, false);
-  };
   list.addEventListener('pointerdown', (event) => {
     swallowClick = false;
     // 앞 끌기의 놓음을 받지 못했다: 마지막 점에서 놓는다
-    if (drag) finishDrag(lastX, true);
+    endDrag?.();
     const key = tabFrom(event.target)?.dataset.erdArea;
     if (readOnly || event.button !== 0 || !key) return;
-    drag = { key, x: event.clientX, y: event.clientY, moved: false };
-    lastX = event.clientX;
-    doc.addEventListener('pointermove', onMove);
-    doc.addEventListener('pointerup', onUp);
-    doc.addEventListener('pointercancel', onCancel);
-    doc.addEventListener('keydown', onEscape, true);
-    win?.addEventListener('blur', onBlur);
+    endDrag = trackDrag(
+      event,
+      (x) => void place(key, x),
+      (x, _y, drop) => {
+        swallowClick = true;
+        if (drop) move(key, place(key, x));
+        // 끌며 바꾼 탭 차례와 표시를 모델대로 되돌린다
+        drawn = '';
+        render();
+      },
+    );
   });
+
+  // ── 캔버스의 테이블을 끌어 영역 탭에 놓으면 그 영역에 넣는다. 엔진의 끌기는 Escape로 그만두어 테이블은 제자리에 남는다 ──
+  const light = (tab: HTMLElement | null): void => {
+    for (const t of tabs()) t.toggleAttribute('data-erd-drop', t === tab);
+  };
+  const onCanvasDown = (event: PointerEvent): void => {
+    if (readOnly || event.button !== 0) return;
+    const target = event.target as Element;
+    /** 끄는 테이블들. 그룹을 끌면 그 그룹의 테이블, 컬럼을 잡고 끌면 그 테이블이다 */
+    const picked = (): string[] => {
+      const chosen = new Set(editor.getSelection());
+      const has = (x: { id: string }): boolean => chosen.has(x.id);
+      return readModel(editor)
+        .tables.filter(
+          (t) =>
+            has(t) || t.columns.some(has) || (t.groupId !== undefined && chosen.has(t.groupId)),
+        )
+        .map((t) => t.id);
+    };
+    /** 고른 첫 요소 이름의 월드 자리. 끄는 동안 바뀌면 영역 그리기나 컬럼 차례 바꾸기가 아니라 옮기기다 */
+    const placeOf = (id: string | undefined): string | null => {
+      const r = id === undefined ? null : editor.getNameRect(id);
+      const v = editor.getViewport();
+      return r && `${Math.round(v.x + r.x / v.zoom)},${Math.round(v.y + r.y / v.zoom)}`;
+    };
+    let start: { id: string | undefined; at: string | null } | null = null;
+    const moving = (): boolean => {
+      const id = editor.getSelection()[0];
+      start ??= { id, at: placeOf(id) };
+      return start.id === id && placeOf(id) !== start.at;
+    };
+    const tabAt = (x: number, y: number): HTMLElement | null => {
+      const tab = areaTabAt(strip, x, y);
+      return tab && tab.dataset.erdArea !== activeKey() ? tab : null;
+    };
+    endDrag = trackDrag(
+      event,
+      (x, y) => light(moving() ? tabAt(x, y) : null),
+      (x, y, drop) => {
+        light(null);
+        // 띠 어디에 놓아도 끌던 것은 제자리로 돌린다(그대로 두면 띠 밑에 숨는다)
+        if (!drop || !moving() || !strip.contains(elementAt(strip, x, y))) return;
+        const key = tabAt(x, y)?.dataset.erdArea;
+        const ids = picked();
+        target.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        if (key && ids.length > 0) putInArea(editor, key, ids);
+      },
+      false,
+    );
+  };
+  canvasHost.addEventListener('pointerdown', onCanvasDown, true);
   // 메뉴 밖을 누르면 메뉴를 닫는다
   const onOutside = (event: Event): void => {
     if (!menu.contains(event.target as Node | null)) closeMenu(false);
@@ -405,7 +430,8 @@ export function attachAreaStrip(
       closeList?.();
       if (busOf(editor).openAreaTables === openTables) busOf(editor).openAreaTables = null;
       doc.removeEventListener('pointerdown', onOutside, true);
-      finishDrag(lastX, false);
+      endDrag?.(false);
+      canvasHost.removeEventListener('pointerdown', onCanvasDown, true);
       if (ownId) canvasHost.removeAttribute('id');
     },
   };

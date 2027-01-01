@@ -102,7 +102,7 @@ describe('mountUi 기본값: 부품 모두 붙인다', () => {
 
   it('DOM 순서: 툴바·메뉴 → 캔버스 호스트 → 속성 패널 → 확대 버튼 → 미니맵 → 툴팁·인라인 편집기 층 (design.md §1)', () => {
     const { root, host, editor } = setup();
-    const ui = mountUi(editor);
+    const ui = mountUi(editor, { arrangement: 'floating' });
     cleanups.push(() => ui.destroy());
     const children = [...root.children];
     const at = (el: Element | null) => children.indexOf(el as Element);
@@ -443,10 +443,13 @@ describe('createErd 옵션 ui (D6): @erd-js/core/ui의 erdUi(...)를 넘긴다',
 describe('자리 변수 꼴 (SPEC-UI-002 design.md §3.2)', () => {
   /** 인라인 값의 공백을 뺀 꼴(브라우저마다 var() 공백 정규화가 다르다) */
   const compact = (value: string): string => value.replace(/\s+/g, '');
+  /** 띄운 배치에서는 붙박이 변수(--erd-dock-*)가 없어 그 대체값이 쓰인다 */
+  const floating = (value: string): string =>
+    compact(value).replace(/var\(--erd-dock-[a-z]+,([^()]+)\)/g, '$1');
 
   it('루트 안 자리의 위치 값은 var(--erd-ui-<부품>-<속성>, 지금 값)이고 z-index는 var(--erd-ui-z, auto)다', () => {
     const { editor } = setup();
-    const ui = mountUi(editor);
+    const ui = mountUi(editor, { arrangement: 'floating' });
     cleanups.push(() => ui.destroy());
     const expected: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       toolbar: {
@@ -468,7 +471,7 @@ describe('자리 변수 꼴 (SPEC-UI-002 design.md §3.2)', () => {
       const slot = ui.slot(part as UiPartName);
       expect(slot, part).not.toBeNull();
       for (const [prop, value] of Object.entries(props)) {
-        expect(compact(slot?.style.getPropertyValue(prop) ?? ''), `${part} ${prop}`).toBe(value);
+        expect(floating(slot?.style.getPropertyValue(prop) ?? ''), `${part} ${prop}`).toBe(value);
       }
       expect(compact(slot?.style.getPropertyValue('z-index') ?? ''), `${part} z-index`).toBe(
         'var(--erd-ui-z,auto)',
@@ -486,7 +489,7 @@ describe('자리 변수 꼴 (SPEC-UI-002 design.md §3.2)', () => {
     }
     const card = ui.slot('zoomButtons')?.parentElement;
     expect(compact(card?.style.getPropertyValue('right') ?? '')).toBe(
-      'var(--erd-ui-minimap-right,8px)',
+      'var(--erd-ui-minimap-right,calc(var(--erd-dock-side,0px)+var(--erd-tools-card,0px)+8px))',
     );
     expect(compact(card?.style.getPropertyValue('bottom') ?? '')).toBe(
       'var(--erd-ui-minimap-bottom,8px)',
@@ -499,7 +502,7 @@ describe('자리 변수 꼴 (SPEC-UI-002 design.md §3.2)', () => {
 
   it('미니맵을 끄면 보기 카드 자리는 확대 버튼 변수다(SPEC-VIEW-001 design.md §3.2)', () => {
     const { editor } = setup();
-    const ui = mountUi(editor, { minimap: false });
+    const ui = mountUi(editor, { arrangement: 'floating', minimap: false });
     cleanups.push(() => ui.destroy());
     const card = ui.slot('zoomButtons')?.parentElement;
     expect(card?.hasAttribute('data-erd-view-card')).toBe(true);

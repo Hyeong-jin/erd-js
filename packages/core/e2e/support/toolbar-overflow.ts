@@ -34,7 +34,9 @@ const ACTIONS = new Set(['click', 'dblclick', 'fill', 'press', 'selectOption', '
 /**
  * 같은 Locator인데 사용자 동작 메서드만 먼저 reveal한다. 읽기(getAttribute·evaluate)와 expect 단언은 그대로 Locator로 간다
  */
-export function revealing(target: Locator): Locator {
+export function revealing(all: Locator): Locator {
+  // 실행 취소·다시 실행은 단추와 편집 메뉴 줄 두 곳에 있다: 앞의 단추를 쓴다
+  const target = all.first();
   return new Proxy(target, {
     get(t, name, receiver) {
       const value: unknown = Reflect.get(t, name, receiver);
@@ -48,4 +50,10 @@ export function revealing(target: Locator): Locator {
       return (value as (...a: unknown[]) => unknown).bind(t);
     },
   });
+}
+
+/** 가져오기 칸을 열고 형식을 고른다(파일 메뉴가 열려 있어야 한다) */
+export async function openImport(menu: Locator, format: string): Promise<void> {
+  await menu.locator('[data-action="import"]').click();
+  await menu.locator('[data-erd-import] select').selectOption(format);
 }

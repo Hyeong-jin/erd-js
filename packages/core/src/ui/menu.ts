@@ -6,7 +6,7 @@ import { pluginUi } from '../editor/plugin-ui-host.js';
 import { editorHost } from '../editor/ui-host.js';
 import type { ErdEditor } from '../editor/types.js';
 import { applyTheme, busOf } from './bus.js';
-import { button, el, iconButton, uniqueDomId, warningIcon } from './dom.js';
+import { button, el, uniqueDomId, warningIcon } from './dom.js';
 import { readModel } from './model.js';
 import { commandItems, pluginCommands, selectionTarget } from './plugin-commands.js';
 import type { UiPartFactory } from './types.js';
@@ -182,6 +182,13 @@ export const createImportExportMenu: UiPartFactory = (slot, editor, _subscribe, 
     close(true);
   };
 
+  /** 내보내기 한 줄. 보이는 글자는 형식 이름이고 접근 이름은 "내보내기 <형식>"이다 */
+  const exportButton = (format: string, run: () => void): HTMLButtonElement => {
+    const node = button(doc, `${L.exportFormat} ${format}`, run, { 'data-action': 'export' });
+    node.textContent = format;
+    return node;
+  };
+
   // @MX:NOTE: [AUTO] PNG 줄(2026-12-24): 형식 어댑터가 아니라 그림이라 data-format 대신 data-image를 단다. 그리는 코드(@erd-js/core/image)는
   // 누를 때만 싣는다. 주제 영역이 있으면 범위(전체, 영역 하나, 모든 영역은 영역마다 파일 하나)를 고르고, 처음 값은 지금 보고 있는 영역이다
   const imageItem = (): HTMLElement => {
@@ -247,25 +254,25 @@ export const createImportExportMenu: UiPartFactory = (slot, editor, _subscribe, 
       else if (item.isConnected) close(true);
     };
     item.append(
-      el(doc, 'span', {}, 'png'),
+      exportButton('png', () => void make()),
       ...(areas.length > 0 ? [range] : []),
-      iconButton(doc, `${L.exportFormat} png`, 'export', () => void make(), {
-        'data-action': 'export',
-      }),
       status,
     );
     return item;
   };
 
-  const importForm = (format: string): void => {
+  const importForm = (): void => {
     menu.querySelector('[data-erd-import]')?.remove();
-    const form = el(doc, 'div', { 'data-erd-import': format });
-    const area = el(doc, 'textarea', { 'aria-label': `${L.importText} (${format})` });
+    const form = el(doc, 'div', { 'data-erd-import': true });
+    const kind = el(doc, 'select', { 'aria-label': L.importKind });
+    kind.append(...editor.listFormats().map((f) => el(doc, 'option', { value: f }, f)));
+    kind.value = 'erd';
+    const area = el(doc, 'textarea', { 'aria-label': L.importText });
     const error = el(doc, 'div', { 'data-erd-error': true, id: uniqueDomId('import-error') });
     error.hidden = true;
     const load = button(doc, L.importConfirm, () => {
       if (area.value.trim() === '') return;
-      const result = editor.load({ format, text: area.value });
+      const result = editor.load({ format: kind.value, text: area.value });
       if (result.ok) {
         close(true);
         return;
@@ -276,8 +283,9 @@ export const createImportExportMenu: UiPartFactory = (slot, editor, _subscribe, 
       area.setAttribute('aria-invalid', 'true');
     });
     const cancel = button(doc, L.importCancel, () => form.remove());
-    form.append(area, error, load, cancel);
-    menu.appendChild(form);
+    form.append(kind, area, error, load, cancel);
+    // 가져오기 줄 바로 아래에 편다
+    menu.querySelector('[data-action="import"]')?.after(form);
     area.focus();
   };
 
@@ -288,19 +296,7 @@ export const createImportExportMenu: UiPartFactory = (slot, editor, _subscribe, 
     list.style.cssText = 'list-style:none;margin:0;padding:0';
     for (const format of editor.listFormats()) {
       const item = el(doc, 'li', { 'data-format': format });
-      item.appendChild(el(doc, 'span', {}, format));
-      if (!context.readOnly) {
-        item.appendChild(
-          iconButton(doc, `${L.importFormat} ${format}`, 'import', () => importForm(format), {
-            'data-action': 'import',
-          }),
-        );
-      }
-      item.appendChild(
-        iconButton(doc, `${L.exportFormat} ${format}`, 'export', () => exportAs(format), {
-          'data-action': 'export',
-        }),
-      );
+      item.append(exportButton(format, () => exportAs(format)));
       list.appendChild(item);
     }
     list.appendChild(imageItem());
@@ -318,7 +314,19 @@ export const createImportExportMenu: UiPartFactory = (slot, editor, _subscribe, 
     const notes = pluginUi(editor)
       .missing()
       .map((m) => el(doc, 'p', { role: 'note', 'data-erd-missing-plugin': m.id }, m.message));
-    menu.replaceChildren(...notes, list, ...commands);
+    const load = context.readOnly
+      ? []
+      : [
+          button(doc, L.importOpen, importForm, { 'data-action': 'import' }),
+          el(doc, 'div', { role: 'separator' }),
+        ];
+    menu.replaceChildren(
+      ...notes,
+      ...load,
+      el(doc, 'div', { 'data-erd-caption': true }, L.exportFormat),
+      list,
+      ...commands,
+    );
   };
 
   const onTheme = (): void => applyTheme(menu, editor);

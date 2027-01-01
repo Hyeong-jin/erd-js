@@ -229,7 +229,8 @@ export function attachDomInput(
     else controller.pointerLost();
   };
   // 창이 초점을 잃으면(다른 창·웹뷰 밖으로) 놓음이 오지 않을 수 있다: 진행 중 누름을 마지막 점에서 놓는다
-  const onWindowBlur = (): void => controller.pointerLost();
+  // 한 박자 미룬다: 창의 듣개는 등록한 차례로 불려서, 나중에 붙는 화면 부품(영역 탭에 놓기)이 끌기를 먼저 그만두게 할 틈이 없다
+  const onWindowBlur = (): void => void setTimeout(controller.pointerLost);
   const onPointerLeave = (): void => controller.pointerLeave();
   const onWheel = (e: WheelEventLike): void => {
     onInput();

@@ -41,10 +41,14 @@ export function contentWidth(root: HTMLElement): number {
 
 /** 루트가 좁은 배치인가 */
 export function isNarrow(root: HTMLElement): boolean {
-  if (!(contentWidth(root) < 600)) return false;
+  return contentWidth(root) < 600 && !hasHostLayout(root);
+}
+
+/** 호스트가 자리 변수(--erd-ui-z 밖)를 하나라도 줬는가. 주면 내장 UI는 붙박이 대신 띄운 배치를 쓴다 */
+export function hasHostLayout(root: HTMLElement): boolean {
   const cs = root.ownerDocument.defaultView?.getComputedStyle(root);
-  return Object.values(LAYOUT_VARS).every(
-    (name) => name === LAYOUT_VARS.zIndex || cs?.getPropertyValue(name).trim() === '',
+  return Object.values(LAYOUT_VARS).some(
+    (name) => name !== LAYOUT_VARS.zIndex && (cs?.getPropertyValue(name).trim() ?? '') !== '',
   );
 }
 

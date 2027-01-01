@@ -3,7 +3,10 @@
 // 도형 단추는 지금 고른 모양의 아이콘과 이름("도형: 둥근 사각형")을 보인다.
 import { afterEach, describe, expect, it } from 'vitest';
 import { UI_STYLE_TEXT } from '../../src/ui/style.js';
-import { mountKit, type Kit } from './kit.js';
+import { type Kit, mountKit, preferFloating } from './kit.js';
+
+// 부품이 캔버스 위에 뜨는 배치의 시험이다(붙박이 배치는 docked.test.ts)
+preferFloating();
 
 let kits: Kit[] = [];
 afterEach(() => {

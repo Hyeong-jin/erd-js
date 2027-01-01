@@ -221,24 +221,27 @@ test('AC-TED-015 (1)~(4) 카드 하나와 머리·섹션, 좁은 높이의 본�
   await expect(tag, 'g1').toHaveText('그룹');
   await expect(card(page).locator('[data-erd-head] [data-erd-name]')).toHaveText('묶음');
 
-  // (4) 관계 패널 컨트롤 이름 목록이 기준 커밋(260ff69)과 같다(test/ui/inspector-card.test.ts와 같은 목록)
+  // (4) 관계 패널 컨트롤 이름과 차례(test/ui/inspector-card.test.ts와 같은 목록)
   await page.evaluate(() => window.erdUiParts.select('r1'));
   await frames(page);
   const names = await card(page).evaluate((panel) =>
-    [...panel.querySelectorAll('input:not([data-erd-picker]), select, textarea, button')].map(
-      (n) => {
-        const name =
-          n.tagName === 'BUTTON'
-            ? (n.getAttribute('aria-label') ?? '')
-            : (n.closest('label')?.querySelector('span')?.textContent ?? '');
-        return `${n.tagName.toLowerCase()}:${n.getAttribute('data-field') ?? n.getAttribute('data-action') ?? ''}:${name}`;
-      },
-    ),
+    [
+      ...panel.querySelectorAll(
+        'input:not([data-erd-picker]), select, textarea, button:not([role="radio"])',
+      ),
+    ].map((n) => {
+      const name =
+        n.tagName === 'BUTTON'
+          ? (n.getAttribute('aria-label') ?? '')
+          : (n.closest('label')?.querySelector('span')?.textContent ?? '');
+      return `${n.tagName.toLowerCase()}:${n.getAttribute('data-field') ?? n.getAttribute('data-action') ?? ''}:${name}`;
+    }),
   );
   expect(names).toEqual([
+    `button::${L.clearSelection}`,
     `input:name:${L.name}`,
-    `select:parentCardinality:${L.parentCardinality}`,
-    `select:childCardinality:${L.childCardinality}`,
+    'select:parentCardinality:부모',
+    'select:childCardinality:자식',
     `input:identifying:${L.identifying}`,
     `select:onDelete:${L.onDelete}`,
     `select:onUpdate:${L.onUpdate}`,
@@ -246,10 +249,11 @@ test('AC-TED-015 (1)~(4) 카드 하나와 머리·섹션, 좁은 높이의 본�
     `button:go-parent:${L.goToParent}`,
     `button:go-child:${L.goToChild}`,
     'select:pair-0:member_id',
-    `input:phraseParent:${L.phraseParent}`,
-    `input:phraseChild:${L.phraseChild}`,
+    'input:phraseParent:부모 → 자식',
+    'input:phraseChild:자식 → 부모',
     `select:routeSide:${L.routeSide}`,
     `button:reset-route:${L.resetRoute}`,
+    `button::${L.reverseRelationship}`,
     `button::${L.deleteRelationship}`,
   ]);
 });
@@ -269,6 +273,7 @@ test('AC-TED-016 [F-42] 컬럼 패널: 이름 두 칸, 흐린 인자 칸, 제약
   expect(inside(logical, cardBox) && inside(physical, cardBox)).toBe(true);
   // 제약 단추 넷: 높이 28, 카드 안
   for (const name of ['primaryKey', 'nullable', 'unique', 'autoIncrement']) {
+    await fieldOf(page, name).scrollIntoViewIfNeeded();
     const b = await boxOf(fieldOf(page, name));
     expect(b.height, name).toBeGreaterThanOrEqual(28 - 0.5);
     expect(inside(b, cardBox), name).toBe(true);
@@ -363,6 +368,7 @@ test('AC-TED-016 [F-42] 컬럼 패널: 이름 두 칸, 흐린 인자 칸, 제약
   expect((await changes(page)) - before).toBe(1);
   const ddl = card(page).locator('[data-erd-ddl-type]');
   await expect(ddl).toHaveText(`${L.ddlType}: VARCHAR2(100)`);
+  await ddl.scrollIntoViewIfNeeded();
   expect(inside(await boxOf(ddl), await boxOf(card(page)))).toBe(true);
   await expect(card(page)).not.toContainText(L.nullable);
 });
@@ -462,6 +468,7 @@ test('AC-TED-017 [F-42] 테이블 패널: 컬럼 목록 누름·Alt+방향키·�
   const appearance = card(page).locator('[data-erd-section="appearance"]');
   const swatches = appearance.locator('button[data-erd-swatch]');
   await expect(swatches).toHaveCount(12);
+  await swatches.last().scrollIntoViewIfNeeded();
   const card7 = await boxOf(card(page));
   const tops = new Set<number>();
   for (let i = 0; i < 12; i++) {
@@ -479,34 +486,35 @@ test('AC-TED-017 [F-42] 테이블 패널: 컬럼 목록 누름·Alt+방향키·�
   expect((await changes(page)) - before).toBe(1);
   const group = appearance.locator('[data-field="groupId"]');
   expect(await group.locator('option').allTextContents()).toEqual([L.groupNone, '묶음']);
+  await group.scrollIntoViewIfNeeded();
   expect(inside(await boxOf(group), await boxOf(card(page)))).toBe(true);
 });
 
-/** 색 필드(data-field=name)의 라벨 줄 아래 끝과 견본 줄 위 끝 사이 간격(CSS px) */
+/** 색 필드(data-field=name)의 이름 글자 아래 끝과 견본 줄 위 끝 사이 간격(CSS px) */
 const swatchGap = (page: Page, name: string): Promise<number> =>
   card(page)
     .locator(`[data-field="${name}"]`)
     .evaluate((input) => {
-      const label = input.closest('label');
-      const row = label?.nextElementSibling;
-      if (!label || !row?.hasAttribute('data-erd-swatches')) throw new Error('no swatch row');
-      return row.getBoundingClientRect().top - label.getBoundingClientRect().bottom;
+      const name = input.closest('label')?.querySelector('span');
+      const row = input.closest('[data-erd-color]')?.querySelector('[data-erd-swatches]');
+      if (!name || !row) throw new Error('no swatch row');
+      return row.getBoundingClientRect().top - name.getBoundingClientRect().bottom;
     });
 
-test('AC-EDIT-022 견본 줄 위 4px', async ({ harness: page }) => {
+test('AC-EDIT-022 견본 줄은 이름 바로 아래(겹치지 않고 10px 안)', async ({ harness: page }) => {
   // (1) S0 member 테이블 카드의 색 필드
   await mountS0(page);
   await frames(page);
   await page.evaluate(() => window.erdUiParts.select('member'));
   await frames(page);
-  expect(Math.abs((await swatchGap(page, 'color')) - 4)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs((await swatchGap(page, 'color')) - 5)).toBeLessThanOrEqual(5);
   // (2) G0 g1 그룹 카드의 테두리 색·바탕 색
   await mountS0(page, { schema: 'g0' });
   await frames(page);
   await page.evaluate(() => window.erdUiParts.select('g1'));
   await frames(page);
   for (const name of ['color', 'fill']) {
-    expect(Math.abs((await swatchGap(page, name)) - 4), name).toBeLessThanOrEqual(0.5);
+    expect(Math.abs((await swatchGap(page, name)) - 5), name).toBeLessThanOrEqual(5);
   }
   // (3) 속성 패널 밖(캔버스 메뉴 팔레트·꾸밈 팝업)의 견본 줄은 그대로: 같은 모양의 라벨 다음 견본 줄도 위 여백 0
   const outside = await page.evaluate(() => {

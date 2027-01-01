@@ -7,7 +7,10 @@ import { pluginUi } from '../../src/editor/plugin-ui-host.js';
 import { createPluginRuntime } from '../../src/plugins/index.js';
 import { UI_PART_NAMES, type UiOptions, type UiPartFactory } from '../../src/ui/types.js';
 import { manifestOf } from '../plugins/runtime-support.js';
-import { key, mountKit, type Kit } from './kit.js';
+import { key, type Kit, mountKit, preferFloating } from './kit.js';
+
+// 부품이 캔버스 위에 뜨는 배치의 시험이다(붙박이 배치는 docked.test.ts)
+preferFloating();
 
 let kits: Kit[] = [];
 afterEach(() => {

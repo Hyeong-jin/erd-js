@@ -298,7 +298,7 @@ export const pluginHarness = {
     editor = createErd(host, {
       schema: mountSchema(config),
       fonts: { webFonts: [] },
-      ui: erdUi(config.ui ?? {}),
+      ui: erdUi({ arrangement: 'floating', ...config.ui }),
     });
     // 두 테이블이 툴바·속성 패널 자리와 겹치지 않게 가운데 쪽으로 옮긴다
     editor.setViewport({ x: -250, y: -250, zoom: 1 });

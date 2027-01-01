@@ -3,7 +3,7 @@
 
 import { icon, type IconName } from './icons.js';
 
-type Attrs = Readonly<Record<string, string | number | boolean | undefined>>;
+export type Attrs = Readonly<Record<string, string | number | boolean | undefined>>;
 
 /** 요소를 만든다. 속성 값이 false·undefined면 넣지 않고, true면 빈 값으로 넣는다. text는 텍스트 노드로 넣는다 */
 export function el<K extends keyof HTMLElementTagNameMap>(

@@ -1023,6 +1023,10 @@ function mountEngine(
       const given = options.keymap?.[action];
       return (given === undefined ? DEFAULT_KEYMAP[action] : given) ?? [];
     },
+    run: (action) => !released && ui.runAction(action),
+    selectTables: (ids) => {
+      if (!released) ui.select(ids.map((id) => ({ kind: 'table', id })));
+    },
     canUndo: () => !released && (pendingEdit() || store.canUndo()),
     canRedo: () => !released && !pendingEdit() && store.canRedo(),
   });

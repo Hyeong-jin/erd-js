@@ -68,21 +68,21 @@ describe('AC-REL-016 메뉴 (REQ-REL-016)', () => {
   // SPEC-CANVAS-001 design.md §8(U-86~U-88): 대상이 없는 빈 캔버스 메뉴는 이제 "여기에 메모·도형·글자"로 열린다
   it('테이블 알림이면 관계 만들기…·자기 참조 만들기, 컬럼이면 그 테이블의 항목, 대상이 없으면 빈 캔버스 만들기 메뉴다', () => {
     const k = kit();
-    // SPEC-LAYOUT-001 M8(REL-001 REQ-REL-016 0.6.3, CANVAS-001 REQ-CAN-019 0.1.6): 두 메뉴 모두 기존 항목 뒤에 배치 항목 셋
-    const layout = [LABELS.layoutAll, LABELS.layoutSelection, LABELS.layoutOverlaps];
     openMenu(k, 'c2');
     expect(items(k)).toEqual([
       LABELS.createRelationshipTo,
       LABELS.selfRelationship,
       LABELS.setColor,
-      ...layout,
+      LABELS.autoLayout,
+      LABELS.deleteFromModel,
     ]);
     openMenu(k, 'c2.ref');
     expect(items(k)).toEqual([
       LABELS.createRelationshipTo,
       LABELS.selfRelationship,
       LABELS.setColor,
-      ...layout,
+      LABELS.autoLayout,
+      LABELS.deleteFromModel,
     ]);
     key(menu(k) as HTMLElement, 'Escape');
     openMenu(k, null);
@@ -90,7 +90,7 @@ describe('AC-REL-016 메뉴 (REQ-REL-016)', () => {
       LABELS.menuNoteHere,
       LABELS.menuShapeHere,
       LABELS.menuTextHere,
-      ...layout,
+      LABELS.autoLayout,
     ]);
   });
 

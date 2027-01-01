@@ -10,7 +10,7 @@ import { readModel } from './model.js';
 import { matchNames } from './name-match.js';
 
 /** DOM에 두는 줄의 최대 수(1,000 테이블, REQ-AREA-018) */
-const ROWS = 200;
+export const ROWS = 200;
 /** PageUp·PageDown이 건너는 줄 수 */
 const PAGE = 10;
 /** 패널과 캔버스 가장자리·툴바 사이 */

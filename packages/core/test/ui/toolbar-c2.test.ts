@@ -23,7 +23,12 @@ const control = (k: Kit, label: string): HTMLElement => {
   if (!found) throw new Error(`no control ${label}`);
   return found;
 };
-const panel = (k: Kit, kind: 'view' | 'diagram'): HTMLElement =>
+/** 편집·배치 묶음의 메뉴 단추와 메뉴 */
+const menuOf = (k: Kit, label: string): HTMLElement =>
+  control(k, label).querySelector('[role="menu"]') as HTMLElement;
+const opener = (k: Kit, label: string): HTMLElement =>
+  control(k, label).querySelector('[aria-haspopup="menu"]') as HTMLElement;
+const panel = (k: Kit, kind: 'view'): HTMLElement =>
   bar(k).querySelector(`[data-erd-toolbar-panel="${kind}"]`) as HTMLElement;
 const active = (): string | null => document.activeElement?.getAttribute('aria-label') ?? null;
 const shownOnBar = (node: Element): boolean =>
@@ -33,14 +38,13 @@ const shownOnBar = (node: Element): boolean =>
 const ROVING = [
   LABELS.undo,
   LABELS.redo,
-  LABELS.copy,
-  LABELS.paste,
-  LABELS.autoLayout,
-  LABELS.searchOpen,
-  LABELS.fitAll,
-  LABELS.viewPanel,
-  LABELS.targetDb,
   LABELS.filePanel,
+  LABELS.editPanel,
+  LABELS.groupArrange,
+  LABELS.viewPanel,
+  LABELS.searchOpen,
+  LABELS.targetDb,
+  LABELS.wing,
 ];
 
 /** 첫 컨트롤에서 ArrowRight를 끝까지(멈출 때까지) 누르며 지나간 컨트롤 이름을 모은다 */
@@ -58,8 +62,8 @@ function walkRight(k: Kit): string[] {
 }
 
 describe('AC-TED-018 툴바 묶음과 키보드 (REQ-TED-018)', () => {
-  // SPEC-CANVAS-001 design.md §12.1: 만들기 묶음(groupCreate)이 막대로 옮겨 묶음 넷, 구분선 셋이다
-  it('(2) 툴바 직속 자식은 묶음 넷 사이 구분선 셋, 그 뒤 보기·다이어그램(빈 동안 숨김)·대상 DB·파일', () => {
+  // 2027-01-01 사용자 결정(메뉴 정리): 되돌리기 | 파일·편집·배치·보기·검색 … 대상 DB·오른쪽 패널
+  it('(2) 툴바 직속 자식은 되돌리기, 구분선, 파일·편집·배치·보기·검색, 대상 DB, 오른쪽 패널 차례다', () => {
     const k = kit();
     const kids = [...bar(k).children].filter(
       (c) =>
@@ -72,18 +76,15 @@ describe('AC-TED-018 툴바 묶음과 키보드 (REQ-TED-018)', () => {
     ).toEqual([
       ['group', LABELS.groupHistory],
       ['separator', null],
-      ['group', LABELS.groupClipboard],
-      ['separator', null],
-      ['group', LABELS.groupArrange],
-      ['separator', null],
-      ['group', LABELS.groupFind],
-      ['BUTTON', LABELS.viewPanel],
-      ['BUTTON', LABELS.diagramPanel],
-      ['LABEL', null],
       ['BUTTON', LABELS.filePanel],
+      ['group', LABELS.editPanel],
+      ['group', LABELS.groupArrange],
+      ['BUTTON', LABELS.viewPanel],
+      ['group', LABELS.groupFind],
+      ['LABEL', null],
+      ['BUTTON', LABELS.wing],
     ]);
-    expect(control(k, LABELS.diagramPanel).hidden).toBe(true);
-    for (const b of kids.slice(-4).filter((c) => c.tagName === 'BUTTON')) {
+    for (const b of [control(k, LABELS.filePanel), control(k, LABELS.viewPanel)]) {
       expect(b.getAttribute('aria-haspopup')).toBe('dialog');
       expect(b.getAttribute('aria-expanded')).toBe('false');
       expect(b.textContent).toBe(b.getAttribute('aria-label'));
@@ -92,10 +93,10 @@ describe('AC-TED-018 툴바 묶음과 키보드 (REQ-TED-018)', () => {
       expect(shownOnBar(s)).toBe(true);
   });
 
-  it('(3) ArrowRight는 툴바 위 컨트롤을 차례로 지나 마지막(파일)에서 멈춘다(처음으로 돌지 않음)', () => {
+  it('(3) ArrowRight는 툴바 위 컨트롤을 차례로 지나 마지막(오른쪽 패널)에서 멈춘다(처음으로 돌지 않음)', () => {
     const k = kit();
     expect(walkRight(k)).toEqual(ROVING);
-    const last = control(k, LABELS.filePanel);
+    const last = control(k, LABELS.wing);
     expect(document.activeElement).toBe(last);
     key(last, 'ArrowRight');
     expect(document.activeElement).toBe(last);
@@ -114,14 +115,14 @@ describe('AC-TED-018 툴바 묶음과 키보드 (REQ-TED-018)', () => {
     expect(after).toEqual([first]);
   });
 
-  it('(4) 시험 도구가 복사 단추를 비활성으로 만들면 ArrowRight 반복이 그 단추를 건너뛴다', () => {
+  it('(4) 시험 도구가 검색 단추를 비활성으로 만들면 ArrowRight 반복이 그 단추를 건너뛴다', () => {
     const k = kit();
-    const copy = control(k, LABELS.copy) as HTMLButtonElement;
-    copy.disabled = true;
-    let focusedCopy = false;
-    copy.addEventListener('focus', () => (focusedCopy = true));
-    expect(walkRight(k)).toEqual(ROVING.filter((l) => l !== LABELS.copy));
-    expect(focusedCopy).toBe(false);
+    const search = control(k, LABELS.searchOpen) as HTMLButtonElement;
+    search.disabled = true;
+    let focused = false;
+    search.addEventListener('focus', () => (focused = true));
+    expect(walkRight(k)).toEqual(ROVING.filter((l) => l !== LABELS.searchOpen));
+    expect(focused).toBe(false);
   });
 
   it('(5) 선택이 없으면 자동 배치 메뉴의 "선택" 항목은 비활성이고, 테이블을 고르면 활성이다', async () => {
@@ -133,39 +134,35 @@ describe('AC-TED-018 툴바 묶음과 키보드 (REQ-TED-018)', () => {
     expect(selection.disabled).toBe(false);
   });
 
-  it('(7) 읽기 전용: 숨지 않은 묶음은 클립보드·찾기, 그 사이 구분선 하나, 보기·대상 DB·파일은 보이고 tabindex=0은 복사 하나', () => {
+  it('(7) 읽기 전용: 숨지 않은 묶음은 편집·찾기, 구분선은 없고, 파일·보기·대상 DB는 보이고 tabindex=0은 파일 하나', () => {
     const k = kit({ readOnly: true });
     const groups = [...bar(k).children].filter((c) => c.getAttribute('role') === 'group');
     expect(groups.filter(shownOnBar).map((g) => g.getAttribute('aria-label'))).toEqual([
-      LABELS.groupClipboard,
+      LABELS.editPanel,
       LABELS.groupFind,
     ]);
     for (const hidden of [LABELS.groupHistory, LABELS.groupArrange])
       expect((control(k, hidden) as HTMLElement).hidden, hidden).toBe(true);
-    const separators = [...bar(k).children].filter((c) => c.getAttribute('role') === 'separator');
-    const shownSeparators = separators.filter(shownOnBar);
-    expect(shownSeparators).toHaveLength(1);
-    // 보이는 직속 자식 차례: 클립보드 → 구분선 → 찾기 → 보기 → 대상 DB → 파일
     expect(
       [...bar(k).children]
         .filter(shownOnBar)
         .map((c) => `${c.getAttribute('role') ?? c.tagName}:${c.getAttribute('aria-label') ?? ''}`),
     ).toEqual([
-      `group:${LABELS.groupClipboard}`,
-      'separator:',
-      `group:${LABELS.groupFind}`,
-      `BUTTON:${LABELS.viewPanel}`,
-      'LABEL:',
       `BUTTON:${LABELS.filePanel}`,
+      `group:${LABELS.editPanel}`,
+      `BUTTON:${LABELS.viewPanel}`,
+      `group:${LABELS.groupFind}`,
+      'LABEL:',
+      `BUTTON:${LABELS.wing}`,
     ]);
     for (const label of [LABELS.viewPanel, LABELS.targetDb, LABELS.filePanel])
       expect(shownOnBar(control(k, label)), label).toBe(true);
-    expect([...bar(k).querySelectorAll('[tabindex="0"]')]).toEqual([control(k, LABELS.copy)]);
+    expect([...bar(k).querySelectorAll('[tabindex="0"]')]).toEqual([control(k, LABELS.filePanel)]);
   });
 });
 
 describe('AC-TED-019 패널 열고 닫기 (REQ-TED-019)', () => {
-  it('(1) "보기"를 누르면 보기 패널(role=dialog, 단추 글자로 이름)이 열리고 첫 컨트롤(고른 이름 라디오)에 초점, 라디오 묶음 2·눌림 9', () => {
+  it('(1) "보기"를 누르면 보기 패널(role=dialog, 단추 글자로 이름)이 열리고 첫 컨트롤(고른 이름 라디오)에 초점, 라디오 묶음 2, 눌림 단추는 보일 것과 화면 줄', () => {
     const k = kit();
     const view = control(k, LABELS.viewPanel);
     view.click();
@@ -180,23 +177,24 @@ describe('AC-TED-019 패널 열고 닫기 (REQ-TED-019)', () => {
     expect(view.getAttribute('aria-controls')).toBe(box.id);
     expect(document.activeElement).toBe(control(k, LABELS.namesLogical));
     expect(box.querySelectorAll('[role="radiogroup"]')).toHaveLength(2);
-    expect(box.querySelectorAll('[aria-pressed]')).toHaveLength(9);
+    expect(box.querySelectorAll('[aria-pressed]')).toHaveLength(11);
   });
 
-  it('(2)(3) "다이어그램"을 누르면 보기 패널이 닫히고 다이어그램 패널이 열린다. Escape는 닫고 "다이어그램" 단추로 돌아간다', () => {
+  it('(2)(3) "편집"을 누르면 보기 패널이 닫히고 편집 메뉴가 열린다. Escape는 닫고 "편집" 단추로 돌아간다', () => {
     const k = kit();
     control(k, LABELS.viewPanel).click();
-    const diagram = control(k, LABELS.diagramPanel);
-    diagram.click();
+    const edit = opener(k, LABELS.editPanel);
+    const menu = menuOf(k, LABELS.editPanel);
+    edit.click();
     expect(panel(k, 'view').hidden).toBe(true);
     expect(control(k, LABELS.viewPanel).getAttribute('aria-expanded')).toBe('false');
-    expect(panel(k, 'diagram').hidden).toBe(false);
-    expect(diagram.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.hidden).toBe(false);
+    expect(edit.getAttribute('aria-expanded')).toBe('true');
     const event = key(document.activeElement as HTMLElement, 'Escape');
     expect(event.defaultPrevented).toBe(true);
-    expect(panel(k, 'diagram').hidden).toBe(true);
-    expect(document.activeElement).toBe(diagram);
-    expect(diagram.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.hidden).toBe(true);
+    expect(document.activeElement).toBe(edit);
+    expect(edit.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('(4) 초점이 패널과 그 단추 밖으로 나가면 패널이 닫힌다', () => {
@@ -328,12 +326,12 @@ describe('AC-TED-019 패널 열고 닫기 (REQ-TED-019)', () => {
     expect(bar(k).querySelectorAll(`[aria-label="${LABELS.filePanel}"]`)).toHaveLength(0);
   });
 
-  it('(9) "자동 배치"는 role=menu를 열고(항목 menuitem, 메뉴 안 tabindex=0 없음) 초점은 "전체", 누르면 relayout("all") 뒤 닫힌다', () => {
+  it('(9) "배치"는 role=menu를 열고(항목 menuitem, 메뉴 안 tabindex=0 없음) 초점은 "전체", 누르면 relayout("all") 뒤 닫힌다', () => {
     const k = kit();
-    const open = control(k, LABELS.autoLayout);
+    const open = opener(k, LABELS.groupArrange);
     expect(open.getAttribute('aria-haspopup')).toBe('menu');
     open.click();
-    const menu = bar(k).querySelector('[role="menu"]') as HTMLElement;
+    const menu = menuOf(k, LABELS.groupArrange);
     expect(menu.hidden).toBe(false);
     // SPEC-LAYOUT-001 M8(UI-003 §8.1 0.1.27): 세 번째 항목 "겹침 풀기"
     expect([...menu.querySelectorAll('button')].map((b) => b.getAttribute('role'))).toEqual([
@@ -346,12 +344,13 @@ describe('AC-TED-019 패널 열고 닫기 (REQ-TED-019)', () => {
     (document.activeElement as HTMLElement).click();
     expect(k.calls.filter((c) => c.name === 'relayout').map((c) => c.args)).toEqual([['all']]);
     expect(menu.hidden).toBe(true);
-    expect(document.activeElement).toBe(open);
+    // 일한 뒤에는 캔버스 키를 이어 쓸 수 있게 초점이 캔버스로 간다
+    expect(document.activeElement).toBe(k.host);
   });
 
   it('(9) 선택이 있으면 ArrowDown이 "선택" → "겹침 풀기" → "전체"로 돌고, 선택이 없으면 비활성 "선택"을 건너뛴다', async () => {
     const k = kit();
-    const open = control(k, LABELS.autoLayout);
+    const open = opener(k, LABELS.groupArrange);
     open.click();
     key(document.activeElement as HTMLElement, 'ArrowDown');
     expect(active()).toBe(LABELS.layoutOverlaps);
@@ -523,25 +522,20 @@ describe('AC-TED-019 (13) 넘침 메뉴 안 검색 상자의 Escape 두 단계',
 });
 
 describe('AC-TED-020 (5) 넓어질 때 초점이 든 묶음은 시험 삽입에서 빠진다 (design.md §8.3 N6-07)', () => {
-  it('메뉴 안 복사에 초점을 둔 채 넓히면 되돌리기만 돌아오고, 캔버스로 초점을 옮긴 다음 프레임에 네 묶음이 모두 돌아온다', async () => {
-    // 패널 단추 셋(300) + 더 보기(40). SPEC-CANVAS-001 M4에서 만들기 묶음이 빠져 450이면 되돌리기 묶음이 툴바에 남으므로 350으로 좁힌다
-    const width = { value: 350 };
+  it('메뉴 안 편집에 초점을 둔 채 넓히면 되돌리기만 돌아오고, 캔버스로 초점을 옮긴 다음 프레임에 네 묶음이 모두 돌아온다', async () => {
+    // 늘 남는 넷(파일·보기·대상 DB·오른쪽 패널, 400) + 더 보기(40)
+    const width = { value: 450 };
     const k = narrowKit(width);
     await relayout(k);
     const overflow = bar(k).querySelector('[data-erd-overflow]') as HTMLElement;
     const group = (label: string): HTMLElement => control(k, label);
-    const four = [
-      LABELS.groupHistory,
-      LABELS.groupClipboard,
-      LABELS.groupArrange,
-      LABELS.groupFind,
-    ];
+    const four = [LABELS.groupHistory, LABELS.editPanel, LABELS.groupArrange, LABELS.groupFind];
     for (const label of four) expect(overflow.contains(group(label)), label).toBe(true);
     const more = control(k, LABELS.more);
     more.click();
-    const copy = control(k, LABELS.copy);
-    copy.focus();
-    const clipboard = group(LABELS.groupClipboard);
+    const editButton = opener(k, LABELS.editPanel);
+    editButton.focus();
+    const edit = group(LABELS.editPanel);
     const records: MutationRecord[] = [];
     const observer = new MutationObserver((list) => records.push(...list));
     observer.observe(bar(k), { childList: true, subtree: true });
@@ -549,15 +543,15 @@ describe('AC-TED-020 (5) 넓어질 때 초점이 든 묶음은 시험 삽입에�
     await relayout(k);
     records.push(...observer.takeRecords());
     observer.disconnect();
-    expect(document.activeElement).toBe(copy);
+    expect(document.activeElement).toBe(editButton);
     expect(overflow.hidden).toBe(false);
     const touched = records.some(
-      (r) => [...r.addedNodes].includes(clipboard) || [...r.removedNodes].includes(clipboard),
+      (r) => [...r.addedNodes].includes(edit) || [...r.removedNodes].includes(edit),
     );
     expect(touched).toBe(false);
     expect(group(LABELS.groupHistory).parentElement).toBe(bar(k));
     expect([...overflow.children].map((c) => c.getAttribute('aria-label'))).toEqual([
-      LABELS.groupClipboard,
+      LABELS.editPanel,
       LABELS.groupArrange,
       LABELS.groupFind,
     ]);

@@ -7,7 +7,7 @@ import { canvasToolChannel } from '../editor/ui-host.js';
 import type { ErdEditor } from '../editor/types.js';
 import type { Command } from '../model/commands/types.js';
 import { addTableCommand } from '../model/new-names.js';
-import type { CanvasObject, ShapeKind } from '../model/types.js';
+import type { CanvasObject, ShapeKind, Table } from '../model/types.js';
 import type { LineStyle, Tool } from '../interaction/canvas-object.js';
 import { DEFAULT_CONNECT_PRESET, type ConnectPreset } from '../interaction/connect.js';
 import type { KeyAction } from '../interaction/shortcuts.js';
@@ -18,6 +18,7 @@ import { icon, type IconName } from './icons.js';
 import { withKey } from './keys.js';
 import type { UiLabels } from './labels.js';
 import { freeId, freeNumber, readModel, selectedTableIds } from './model.js';
+import { toolSide } from './tool-dock.js';
 import type { UiPartFactory } from './types.js';
 
 /** 화면 가운데의 월드 좌표(getViewport의 x, y는 왼쪽 위) */
@@ -100,6 +101,47 @@ export const RELATIONSHIPS = (
   ['manyToMany', L.relManyToMany, 'rel-many-many', L.relManyToManySpoken],
 ];
 
+/** 고른 테이블을 새 그룹 하나로 옮긴다(묶음 명령 하나). 만든 뒤 선택을 푼다 */
+export function groupSelection(editor: ErdEditor): void {
+  const L = busOf(editor).labels;
+  const schema = readModel(editor);
+  const tableIds = selectedTableIds(schema, editor.getSelection());
+  if (tableIds.length === 0) return;
+  const n = freeNumber(
+    schema.groups.map((g) => g.name),
+    `${L.groupName} `,
+  );
+  const id = freeId(schema, `group_${n}`);
+  const result = editor.execute({
+    type: 'batch',
+    commands: [
+      { type: 'addGroup', group: { id, name: `${L.groupName} ${n}` } },
+      ...tableIds.map((tableId): Command => ({
+        type: 'updateTable',
+        tableId,
+        set: { groupId: id },
+      })),
+    ],
+  });
+  if (result.ok) editor.clearSelection();
+}
+
+/** 화면 가운데에 새 테이블 하나(명령 하나). 만든 테이블의 ID, 거부되면 undefined */
+export function addTableAtCenter(
+  editor: ErdEditor,
+  names: Partial<Pick<Table, 'physicalName' | 'logicalName'>> = {},
+): string | undefined {
+  const command = addTableCommand(
+    readModel(editor),
+    viewCenter(editor, busOf(editor).canvasHost),
+    editor.getView().subjectAreaId,
+  );
+  for (const c of command.type === 'batch' ? command.commands : [command])
+    if (c.type === 'addTable') Object.assign(c.table, names);
+  const result = editor.execute(command);
+  return result.ok ? result.event?.tables.added[0] : undefined;
+}
+
 // @MX:ANCHOR: [AUTO] 내장 부품 editTools 생성 — 도구 단추 하나가 setTool 하나, 만들기 단추 Enter가 execute 하나(대응표 U-96~U-101)
 // @MX:REASON: AC-CAN-020이 막대 자식 차례·툴팁·aria-pressed·새 그룹 비활성을 읽는다. 차례나 단추 계약을 바꾸면 그 AC와 대응표가 깨진다
 export const createEditTools: UiPartFactory = (slot, editor, subscribe, context) => {
@@ -115,6 +157,8 @@ export const createEditTools: UiPartFactory = (slot, editor, subscribe, context)
     'aria-label': L.editToolsBar,
   });
 
+  /** 막대가 있는 변 */
+  const side = () => toolSide(bus.canvasHost?.parentElement);
   /** 도구 → 그 도구 키의 동작 이름 */
   const toolAction = (tool: Tool): KeyAction =>
     `tool${tool.charAt(0).toUpperCase()}${tool.slice(1)}` as KeyAction;
@@ -139,42 +183,13 @@ export const createEditTools: UiPartFactory = (slot, editor, subscribe, context)
     const { command, id } = newObjectCommand(editor, kind, at, lastShape);
     if (editor.execute(command).ok) editor.focusElement(id);
   };
-  const createTableAtCenter = (): void => {
-    editor.execute(
-      addTableCommand(
-        readModel(editor),
-        viewCenter(editor, bus.canvasHost),
-        editor.getView().subjectAreaId,
-      ),
-    );
-  };
+  const createTableAtCenter = (): void => void addTableAtCenter(editor);
 
   const select = toolButton('select', L.toolSelect, 'pointer');
   const hand = toolButton('hand', L.toolHand, 'hand');
   const table = toolButton('table', L.addTable, 'table-add');
   // 그룹 만들기(REQ-UI-021, U-20 규칙 그대로): 고른 테이블을 새 그룹 하나로 옮기는 묶음 명령 하나, 만든 뒤 선택 해제
-  const newGroup = iconButton(doc, L.newGroup, 'group', () => {
-    const schema = readModel(editor);
-    const tableIds = selectedTableIds(schema, editor.getSelection());
-    if (tableIds.length === 0) return;
-    const n = freeNumber(
-      schema.groups.map((g) => g.name),
-      `${L.groupName} `,
-    );
-    const id = freeId(schema, `group_${n}`);
-    const result = editor.execute({
-      type: 'batch',
-      commands: [
-        { type: 'addGroup', group: { id, name: `${L.groupName} ${n}` } },
-        ...tableIds.map((tableId): Command => ({
-          type: 'updateTable',
-          tableId,
-          set: { groupId: id },
-        })),
-      ],
-    });
-    if (result.ok) editor.clearSelection();
-  });
+  const newGroup = iconButton(doc, L.newGroup, 'group', () => groupSelection(editor));
   const relationship = toolButton('relationship', L.toolRelationship, 'link');
   const note = toolButton('note', L.toolNote, 'note');
   const shape = toolButton('shape', L.toolShape, 'shape-rect');
@@ -249,8 +264,19 @@ export const createEditTools: UiPartFactory = (slot, editor, subscribe, context)
     });
     menu.append(...items);
     pick(initial);
-    /** 고르기를 단추 왼쪽에 맞추되, 창이 좁으면 오른쪽 끝이 잘리지 않게 왼쪽으로 당긴다 */
+    /**
+     * 고르기를 막대에서 캔버스 쪽으로 편다. 막대가 위·아래면 단추 왼쪽에 맞추되, 창이 좁으면 오른쪽 끝이 잘리지 않게 왼쪽으로 당긴다.
+     * 막대가 옆이면 단추 높이에 맞춰 옆으로 편다
+     */
     const place = (): void => {
+      const at = side();
+      const beside = at === 'left' || at === 'right';
+      menu.style.cssText = beside
+        ? `top:${button.offsetTop}px;bottom:auto;${at}:calc(100% + 4px)`
+        : at === 'top'
+          ? 'top:calc(100% + 4px);bottom:auto'
+          : '';
+      if (beside) return;
       const area = (slot.parentElement ?? slot).getBoundingClientRect();
       const room = area.right - 8 - bar.getBoundingClientRect().left - menu.offsetWidth;
       menu.style.left = `${area.width > 0 ? Math.min(button.offsetLeft, room) : button.offsetLeft}px`;
@@ -393,7 +419,12 @@ export const createEditTools: UiPartFactory = (slot, editor, subscribe, context)
   );
   slot.appendChild(bar);
   applyTheme(bar, editor);
-  const offTips = attachButtonTips(slot, bar, editor, 'above');
+  const offTips = attachButtonTips(
+    slot,
+    bar,
+    editor,
+    () => (({ left: 'right', right: 'left', top: 'below', bottom: 'above' }) as const)[side()],
+  );
 
   // ── 키: 방향키 roving(위 툴바와 같은 규칙, 끝에서 멈춤), 만들기 단추 Enter = 화면 가운데에 만들기, 도형 ArrowDown = 메뉴 ──
   const roving = (): HTMLButtonElement[] =>
@@ -424,10 +455,17 @@ export const createEditTools: UiPartFactory = (slot, editor, subscribe, context)
     const target = event.target as HTMLElement;
     if (target.parentElement !== bar || isComposingKey(event, false)) return;
     if (modified(event)) return;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    // 옆에 선 막대는 위아래로 옮기고 캔버스 쪽 화살표로 고르기를 연다
+    const at = side();
+    const beside = at === 'left' || at === 'right';
+    const step = [
+      beside ? 'ArrowUp' : 'ArrowLeft',
+      '',
+      beside ? 'ArrowDown' : 'ArrowRight',
+    ].indexOf(event.key);
+    if (step >= 0) {
       const list = roving();
-      const next =
-        list[list.indexOf(target as HTMLButtonElement) + (event.key === 'ArrowRight' ? 1 : -1)];
+      const next = list[list.indexOf(target as HTMLButtonElement) + step - 1];
       event.preventDefault();
       if (!next) return;
       setCurrent(next);
@@ -442,7 +480,10 @@ export const createEditTools: UiPartFactory = (slot, editor, subscribe, context)
           : target === relationship
             ? relationshipMenu
             : null;
-    if (event.key === 'ArrowDown' && menuOf) {
+    if (
+      event.key === (beside ? (at === 'left' ? 'ArrowRight' : 'ArrowLeft') : 'ArrowDown') &&
+      menuOf
+    ) {
       event.preventDefault();
       menuOf.open();
       return;
@@ -470,6 +511,14 @@ export const createEditTools: UiPartFactory = (slot, editor, subscribe, context)
   const syncGroup = (): void => {
     newGroup.disabled = selectedTableIds(readModel(editor), editor.getSelection()).length === 0;
   };
+  // 자리가 바뀌면 열린 고르기를 닫고 막대 방향을 알린다
+  const syncSide = (): void => {
+    for (const m of menus) m.close(false);
+    bar.setAttribute('aria-orientation', /left|right/.test(side()) ? 'vertical' : 'horizontal');
+  };
+  bus.toolListeners.add(syncSide);
+  bus.narrowListeners.add(syncSide);
+  syncSide();
   syncTool(editor.getTool());
   syncGroup();
   setCurrent(select);
@@ -486,6 +535,8 @@ export const createEditTools: UiPartFactory = (slot, editor, subscribe, context)
   return () => {
     for (const off of offs) off();
     bus.themeListeners.delete(onTheme);
+    bus.toolListeners.delete(syncSide);
+    bus.narrowListeners.delete(syncSide);
     doc.removeEventListener('pointerdown', onPointerDown, true);
     offTips();
     channel()?.onToolAgain(null);

@@ -24,6 +24,8 @@ const items = (k: Kit): HTMLButtonElement[] => [
 ];
 const item = (k: Kit, label: string): HTMLButtonElement | undefined =>
   items(k).find((b) => b.textContent === label);
+/** "자동 배치" 줄을 눌러 그 자리에 세 가지를 편다 */
+const openLayout = (k: Kit): void => item(k, LABELS.autoLayout)?.click();
 const relayouts = (k: Kit) => k.calls.filter((c) => c.name === 'relayout').map((c) => c.args);
 /** 보이는(숨은 조상 없는) 컨트롤인가 */
 const shown = (e: HTMLElement | null): boolean => e !== null && !e.hidden && !e.closest('[hidden]');
@@ -58,12 +60,13 @@ describe('AC-LAY-032 (1) 툴바 자동 배치 메뉴', () => {
 });
 
 describe('AC-LAY-032 (2) 캔버스 메뉴의 배치 항목', () => {
-  it('빈 곳 메뉴(선택 없음): 기존 항목 뒤에 셋, "선택 자동 배치"만 꺼짐. 겹침 풀기를 누르면 relayout("overlaps")와 메뉴 닫힘', async () => {
+  it('빈 곳 메뉴(선택 없음): 마지막 "자동 배치"가 셋을 편다. "선택 자동 배치"만 꺼짐. 겹침 풀기를 누르면 relayout("overlaps")와 메뉴 닫힘', async () => {
     const k = kit();
     await k.frame();
     k.emit('contextmenu', { id: null, x: 700, y: 120, source: 'pointer' });
-    const labels = items(k).map((b) => b.textContent);
-    expect(labels.slice(-3)).toEqual(LAYOUT);
+    expect(items(k).at(-1)?.textContent).toBe(LABELS.autoLayout);
+    openLayout(k);
+    expect(items(k).map((b) => b.textContent)).toEqual(LAYOUT);
     expect(item(k, LABELS.layoutAll)?.disabled).toBe(false);
     expect(item(k, LABELS.layoutSelection)?.disabled).toBe(true);
     expect(item(k, LABELS.layoutOverlaps)?.disabled).toBe(false);
@@ -77,18 +80,20 @@ describe('AC-LAY-032 (2) 캔버스 메뉴의 배치 항목', () => {
     k.select(['member']);
     await k.frame();
     k.emit('contextmenu', { id: null, x: 700, y: 120, source: 'pointer' });
+    openLayout(k);
     for (const label of LAYOUT) expect(item(k, label)?.disabled, label).toBe(false);
     item(k, LABELS.layoutSelection)?.click();
     expect(relayouts(k)).toEqual([['selection']]);
   });
 
-  it('표 위 메뉴: 기존 항목 뒤에 셋. 선택 없음이면 "선택 자동 배치"만 꺼짐, 전체 자동 배치는 relayout("all")', async () => {
+  it('표 위 메뉴: "자동 배치" 뒤에 지우기. 선택 없음이면 "선택 자동 배치"만 꺼짐, 전체 자동 배치는 relayout("all")', async () => {
     const k = kit();
     await k.frame();
     k.emit('contextmenu', { id: 'member', x: 100, y: 100, source: 'pointer' });
     const labels = items(k).map((b) => b.textContent);
-    expect(labels.slice(-3)).toEqual(LAYOUT);
+    expect(labels.slice(-2)).toEqual([LABELS.autoLayout, LABELS.deleteFromModel]);
     expect(labels[0]).toBe(LABELS.createRelationshipTo);
+    openLayout(k);
     expect(item(k, LABELS.layoutSelection)?.disabled).toBe(true);
     item(k, LABELS.layoutAll)?.click();
     expect(relayouts(k)).toEqual([['all']]);
@@ -98,6 +103,7 @@ describe('AC-LAY-032 (2) 캔버스 메뉴의 배치 항목', () => {
     const k = kit();
     await k.frame();
     k.emit('contextmenu', { id: null, x: 700, y: 120, source: 'pointer' });
+    openLayout(k);
     const all = item(k, LABELS.layoutAll) as HTMLButtonElement;
     all.focus();
     all.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
@@ -109,7 +115,7 @@ describe('AC-LAY-032 (2) 캔버스 메뉴의 배치 항목', () => {
     await k.frame();
     for (const id of [null, 'member']) {
       k.emit('contextmenu', { id, x: 100, y: 100, source: 'pointer' });
-      for (const label of LAYOUT) expect(item(k, label), `${id} ${label}`).toBeUndefined();
+      expect(item(k, LABELS.autoLayout), `${id}`).toBeUndefined();
     }
   });
 });

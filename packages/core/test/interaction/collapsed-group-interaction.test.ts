@@ -223,6 +223,21 @@ describe('AC-EDIT-004 삼각형 누름', () => {
     expect(s.collapsed('g1')).toBeUndefined();
   });
 
+  it('영역 탭에서 접은 그룹을 같은 삼각형으로 다시 편다("전체" 탭의 값과 따로)', () => {
+    const s = setup();
+    const area = { id: 'fold', name: '접기', tableIds: ['orders', 'order_item'] };
+    s.store.execute({ type: 'addSubjectArea', subjectArea: area });
+    const view = { names: 'logical', notation: 'ie', subjectAreaId: 'fold' } as const;
+    expect(s.store.execute({ type: 'setView', view }).ok).toBe(true);
+    const folded = (): boolean => s.data.isFolded(s.data.groups.indexOf('g1'));
+    for (const want of [true, false, true]) {
+      const c = chevron(s);
+      s.click(c.x, c.y);
+      expect(folded()).toBe(want);
+    }
+    expect(s.collapsed('g1')).toBeUndefined();
+  });
+
   it('축소해도 접힌 그룹의 접기 표시를 눌러 펼 수 있고, 커진 상자 끝을 누르면 그룹을 고른다', () => {
     const s = setup();
     s.collapse();

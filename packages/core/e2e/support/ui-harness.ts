@@ -167,7 +167,7 @@ export const uiHarness: ErdUiHarness = {
     editor = createErd(host, {
       schema: uiSchema(),
       fonts: { webFonts: [] },
-      ui: erdUi(CONFIGS[config]),
+      ui: erdUi({ arrangement: 'floating', ...CONFIGS[config] }),
     });
     // 두 테이블이 툴바 자리(왼쪽 위)와 겹치지 않게 가운데 쪽으로 옮긴다
     editor.setViewport({ x: -250, y: -250, zoom: 1 });
@@ -244,7 +244,11 @@ export const uiHarness: ErdUiHarness = {
       warnings.push(args.map(String).join(' '));
     };
     try {
-      handle = mountUi(editor, { ...config.ui, ...(bar ? { toolbarContainer: bar } : {}) });
+      handle = mountUi(editor, {
+        arrangement: 'floating',
+        ...config.ui,
+        ...(bar ? { toolbarContainer: bar } : {}),
+      });
     } finally {
       console.warn = warn;
     }
@@ -258,7 +262,11 @@ export const uiHarness: ErdUiHarness = {
     root.appendChild(host);
     document.body.appendChild(root);
     // 처음 화면 위치를 주지 않는다: 내장 툴바 여백 알림의 처음 한 번 다시 맞춤이 createErd 안에서 끝나는지 본다
-    editor = createErd(host, { schema: uiSchema(), fonts: { webFonts: [] }, ui: erdUi() });
+    editor = createErd(host, {
+      schema: uiSchema(),
+      fonts: { webFonts: [] },
+      ui: erdUi({ arrangement: 'floating' }),
+    });
   },
   host() {
     if (!host) throw new Error('erdUi.mount first');
@@ -302,7 +310,10 @@ export const uiHarness: ErdUiHarness = {
     parent.appendChild(root2);
     second.root = root2;
     second.editor = createErd(host2, { schema: uiSchema(), fonts: { webFonts: [] } });
-    second.handle = mountUi(second.editor, bar2 ? { toolbarContainer: bar2 } : {});
+    second.handle = mountUi(second.editor, {
+      arrangement: 'floating',
+      ...(bar2 ? { toolbarContainer: bar2 } : {}),
+    });
   },
   release() {
     second.handle?.destroy();

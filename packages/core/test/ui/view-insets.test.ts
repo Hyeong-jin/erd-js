@@ -2,7 +2,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { fitBounds } from '../../src/render/view.js';
 import { chooseCardInsets } from '../../src/ui/view-insets.js';
-import { mountKit, type BoxStub, type Kit } from './kit.js';
+import { type BoxStub, type Kit, mountKit, preferFloating } from './kit.js';
+
+// 부품이 캔버스 위에 뜨는 배치의 시험이다(붙박이 배치는 docked.test.ts)
+preferFloating();
 
 // SPEC-UI-005 REQ-FIT-007~010: 루트 안 내장 툴바가 캔버스 위쪽을 덮는 높이를 setViewInsets({ top })로 알린다.
 // kit 엔진은 WebGL2 미지원 경로이고 화면 함수는 kit 대역이라 다시 맞춤은 판정하지 않는다(엔진 쪽은 test/editor/view-insets.test.ts).
