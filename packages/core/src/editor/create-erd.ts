@@ -1235,7 +1235,7 @@ function mountEngine(
     load: (input) => loadIntoStore(store, formats, input),
     copySelection: () => ui.copy(),
     getNameRect(id) {
-      const r = nameRectWorld(data, measure, viewport.zoom, id);
+      const r = nameRectWorld(data, measure, viewport.zoom, id, index);
       if (!r) return null;
       const { x, y, zoom } = viewport;
       return { x: (r.x - x) * zoom, y: (r.y - y) * zoom, width: r.w * zoom, height: r.h * zoom };

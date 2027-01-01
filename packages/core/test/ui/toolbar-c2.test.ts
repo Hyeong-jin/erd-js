@@ -165,7 +165,7 @@ describe('AC-TED-018 툴바 묶음과 키보드 (REQ-TED-018)', () => {
 });
 
 describe('AC-TED-019 패널 열고 닫기 (REQ-TED-019)', () => {
-  it('(1) "보기"를 누르면 보기 패널(role=dialog, 단추 글자로 이름)이 열리고 첫 컨트롤(고른 이름 라디오)에 초점, 라디오 묶음 2·눌림 8', () => {
+  it('(1) "보기"를 누르면 보기 패널(role=dialog, 단추 글자로 이름)이 열리고 첫 컨트롤(고른 이름 라디오)에 초점, 라디오 묶음 2·눌림 9', () => {
     const k = kit();
     const view = control(k, LABELS.viewPanel);
     view.click();
@@ -180,7 +180,7 @@ describe('AC-TED-019 패널 열고 닫기 (REQ-TED-019)', () => {
     expect(view.getAttribute('aria-controls')).toBe(box.id);
     expect(document.activeElement).toBe(control(k, LABELS.namesLogical));
     expect(box.querySelectorAll('[role="radiogroup"]')).toHaveLength(2);
-    expect(box.querySelectorAll('[aria-pressed]')).toHaveLength(8);
+    expect(box.querySelectorAll('[aria-pressed]')).toHaveLength(9);
   });
 
   it('(2)(3) "다이어그램"을 누르면 보기 패널이 닫히고 다이어그램 패널이 열린다. Escape는 닫고 "다이어그램" 단추로 돌아간다', () => {

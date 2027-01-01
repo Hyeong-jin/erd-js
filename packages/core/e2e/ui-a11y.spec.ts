@@ -317,7 +317,7 @@ test('AC-UI-012 (1) [F-29] 툴바 role·방향키·aria-pressed·radiogroup, 한
   await expect(toolbar.locator(`[role="radiogroup"]${outside}`)).toHaveCount(0);
   await expect(viewPanel.locator('[role="radiogroup"]')).toHaveCount(2);
   await expect(toolbar.locator(`[aria-pressed]${outside}`)).toHaveCount(0);
-  await expect(viewPanel.locator('[aria-pressed]')).toHaveCount(8);
+  await expect(viewPanel.locator('[aria-pressed]')).toHaveCount(9);
   // 패널 단추 셋(보기·다이어그램·파일, aria-haspopup=dialog, 처음 닫힘), 툴바 안 패널 상자 둘(role=dialog + aria-labelledby),
   // 파일 메뉴는 메뉴 부품의 role=dialog(aria-label), 묶음 사이 구분선 넷(AC-TED-018 (2))
   const panelButtons = toolbar.locator('[aria-haspopup="dialog"]');

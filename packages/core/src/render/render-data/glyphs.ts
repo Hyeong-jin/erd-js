@@ -33,14 +33,17 @@ export const GLYPH_ROLE = [
   'decoration',
   'canvas',
 ] as const;
+/** 관계 칸의 라벨 글리프 구간 열쇠. 테이블 칸(0 이상), 그룹 제목(-1), 캔버스 물건(-2 이하의 작은 수)과 겹치지 않는다 */
+export const labelRange = (slot: number): number => -(2 ** 30) - slot;
+
 export type GlyphRole = (typeof GLYPH_ROLE)[number];
 
 /** 글리프를 받는 쪽: 전체 다시 만들기(GlyphData)와 테이블 하나 다시 만들기(GlyphBatch)가 같은 배치 코드를 쓴다 */
 export interface GlyphSink {
   /** 지금까지 받은 글리프 수 */
   readonly count: number;
-  /** 이후 push하는 글리프가 속할 테이블 */
-  startTable(tableIndex: number): void;
+  /** 이후 push하는 글리프가 속할 테이블(구간 열쇠). slot은 그릴 깊이를 정하는 칸 번호로, 없으면 열쇠와 같다 */
+  startTable(tableIndex: number, slot?: number): void;
   push(values: ArrayLike<number>, role: GlyphRole, size: number, char: string): void;
 }
 
@@ -77,6 +80,10 @@ export interface GlyphData extends GlyphSink {
   markTableStale(tableIndex: number): void;
   /** 글자가 바뀐 테이블 칸을 꺼내고 비운다 */
   takeStaleTables(): number[];
+  /** 관계 칸 하나의 선이 바뀌었다: 라벨 글자는 그대로이고 자리만 다시 정한다 */
+  markLabelStale(slot: number): void;
+  /** 선이 바뀐 관계 칸을 꺼내고 비운다 */
+  takeStaleLabels(): readonly number[];
   /**
    * 테이블 구간을 batch로 바꾼다. 옛 구간에 들어가면 그 자리에 쓰고 남은 자리를 비우며, 모자라면 끝에 새 구간을 두고 옛 구간을 비운다.
    * batch가 null이거나 비었으면 구간을 비우고 없앤다. 바뀐 자리만 더러워진다
@@ -84,8 +91,6 @@ export interface GlyphData extends GlyphSink {
   replaceTable(tableIndex: number, batch: GlyphBatch | null): void;
   /** 다시 만들기 시작. 다 쓰면 finish(key) */
   begin(capacityHint: number): void;
-  /** 이후 push하는 글리프가 속할 테이블 */
-  startTable(tableIndex: number): void;
   finish(key: string): void;
   /** 만든 글리프는 그대로 두고 화면 상태 열쇠만 바꾼다(멀리 단계에서 배율·보이는 테이블이 같은 화면 이동). 업로드 없음 */
   rekey(key: string): void;
@@ -112,8 +117,8 @@ export function createGlyphBatch(): GlyphBatch {
       count = 0;
       chars = [];
     },
-    startTable(t) {
-      table = t;
+    startTable(t, slot = t) {
+      table = slot;
     },
     push(v, role, size, char) {
       if (count >= roles.length) {
@@ -156,6 +161,7 @@ export function createGlyphData(): GlyphData {
   let blanks = new Uint8Array(0);
   let chars: string[] = [];
   let staleTables = new Set<number>();
+  const staleLabels = new Set<number>();
   const grow = (n: number): void => {
     if (roles.length >= n) return;
     const cap = Math.max(16, n, roles.length * 2);
@@ -222,6 +228,14 @@ export function createGlyphData(): GlyphData {
       staleTables = new Set();
       return out;
     },
+    markLabelStale(slot) {
+      staleLabels.add(slot);
+    },
+    takeStaleLabels() {
+      const out = [...staleLabels];
+      staleLabels.clear();
+      return out;
+    },
     replaceTable(t, batch) {
       const old = ranges.get(t);
       const n = batch?.count ?? 0;
@@ -251,11 +265,12 @@ export function createGlyphData(): GlyphData {
       current = null;
       chars = [];
       staleTables = new Set();
+      staleLabels.clear();
       field.ensure(hint);
     },
-    startTable(t) {
+    startTable(t, slot = t) {
       current = [count, 0];
-      currentTable = t;
+      currentTable = slot;
       ranges.set(t, current);
     },
     push(values, role, size, char) {
@@ -296,6 +311,7 @@ export function createGlyphData(): GlyphData {
       count = 0;
       chars = [];
       staleTables = new Set();
+      staleLabels.clear();
       stale = true;
       key = '';
     },

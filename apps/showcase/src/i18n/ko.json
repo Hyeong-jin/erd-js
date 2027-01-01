@@ -273,7 +273,7 @@
   "relationships.menu.text": "오른쪽 클릭, Shift+F10, ContextMenu 키(macOS는 Ctrl+클릭)로 캔버스 메뉴를 엽니다. 테이블에는 “{label:createRelationshipTo}”·“{label:selfRelationship}”이, 관계에는 “{label:menuGoToParent}”·“{label:menuGoToChild}”, “{label:makeIdentifying}”이나 “{label:makeNonIdentifying}”, “{label:reverseRelationship}”, “{label:changeParent}”, “{label:changeChild}”, 다대다일 때 “{label:resolveManyToMany}”, 경로를 고정했을 때 “{label:resetRoute}”, “{label:deleteRelationship}”이 있습니다.",
   "relationships.menu.rKey": "Tab으로 테이블에 초점을 두고 `R`을 누르면 “{label:connectList}” 목록이 열립니다. 글자를 쳐 거르고 테이블을 고르면 마우스 없이 관계를 만듭니다. `contextMenu` 부품을 끄면 메뉴와 목록이 함께 빠지고, 엔진은 그대로 `contextmenu`·`connectrequest` 알림을 내므로 내 부품이 받아 쓸 수 있습니다.",
   "relationships.routeLabel.title": "경로와 라벨",
-  "relationships.routeLabel.text": "관계는 고정 경로(`route`: 두 테이블의 옆면과 선분의 거리)와 동사구(`phrase`: 방향마다 하나)를 가질 수 있습니다. 보기 설정에서 `relationshipLabels`를 켜면 가까이 단계에서 자식 쪽 끝 기호 옆에 부모 쪽 동사구나 관계 이름을 그립니다.",
+  "relationships.routeLabel.text": "관계는 고정 경로(`route`: 두 테이블의 옆면과 선분의 거리)와 동사구(`phrase`: 방향마다 하나)를 가질 수 있습니다. 가까이 단계에서는 부모 쪽 동사구나 관계 이름을 선 가운데에 그립니다. 보기 설정에서 `relationshipLabels`를 `false`로 두면 그리지 않습니다.",
   "relationships.routeLabel.inspector": "관계를 고르면 속성 패널에 “{label:goToParent}”·“{label:goToChild}” 단추, “{label:columnMapping}” 표, 양쪽 동사구, “{label:constraintName}”, “{label:onDelete}”·“{label:onUpdate}”, “{label:routeSide}”와 “{label:resetRoute}”가 보입니다.",
   "relationships.constraint.title": "FK 제약 이름",
   "relationships.constraint.text": "`constraintName`은 DDL 내보내기가 외래 키에 붙이는 이름입니다. .erd 텍스트에서는 `rel` 줄을 바꾸지 않고 끝 구역의 `@ext rel` 줄에 쓰므로 옛 빌드도 값을 보관합니다. 불러오기 검사는 이름이 겹치거나 대상 DB가 허락하는 길이를 넘으면 경고합니다.",

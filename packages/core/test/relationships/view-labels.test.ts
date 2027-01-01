@@ -90,21 +90,21 @@ describe('AC-REL-023 (다)·(라) 보기 설정 승격', () => {
 });
 
 describe('공개 API setView·getView의 relationshipLabels (개정 A9)', () => {
-  it('getView는 키가 없으면 false, setView true·false는 그 값, null은 키를 지운다. 같으면 명령이 없다', () => {
+  it('getView는 키가 없으면 true, setView true·false는 그 값, null은 키를 지운다. 같으면 명령이 없다', () => {
     const s = withView({ names: 'logical', notation: 'ie' });
-    expect(viewOf(s).relationshipLabels).toBe(false);
-    const on = viewCommand(s, { relationshipLabels: true });
+    expect(viewOf(s).relationshipLabels).toBe(true);
+    const on = viewCommand(s, { relationshipLabels: false });
     expect(on).toEqual({
       ok: true,
       command: {
         type: 'setView',
-        view: { names: 'logical', notation: 'ie', relationshipLabels: true },
+        view: { names: 'logical', notation: 'ie', relationshipLabels: false },
       },
     });
     const store = createStore(s);
     if (on.ok && on.command) store.execute(on.command);
-    expect(viewOf(store.getSchema()).relationshipLabels).toBe(true);
-    expect(viewCommand(store.getSchema(), { relationshipLabels: true })).toEqual({
+    expect(viewOf(store.getSchema()).relationshipLabels).toBe(false);
+    expect(viewCommand(store.getSchema(), { relationshipLabels: false })).toEqual({
       ok: true,
       command: null,
     });

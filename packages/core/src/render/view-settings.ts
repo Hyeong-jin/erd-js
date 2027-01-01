@@ -44,7 +44,7 @@ export interface ResolvedView {
   readonly area: SubjectArea | undefined;
   /** 테이블 그림자(T-081). 모델에 키가 없으면 false(기본값 끔, 사용자 확인 대기 T-074) */
   readonly tableShadow: boolean;
-  /** 관계 라벨(SPEC-REL-001 REQ-REL-021). 모델에 키가 없으면 false(끔) */
+  /** 관계 라벨(SPEC-REL-001 REQ-REL-021). 모델에 키가 없으면 true(2026-12-31 사용자 결정) */
   readonly relationshipLabels: boolean;
   /** 관계선을 네 변에 나눠 붙임. 모델에 키가 없으면 true(2026-12-31 사용자 결정), false면 컬럼 행에 붙임 */
   readonly relationshipSides: boolean;
@@ -63,7 +63,7 @@ export interface EngineView {
   readonly subjectAreaId: string | null;
   /** 그리기에 쓰는 테이블 그림자 값(모델에 키가 없으면 false, design.md §8.2) */
   readonly tableShadow: boolean;
-  /** 관계 라벨(SPEC-REL-001 REQ-REL-021, 개정 A9). 모델에 키가 없으면 false */
+  /** 관계 라벨(SPEC-REL-001 REQ-REL-021, 개정 A9). 모델에 키가 없으면 true */
   readonly relationshipLabels: boolean;
   /** 관계선을 컬럼 행 대신 테이블 네 변에 나눠 붙임. 모델에 키가 없으면 true */
   readonly relationshipSides: boolean;
@@ -80,7 +80,7 @@ export interface ViewPatch {
   readonly notation?: Notation;
   readonly subjectAreaId?: string | null;
   readonly tableShadow?: boolean | null;
-  /** 관계 라벨: true·false = 그 값, null = 모델 키를 지워 기본값(끔)으로(SPEC-REL-001 개정 A9) */
+  /** 관계 라벨: true·false = 그 값, null = 모델 키를 지워 기본값(켬)으로(SPEC-REL-001 개정 A9) */
   readonly relationshipLabels?: boolean | null;
   /** 관계선을 네 변에 나눠 붙임: true·false = 그 값, null = 모델 키를 지워 기본값(켬)으로 */
   readonly relationshipSides?: boolean | null;
@@ -100,8 +100,8 @@ export function viewOf(schema: Schema): EngineView {
     subjectAreaId: v?.subjectAreaId ?? null,
     // 그림자는 기본으로 켠다. 모델에 shadow=off(false)라고 적혀 있을 때만 끈다
     tableShadow: v?.tableShadow !== false,
-    relationshipLabels: v?.relationshipLabels === true,
-    // 네 변에 나눠 붙이기는 기본으로 켠다. 모델에 false라고 적혀 있을 때만 끈다
+    // 관계 라벨과 네 변에 나눠 붙이기는 기본으로 켠다. 모델에 false라고 적혀 있을 때만 끈다
+    relationshipLabels: v?.relationshipLabels !== false,
     relationshipSides: v?.relationshipSides !== false,
   };
 }

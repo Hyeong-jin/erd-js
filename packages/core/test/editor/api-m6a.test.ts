@@ -42,8 +42,8 @@ describe('보기 설정 API', () => {
       subjectAreaId: null,
       // T-081(design.md §8.2): 그리기에 쓰는 그림자 값. 모델에 키가 없으면 false
       tableShadow: true,
-      // SPEC-REL-001 M4 개정 A9: 관계 라벨(키 없음 = 끔)
-      relationshipLabels: false,
+      // SPEC-REL-001 M4 개정 A9: 관계 라벨(키 없음 = 켬, 2026-12-31 사용자 결정)
+      relationshipLabels: true,
       relationshipSides: true,
     });
     (before.visibleFields as string[]).push('x');

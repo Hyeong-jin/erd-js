@@ -8,7 +8,7 @@ import { describeCanvasObject } from '../interaction/canvas-object.js';
 import { elementRect } from '../interaction/element-rect.js';
 import type { SelectedElement } from '../interaction/selection.js';
 import type { ChildCardinality, Column, ParentCardinality, Schema, Table } from '../model/types.js';
-import { relationshipLabel } from '../render/edges/label.js';
+import { relationshipLabel, type LabelSearch } from '../render/edges/label.js';
 import { headerTextSize, lodBand } from '../render/lod.js';
 import { isHidden } from '../render/render-data/field.js';
 import { HEADER_HEIGHT, ROW_HEIGHT, type RenderData } from '../render/render-data/index.js';
@@ -88,6 +88,8 @@ export function nameRectWorld(
   measure: TextMeasure,
   zoom: number,
   elementId: string,
+  /** 관계 라벨 자리를 고를 때 쓴다. 없으면 관계는 null */
+  index?: LabelSearch,
 ): Rect | null {
   if (typeof elementId !== 'string') return null;
   // 그룹: 제목 띠의 제목 글자 사각형(모든 단계, 글리프 배치 glyph-atlas/instances.ts와 같은 자리·크기)
@@ -111,7 +113,7 @@ export function nameRectWorld(
   // 관계: 라벨을 그렸으면 그 라벨 사각형(가까이 단계만, SPEC-REL-001 REQ-REL-021, 개정 A9), 아니면 null
   const slot = data.edges.slotOf(elementId);
   if (slot >= 0) {
-    const label = band === 'near' ? relationshipLabel(data, slot, measure) : null;
+    const label = band === 'near' && index ? relationshipLabel(data, slot, measure, index) : null;
     return label && { x: label.x, y: label.y, w: label.w, h: label.h };
   }
   const schema = data.schema;

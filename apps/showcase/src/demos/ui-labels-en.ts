@@ -27,6 +27,7 @@ export const UI_LABELS_EN: UiLabels = {
   notation: 'Notation',
   notationIe: 'IE notation',
   notationIdef1x: 'IDEF1X notation',
+  relationshipLabels: 'Relationship names',
   relationshipSides: 'Spread lines over the four table sides',
   shadow: 'Table shadows',
   darkTheme: 'Dark theme',
