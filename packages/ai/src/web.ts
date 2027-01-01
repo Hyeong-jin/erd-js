@@ -2,6 +2,7 @@
 // 브라우저는 AI 서비스를 직접 부르지 않고 키를 받지도 않는다(설계 §7 결정 3).
 import type { ErdEditor } from '@erd-js/core';
 import type { Schema } from '@erd-js/core/model';
+import { addWingTab, showWingTab } from '@erd-js/core/ui';
 import { readConversations } from './history.ts';
 import {
   createAiSession,
@@ -176,7 +177,10 @@ function editorDocument(
 }
 
 export interface WebAiOptions extends WebBackendOptions {
-  /** createErd에 넘긴 요소. 명령창은 이 요소의 부모(내장 UI가 붙는 곳)에 뜬다 */
+  /**
+   * createErd에 넘긴 요소. 내장 UI의 오른쪽 날개가 있으면(먼저 붙어 있어야 한다) 명령창은 그 "AI" 탭이 되고 툴바에 여는 단추가 생긴다.
+   * 날개가 없으면 이 요소의 부모에 뜨는 창이다
+   */
   readonly host: HTMLElement;
   /** 대화를 나누어 둘 다이어그램의 이름(문서 번호 등). 없으면 대화는 페이지를 떠날 때 사라진다 */
   readonly diagram?: string;
@@ -197,7 +201,7 @@ export interface WebAi {
 }
 
 /** 기본 문구는 VS Code에서 할 일을 안내한다 */
-const NO_MODELS = '지금은 AI를 쓸 수 없어요. 잠시 뒤 다시 열어 주세요.';
+const NO_MODELS = '잠시 뒤 다시 열어 주세요';
 const SETTINGS_KEY = 'erd-js:ai-model';
 interface Saved {
   readonly model?: string;
@@ -224,12 +228,21 @@ export function mountAi(editor: ErdEditor, options: WebAiOptions): WebAi {
   /** 고른 모델. 고르지 않았으면 서버가 맨 앞에 둔 것 */
   const chosen = (): AiModel | undefined => known.find((m) => m.id === saved.model) ?? known[0];
 
-  const panel = createAiPanel(root, {
+  const tab = root.ownerDocument.createElement('div');
+  const removeTab = addWingTab(editor, {
+    id: 'ai',
+    title: 'AI',
+    icon: 'spark',
+    content: tab,
+    onShow: () => panel.open(),
+  });
+  const panel: AiPanel = createAiPanel(removeTab ? tab : root, {
     onAction: (action) => void session.handle(action),
     selection: () => editor.getSelection(),
     clearSelection: () => editor.clearSelection(),
     onReveal: (id) => editor.focusElement(id),
     onClose: () => host.focus(),
+    ...(removeTab && { reveal: () => void showWingTab(editor, 'ai') }),
     labels: { noModels: NO_MODELS, ...options.labels },
   });
   const fit = createResultFit({ panel, editor: () => editor, width: () => host.clientWidth });
@@ -288,12 +301,13 @@ export function mountAi(editor: ErdEditor, options: WebAiOptions): WebAi {
   return {
     panel,
     ask(request) {
-      panel.open();
+      if (!removeTab || !showWingTab(editor, 'ai')) panel.open();
       void session.handle({ action: 'ask', request, selection: editor.getSelection() });
     },
     destroy() {
       for (const off of stops.splice(0)) off();
       session.dispose();
+      removeTab?.();
       panel.destroy();
     },
   };

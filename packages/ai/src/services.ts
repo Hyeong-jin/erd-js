@@ -120,7 +120,7 @@ export class AiServices {
         ]);
         return {
           id,
-          models: models.map((m) => ({ ...m, id: prefix + m.id })),
+          models: models.map((m) => ({ service: name, ...m, id: prefix + m.id })),
           connections:
             account && !(connected && !account.disconnect)
               ? [

@@ -47,7 +47,9 @@ function setup() {
   const picker = must(document.querySelector<HTMLDialogElement>('[data-erd-ai-picker]'));
   const input = must(box.querySelector('textarea'));
   const click = (text: string): void => {
-    const found = [...document.querySelectorAll('button')].find((b) => b.textContent === text);
+    const found = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent === text || b.getAttribute('aria-label') === text,
+    );
     if (!found) throw new Error(`no button ${text}`);
     found.click();
   };
@@ -227,7 +229,7 @@ describe('AI command window', () => {
   it('lets only the conversation shrink when the window is full, never the input', () => {
     s.panel.open();
     const rigid = [...s.box.children].filter((x) => getComputedStyle(x).flexShrink === '0');
-    expect(rigid).toContain(s.input);
+    expect(rigid.some((x) => x.contains(s.input))).toBe(true);
     const rest = [...s.box.children].filter((x) => !rigid.includes(x));
     expect(rest.map((x) => x.getAttribute('role'))).toEqual(['group', 'log']);
   });
@@ -313,10 +315,16 @@ describe('AI command window', () => {
         turns: [turn({ status: 'failed', answer: '한도 초과' })],
       }),
     );
-    expect(s.box.querySelector('[data-erd-ai-failed]')?.textContent).toBe(
-      `${AI_LABELS.failed} 한도 초과`,
+    const failed = must(s.box.querySelector('[data-erd-ai-failed]')).textContent;
+    expect(failed).toBe(
+      [AI_LABELS.failed, '한도 초과', AI_LABELS.retry, AI_LABELS.changeModel].join(''),
     );
-    expect(s.box.querySelectorAll('[data-erd-ai-chip]')).toHaveLength(8);
+    expect(s.box.querySelectorAll('[data-erd-ai-chip]')).toHaveLength(3);
+    s.click(AI_LABELS.retry);
+    expect(s.onAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ action: 'ask', request: '도서관' }),
+    );
+    s.onAction.mockClear();
     s.box.querySelector<HTMLElement>(`[aria-label="${AI_LABELS.clearTarget}"]`)?.click();
     expect(s.clearSelection).toHaveBeenCalled();
     s.click('GPT');
