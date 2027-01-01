@@ -4,6 +4,7 @@ import { uiIcon, type UiIconName } from '@erd-js/core/ui';
 import { EMPTY_STATE, isRunning, type AiAction, type AiChange, type AiState } from '../types.ts';
 import type { AiConversationInfo, AiModelOption, AiModelSettings, AiTurn } from '../types.ts';
 import { AI_LABELS, type AiPanelLabels } from './labels.ts';
+import { renderMarkdown } from './markdown.ts';
 
 export { AI_LABELS };
 export { createResultFit, type FitEditor, type FitOptions } from './fit.ts';
@@ -80,6 +81,21 @@ const STYLE = [
   '[data-erd-ai-log]>[data-erd-empty]{margin:auto 0;width:100%}',
   '[data-erd-ai-turn]{display:flex;flex-direction:column;gap:12px}',
   '[data-erd-ai-turn] p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}',
+  // 답의 마크다운(markdown.ts). 칸보다 넓은 표와 코드는 그 안에서 가로로 민다
+  '[data-erd-ai-answer]{display:flex;flex-direction:column;gap:10px;line-height:1.6;overflow-wrap:anywhere}',
+  '[data-erd-ai-answer] :is(h4,ul,ol,pre,blockquote,hr){margin:0}[data-erd-ai-answer] h4{margin-top:4px;font-size:13px}',
+  '[data-erd-ai-answer] :is(ul,ol){padding-left:20px}[data-erd-ai-answer] li+li{margin-top:4px}',
+  '[data-erd-ai-answer] li>*+*{margin-top:6px}',
+  '[data-erd-ai-answer] hr{border:0;border-top:1px solid var(--erd-border)}',
+  '[data-erd-ai-answer] blockquote{display:grid;gap:6px;padding-left:10px;border-left:2px solid var(--erd-border);color:var(--erd-soft)}',
+  '[data-erd-ai-answer] code{padding:1px 4px;border-radius:4px;background:var(--erd-active);font:12px ui-monospace,Menlo,Consolas,monospace}',
+  '[data-erd-ai-answer] pre{overflow:auto;padding:10px;border:1px solid var(--erd-border);border-radius:8px;background:var(--erd-well)}[data-erd-ai-answer] pre code{padding:0;background:none;white-space:pre;overflow-wrap:normal}',
+  '[data-erd-ai-table]{overflow:auto;border:1px solid var(--erd-border);border-radius:8px}',
+  '[data-erd-ai-table] table{width:100%;overflow-wrap:break-word;border-collapse:collapse;font-size:12px;line-height:1.5}',
+  '[data-erd-ai-table] :is(th,td){min-width:56px;padding:6px 10px;text-align:left;vertical-align:top}',
+  '[data-erd-ai-table] code{font-size:11px}',
+  '[data-erd-ai-table] th{color:var(--erd-soft);font-size:11px;font-weight:600;white-space:nowrap}',
+  '[data-erd-ai-table] td{border-top:1px solid var(--erd-border)}',
   '[data-erd-ai-request]{align-self:flex-end;max-width:88%;background:var(--erd-active);border-radius:10px 10px 2px 10px;padding:8px 11px}',
   '[data-erd-ai-muted]{color:var(--erd-soft);font-size:12px}',
   // 예와 되물음의 답: 한 줄에 하나씩, 오른쪽에 ›
@@ -715,7 +731,7 @@ export function createAiPanel(root: HTMLElement, options: AiPanelOptions): AiPan
       view.append(el('p', { 'data-erd-ai-wait': true }, labels[turn.status]), bars);
     } else if (turn.status === 'asking' && turn.question) {
       view.append(
-        el('p', {}, turn.question.text),
+        renderMarkdown(doc, turn.question.text),
         optionRows(turn.question.choices, (text) => options.onAction({ action: 'answer', text }), {
           role: 'group',
           'aria-label': labels.asking,
@@ -740,7 +756,7 @@ export function createAiPanel(root: HTMLElement, options: AiPanelOptions): AiPan
           );
         }
         view.append(box);
-      } else if (turn.answer) view.append(el('p', {}, turn.answer));
+      } else if (turn.answer) view.append(renderMarkdown(doc, turn.answer));
       // 지운 것을 맨 위에 보인다: 묻지 않고 적용하므로 놓치지 않아야 한다
       const changed = (['removed', 'added', 'changed'] as const)
         .map((kind) => changeRow(kind, turn.changes))
