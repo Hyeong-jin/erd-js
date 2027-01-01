@@ -157,7 +157,7 @@ test('AC-TED-015 (1)~(4) 카드 하나와 머리·섹션, 좁은 높이의 본�
   await expect(card(page).locator('[data-erd-head] [data-erd-kind] [data-erd-name]')).toHaveText(
     'memo',
   );
-  expect(await headings(page)).toEqual(['이름', '타입', '제약', '기본값', '설명']);
+  expect(await headings(page)).toEqual(['이름', '타입', '제약', '기본값', '설명', '꾸밈']);
   // 기하: 카드는 자리 안, 머리는 본문 위, 머리 단추 셋은 머리·카드 안에서 24×24 이상이고 경로 → 이전 → 다음 차례로 놓인다
   const cardBox1 = await boxOf(card(page));
   const slot = await boxOf(page.locator('[data-erd-slot="inspector"]'));
@@ -399,7 +399,9 @@ test('AC-TED-017 [F-42] 테이블 패널: 컬럼 목록 누름·Alt+방향키·�
     ['FK', 'member_id', 'INT', 'NN'],
     ['', 'note', 'VARCHAR(10)', ''],
   ]);
-  expect(await headings(page)).toEqual(['이름', '컬럼 4', '모양', '설명', '주제 영역']);
+  expect(await headings(page)).toEqual(['이름', '모양', '설명', '주제 영역', '컬럼 4']);
+  // 컬럼 목록은 맨 아래라 본문을 내려서 본다
+  await card(page).locator('[role="listbox"]').scrollIntoViewIfNeeded();
   const cardBox = await boxOf(card(page));
   const listBox = await boxOf(card(page).locator('[role="listbox"]'));
   expect(inside(listBox, cardBox)).toBe(true);

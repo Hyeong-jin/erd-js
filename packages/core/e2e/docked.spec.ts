@@ -98,3 +98,35 @@ test('"관계 만들기…" 목록은 그 테이블 옆에 열리고, 오른쪽�
   expect(right.box.x).toBeCloseTo(right.table.x + right.table.width + 8, 0);
   expect(right.box.y).toBeCloseTo(right.table.y, 0);
 });
+
+test('컬럼 옆 꾸밈·삭제 단추는 오른쪽 패널에 가릴 자리면 테이블 왼쪽에 나온다', async ({
+  harness: page,
+}) => {
+  await mount(page);
+  await page.evaluate(() => {
+    window.erdUiParts.focusHost();
+    const editor = window.erdUiParts.editor();
+    const id =
+      window.erdUiParts.model().tables.find((t) => t.id === 'orders')?.columns[1]?.id ?? '';
+    editor.focusElement(id);
+    editor.setFocus({ kind: 'column', id, level: 'inner', tableId: 'orders' });
+    editor.setViewport({ x: -100, y: -100, zoom: 1 });
+  });
+  const tools = page.locator('[data-erd-column-tools]');
+  const place = async () => {
+    await frames(page);
+    const [bar, table] = [
+      await tools.boundingBox(),
+      await page.evaluate(() => window.erdUiParts.elementRect('orders')),
+    ];
+    if (!bar || !table) throw new Error('no tools');
+    return bar.x + bar.width <= table.x
+      ? 'left'
+      : bar.x >= table.x + table.width
+        ? 'right'
+        : 'over';
+  };
+  const first = await place();
+  await page.locator(`[data-erd-part="toolbar"] [aria-label="${L.wing}"]`).click();
+  expect([first, await place()]).toEqual(['left', 'right']);
+});

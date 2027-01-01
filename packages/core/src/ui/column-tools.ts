@@ -22,6 +22,8 @@ export interface CanvasBox {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  /** 열린 오른쪽 패널이 덮은 폭. 막대가 여기 가리면 줄 왼쪽, 손잡이 바깥에 둔다 */
+  readonly covered: number;
 }
 
 export interface ColumnTools {
@@ -148,10 +150,12 @@ export function columnTools(
         center !== null && Math.abs(top + size / 2 - center) < (size + CONNECT_HANDLE_PX) / 2;
       const gap = near ? CONNECT_BAND_PX : GAP;
       const handleLeft = row.x - gap - SIZE;
-      const barLeft = row.x + row.width + gap;
       const virtual = f.level === 'cell' && f.field ? editor.getCellRect(f.id, f.field) : null;
       // 막대 폭 = 단추 둘(s × s) + 사이 2(design.md §7.1). 넘침 판정도 이 폭으로 한다
       const barWidth = size * 2 + 2;
+      const right = row.x + row.width + gap;
+      const hit = canvas.covered > 0 && right + barWidth > canvas.width - canvas.covered;
+      const barLeft = hit ? handleLeft - 2 - barWidth : right;
       handle.hidden = !inside(handleLeft, SIZE);
       bar.hidden = virtual?.virtual === true || !inside(barLeft, barWidth);
       place(handle, handleLeft + canvas.x, top + canvas.y, size, SIZE);

@@ -15,7 +15,7 @@ import type { Command } from '../model/commands/types.js';
 import type { Rgb } from '../render/colors.js';
 import { DARK_PALETTE, LIGHT_PALETTE } from '../render/palette.js';
 import { applyTheme, type UiBus } from './bus.js';
-import { nameSwatches, roving } from './color-picker.js';
+import { nameSwatches, roving, type NameSwatches, type Roving } from './color-picker.js';
 import { button, el, placeAt } from './dom.js';
 import { showKey } from './keys.js';
 import type { UiLabels } from './labels.js';
@@ -42,6 +42,102 @@ const colorLabel = (name: string): keyof UiLabels =>
   `color${name[0]?.toUpperCase()}${name.slice(1)}` as keyof UiLabels;
 
 const css = (c: Rgb): string => `rgb(${c.map((v) => Math.round(v * 255)).join(', ')})`;
+
+/** 꾸밈 묶음 넷. 팝업과 속성 패널이 함께 쓴다 */
+export interface StyleControls {
+  readonly flagGroup: HTMLElement;
+  readonly flags: readonly HTMLButtonElement[];
+  /** 글자 모양 묶음의 탭 자리 */
+  readonly flagStop: Roving;
+  readonly text: NameSwatches;
+  readonly fill: NameSwatches;
+  readonly clear: HTMLButtonElement;
+  /** 명령이 거절된 이유 */
+  readonly alert: HTMLElement;
+  /** 눌림과 견본 색을 지금 모델·테마에 맞춘다. 대상이 없으면 false */
+  refresh(): boolean;
+}
+
+/** 꾸밈 단추와 견본을 만든다. 누름 하나 = targets가 준 컬럼 모두에 명령 하나 */
+export function styleControls(
+  doc: Document,
+  editor: ErdEditor,
+  L: UiLabels,
+  targets: () => readonly StyleTarget[] | null,
+): StyleControls {
+  const alert = el(doc, 'div', { role: 'alert', hidden: true });
+  const run = (make: (t: readonly StyleTarget[]) => Command | null): void => {
+    const t = targets();
+    const command = t && make(t);
+    if (!command) return;
+    const result = editor.execute(command);
+    alert.hidden = result.ok;
+    if (!result.ok) alert.textContent = result.reason.message;
+    refresh();
+  };
+  /** 글자색·바탕색: 대상 모두에 그 이름(undefined = 지움). 이미 그 값인 컬럼은 빼고, 빈 문자열은 명령의 정규형이 지운다 */
+  const setColor = (key: 'color' | 'fill', name: string | undefined) =>
+    run((t) =>
+      styleCommand(
+        t
+          .filter((x) => x.column.style?.[key] !== name)
+          .map((x) => [x, { ...x.column.style, [key]: name ?? '' }] as const),
+      ),
+    );
+
+  const refresh = (): boolean => {
+    const t = targets();
+    if (!t) return false;
+    flags.forEach((b, i) => {
+      const flag = (FLAGS[i] as (typeof FLAGS)[number])[0];
+      const on = t.filter((x) => x.column.style?.[flag] === true).length;
+      b.setAttribute('aria-pressed', on === t.length ? 'true' : on === 0 ? 'false' : 'mixed');
+    });
+    /** 대상 모두 같은 값이면 그 값(없으면 undefined), 섞이면 null */
+    const same = (key: 'color' | 'fill'): string | undefined | null => {
+      const values = new Set(t.map((x) => x.column.style?.[key]));
+      return values.size === 1 ? [...values][0] : null;
+    };
+    text.show(same('color'));
+    fill.show(same('fill'));
+    const palette = editor.getTheme() === 'dark' ? DARK_PALETTE : LIGHT_PALETTE;
+    text.paint(palette.text.map(css));
+    fill.paint(palette.fill.map(css));
+    return true;
+  };
+
+  const flagGroup = el(doc, 'div', { role: 'group', 'aria-label': L.styleText });
+  const flags = FLAGS.map(([flag, glyph, label]) => {
+    const b = el(
+      doc,
+      'button',
+      { type: 'button', 'data-erd-style-flag': flag, 'aria-label': L[label], title: L[label] },
+      glyph,
+    );
+    showKey(b, editor, FLAG_ACTIONS[flag]);
+    b.addEventListener('click', () => run((t) => toggleStyle(t, flag)));
+    return b;
+  });
+  flagGroup.append(...flags);
+  const flagStop = roving(doc, flagGroup, flags, false);
+  const entries = COLUMN_STYLE_COLORS.map((name) => [name, L[colorLabel(name)]] as const);
+  const text = nameSwatches(doc, L.styleColor, L.colorNone, entries, (name) =>
+    setColor('color', name),
+  );
+  const fill = nameSwatches(doc, L.fillColor, L.colorNone, entries, (name) =>
+    setColor('fill', name),
+  );
+  const clear = button(
+    doc,
+    L.styleClear,
+    () =>
+      run((t) =>
+        styleCommand(t.filter((x) => x.column.style !== undefined).map((x) => [x, undefined])),
+      ),
+    { 'data-erd-style-clear': true },
+  );
+  return { flagGroup, flags, flagStop, text, fill, clear, alert, refresh };
+}
 
 export interface StylePopover {
   readonly node: HTMLElement;
@@ -78,7 +174,6 @@ export function stylePopover(
     'aria-label': L.columnStyle,
     hidden: true,
   });
-  const alert = el(doc, 'div', { role: 'alert', hidden: true });
 
   /** 지금 꾸밈 대상(design.md §6.1). 없으면 null */
   const targets = (): readonly StyleTarget[] | null =>
@@ -88,55 +183,8 @@ export function stylePopover(
       editor.getSelection().map((id) => ({ id })),
     )?.targets ?? null;
 
-  const run = (make: (t: readonly StyleTarget[]) => Command | null): void => {
-    const t = targets();
-    const command = t && make(t);
-    if (!command) return;
-    const result = editor.execute(command);
-    alert.hidden = result.ok;
-    if (!result.ok) alert.textContent = result.reason.message;
-    api.refresh();
-  };
-  /** 글자색·바탕색: 대상 모두에 그 이름(undefined = 지움). 이미 그 값인 컬럼은 빼고, 빈 문자열은 명령의 정규형이 지운다 */
-  const setColor = (key: 'color' | 'fill', name: string | undefined) =>
-    run((t) =>
-      styleCommand(
-        t
-          .filter((x) => x.column.style?.[key] !== name)
-          .map((x) => [x, { ...x.column.style, [key]: name ?? '' }] as const),
-      ),
-    );
-
-  const flagGroup = el(doc, 'div', { role: 'group', 'aria-label': L.styleText });
-  const flags = FLAGS.map(([flag, glyph, label]) => {
-    const b = el(
-      doc,
-      'button',
-      { type: 'button', 'data-erd-style-flag': flag, 'aria-label': L[label], title: L[label] },
-      glyph,
-    );
-    showKey(b, editor, FLAG_ACTIONS[flag]);
-    b.addEventListener('click', () => run((t) => toggleStyle(t, flag)));
-    return b;
-  });
-  flagGroup.append(...flags);
-  const flagStop = roving(doc, flagGroup, flags, false);
-  const entries = COLUMN_STYLE_COLORS.map((name) => [name, L[colorLabel(name)]] as const);
-  const text = nameSwatches(doc, L.styleColor, L.colorNone, entries, (name) =>
-    setColor('color', name),
-  );
-  const fill = nameSwatches(doc, L.fillColor, L.colorNone, entries, (name) =>
-    setColor('fill', name),
-  );
-  const clear = button(
-    doc,
-    L.styleClear,
-    () =>
-      run((t) =>
-        styleCommand(t.filter((x) => x.column.style !== undefined).map((x) => [x, undefined])),
-      ),
-    { 'data-erd-style-clear': true },
-  );
+  const controls = styleControls(doc, editor, L, targets);
+  const { flagGroup, text, fill, clear, alert } = controls;
   node.append(flagGroup, text.node, fill.node, clear, alert);
 
   const groups = [flagGroup, text.node, fill.node, clear];
@@ -147,7 +195,7 @@ export function stylePopover(
       api.close(true);
     } else if (event.key === 'Tab') {
       event.preventDefault();
-      const stops = [flagStop.get(), text.roving.get(), fill.roving.get(), clear];
+      const stops = [controls.flagStop.get(), text.roving.get(), fill.roving.get(), clear];
       const at = groups.findIndex((g) => g.contains(doc.activeElement));
       stops[(at + (event.shiftKey ? 3 : 1)) % 4]?.focus();
     }
@@ -174,8 +222,8 @@ export function stylePopover(
       api.refresh();
       placeAt(node, layer, null, x, y);
       api.expander?.setAttribute('aria-expanded', 'true');
-      flagStop.set(flags[0] as HTMLButtonElement);
-      flags[0]?.focus();
+      controls.flagStop.set(controls.flags[0] as HTMLButtonElement);
+      controls.flags[0]?.focus();
       return true;
     },
     close(focusCanvas) {
@@ -186,26 +234,10 @@ export function stylePopover(
     },
     refresh() {
       if (node.hidden) return;
-      const t = targets();
-      if (!t) {
+      if (!controls.refresh()) {
         api.close(false);
         return;
       }
-      flags.forEach((b, i) => {
-        const flag = (FLAGS[i] as (typeof FLAGS)[number])[0];
-        const on = t.filter((x) => x.column.style?.[flag] === true).length;
-        b.setAttribute('aria-pressed', on === t.length ? 'true' : on === 0 ? 'false' : 'mixed');
-      });
-      /** 대상 모두 같은 값이면 그 값(없으면 undefined), 섞이면 null */
-      const same = (key: 'color' | 'fill'): string | undefined | null => {
-        const values = new Set(t.map((x) => x.column.style?.[key]));
-        return values.size === 1 ? [...values][0] : null;
-      };
-      text.show(same('color'));
-      fill.show(same('fill'));
-      const palette = editor.getTheme() === 'dark' ? DARK_PALETTE : LIGHT_PALETTE;
-      text.paint(palette.text.map(css));
-      fill.paint(palette.fill.map(css));
       applyTheme(node, editor);
     },
     dispose() {

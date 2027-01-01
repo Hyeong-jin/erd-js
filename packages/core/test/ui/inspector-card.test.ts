@@ -97,7 +97,7 @@ const withMemoType = (dataType: string): Schema => {
 };
 
 describe('AC-TED-015 카드, 머리, 섹션 (REQ-TED-015)', () => {
-  it('(1) 컬럼 하나를 고르면 카드 하나, 머리에 종류 표 "컬럼"과 이름 memo, 섹션 제목 순서 이름·타입·제약·기본값·설명', async () => {
+  it('(1) 컬럼 하나를 고르면 카드 하나, 머리에 종류 표 "컬럼"과 이름 memo, 섹션 제목 순서 이름·타입·제약·기본값·설명·꾸밈', async () => {
     const k = kit();
     await selectNow(k, ['orders.memo']);
     const slot = k.root.querySelector('[data-erd-slot="inspector"]') as HTMLElement;
@@ -111,6 +111,7 @@ describe('AC-TED-015 카드, 머리, 섹션 (REQ-TED-015)', () => {
       L.sectionConstraints,
       L.defaultValue,
       L.comment,
+      L.columnStyle,
     ]);
     // 머리는 스크롤 본문 밖이다(머리 고정)
     const head = panel(k).querySelector('[data-erd-head]');
@@ -390,7 +391,7 @@ describe('AC-TED-017 테이블 패널 (REQ-TED-017)', () => {
     from.dispatchEvent(new Event('dragend', { bubbles: true }));
   };
 
-  it('(1) 항목 4개(표시 순서), 각 항목에 키 표시·이름·타입·NN, 섹션 이름·컬럼 4·모양·설명·주제 영역', async () => {
+  it('(1) 항목 4개(표시 순서), 각 항목에 키 표시·이름·타입·NN, 섹션 이름·모양·설명·주제 영역·컬럼 4', async () => {
     const k = kit({ schema: withNote() });
     await selectNow(k, ['orders']);
     expect(options(k).map((o) => o.dataset.erdColumn)).toEqual([
@@ -411,10 +412,10 @@ describe('AC-TED-017 테이블 패널 (REQ-TED-017)', () => {
     ]);
     expect(headings(k)).toEqual([
       L.sectionName,
-      `${L.sectionColumns} 4`,
       L.sectionAppearance,
       L.comment,
       L.subjectAreas,
+      `${L.sectionColumns} 4`,
     ]);
     const list = panel(k).querySelector('[role="listbox"]');
     expect(list?.getAttribute('aria-description')).toBe(L.reorderColumn);
@@ -503,6 +504,42 @@ describe('AC-TED-017 테이블 패널 (REQ-TED-017)', () => {
     add.click();
     await k.frame();
     expect(executes(k).map((c) => c.type)).toEqual(['addColumn']);
+  });
+
+  it('컬럼 꾸밈 섹션: 고른 컬럼 하나는 updateColumn, 여럿은 batch 하나로 바꾸고 눌림을 맞춘다', async () => {
+    const k = kit({ schema: withNote() });
+    const style = () => panel(k).querySelector('[data-erd-section="style"]') as HTMLElement;
+    const press = (selector: string) => style().querySelector<HTMLButtonElement>(selector)?.click();
+    await selectNow(k, ['orders.memo']);
+    press('[data-erd-style-flag="bold"]');
+    press(`[aria-label="${L.fillColor}"] [data-erd-swatch="yellow"]`);
+    await k.frame();
+    expect(
+      style().querySelector('[data-erd-style-flag="bold"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    await selectNow(k, ['orders.memo', 'orders.note']);
+    expect(
+      style().querySelector('[data-erd-style-flag="bold"]')?.getAttribute('aria-pressed'),
+    ).toBe('mixed');
+    press('[data-erd-style-flag="italic"]');
+    expect(executes(k).map((c) => c.type)).toEqual(['updateColumn', 'updateColumn', 'batch']);
+    const memo = modelOf(k.editor).tables[1]?.columns.find((c) => c.id === 'orders.memo');
+    expect(memo?.style).toEqual({ bold: true, italic: true, fill: 'yellow' });
+  });
+
+  it('컬럼 목록을 제목으로 접고 편다. 다른 테이블을 골라도 접힌 채다', async () => {
+    const k = kit({ schema: withNote() });
+    await selectNow(k, ['orders']);
+    const fold = () => panel(k).querySelector('h3 button[aria-expanded]') as HTMLButtonElement;
+    const hidden = () => panel(k).querySelector<HTMLElement>('[data-erd-columns]')?.hidden;
+    expect([fold().getAttribute('aria-expanded'), hidden()]).toEqual(['true', false]);
+    fold().click();
+    expect([fold().getAttribute('aria-expanded'), hidden()]).toEqual(['false', true]);
+    await selectNow(k, ['member']);
+    expect([fold().getAttribute('aria-expanded'), hidden()]).toEqual(['false', true]);
+    fold().click();
+    expect(hidden()).toBe(false);
+    expect(executes(k)).toEqual([]);
   });
 
   it('(7) 모양 섹션: 견본 단추 12개(없음 + 색 열 개 + 직접 고르기), 접기 updateTable 하나, 그룹 선택이 그룹 이름을 보임', async () => {

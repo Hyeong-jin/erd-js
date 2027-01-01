@@ -41,6 +41,34 @@ export interface ColorSwatches {
   focus(): void;
 }
 
+/** 견본 줄의 공통 뼈대: 단추 만들기, 방향키 돌기, 눌림 표시. 모양은 style.ts의 [data-erd-swatch] 규칙 한 벌이다 */
+function swatchRow(
+  doc: Document,
+  label: string,
+  entries: readonly (readonly [string, string])[],
+  disabled = false,
+) {
+  const row = el(doc, 'div', { 'data-erd-swatches': true, role: 'group', 'aria-label': label });
+  const items = entries.map(([name, title]) =>
+    el(doc, 'button', {
+      type: 'button',
+      'data-erd-swatch': name,
+      'aria-label': title,
+      title,
+      'aria-pressed': 'false',
+      disabled,
+    }),
+  );
+  row.append(...items);
+  const stop = roving(doc, row, items);
+  /** 이 견본만 누름으로 표시하고, 초점이 줄 밖이면 Tab 자리도 옮긴다(null = 눌린 견본 없음) */
+  const press = (pressed: HTMLButtonElement | null): void => {
+    for (const b of items) b.setAttribute('aria-pressed', b === pressed ? 'true' : 'false');
+    if (!row.contains(doc.activeElement)) stop.set(pressed ?? (items[0] as HTMLButtonElement));
+  };
+  return { row, items, stop, press };
+}
+
 /** 견본 한 줄을 만든다. disabled면 모두 끈다(읽기 전용) */
 export function colorSwatches(
   doc: Document,
@@ -48,30 +76,26 @@ export function colorSwatches(
   onPick: (color: string | undefined) => void,
   disabled = false,
 ): ColorSwatches {
-  const row = el(doc, 'div', {
-    'data-erd-swatches': true,
-    role: 'group',
-    'aria-label': L.colorPalette,
-  });
-  const swatch = (name: string, label: string): HTMLButtonElement =>
-    el(doc, 'button', {
-      type: 'button',
-      'data-erd-swatch': name,
-      'aria-label': label,
-      title: label,
-      'aria-pressed': 'false',
-      tabindex: -1,
-      disabled,
-    });
-  const none = swatch('none', L.colorNone);
+  const line = swatchRow(
+    doc,
+    L.colorPalette,
+    [
+      ['none', L.colorNone],
+      ...COLOR_PRESETS.map((hex) => [hex, `${L.color} ${hex}`] as const),
+      ['custom', L.colorCustom],
+    ],
+    disabled,
+  );
+  const { row, items } = line;
+  const none = items[0] as HTMLButtonElement;
+  const custom = items[items.length - 1] as HTMLButtonElement;
+  const presets = items.slice(1, -1);
   none.addEventListener('click', () => onPick(undefined));
-  const presets = COLOR_PRESETS.map((hex) => {
-    const b = swatch(hex, `${L.color} ${hex}`);
+  presets.forEach((b, i) => {
+    const hex = COLOR_PRESETS[i] as string;
     b.style.background = hex;
     b.addEventListener('click', () => onPick(hex));
-    return b;
   });
-  const custom = swatch('custom', L.colorCustom);
   // 직접 고르기: 보이지 않는 type=color 입력의 운영체제 색 고르기 창을 연다. 끌며 바뀌는 input은 두고 닫을 때의 change 하나만 넘긴다
   const picker = el(doc, 'input', {
     type: 'color',
@@ -93,9 +117,7 @@ export function colorSwatches(
       picker.click();
     }
   });
-  const items: HTMLButtonElement[] = [none, ...presets, custom];
-  row.append(...items, picker);
-  const stop = roving(doc, row, items);
+  row.append(picker);
 
   return {
     node: row,
@@ -104,12 +126,11 @@ export function colorSwatches(
       const preset = presets.find((b) => b.dataset.erdSwatch === hex) ?? null;
       const pressed =
         color === undefined ? none : (preset ?? (typeof color === 'string' ? custom : null));
-      for (const b of items) b.setAttribute('aria-pressed', b === pressed ? 'true' : 'false');
+      line.press(pressed);
       if (hex) picker.value = hex.toLowerCase();
-      if (!row.contains(doc.activeElement)) stop.set(pressed ?? none);
     },
     focus() {
-      stop.get().focus();
+      line.stop.get().focus();
     },
   };
 }
@@ -198,37 +219,23 @@ export function nameSwatches(
   onPick: (name: string | undefined) => void,
   head: SwatchHead = {},
 ): NameSwatches {
-  const row = el(doc, 'div', {
-    'data-erd-swatches': true,
-    role: 'group',
-    'aria-label': groupLabel,
-  });
   const lead: (readonly [string, string])[] = [];
   if (head.defaultLabel !== undefined) lead.push(['default', head.defaultLabel]);
   if (!head.noNone) lead.push(['none', noneLabel]);
-  const items = [...lead, ...entries].map(([name, label]) => {
-    const b = el(doc, 'button', {
-      type: 'button',
-      'data-erd-swatch': name,
-      'aria-label': label,
-      title: label,
-      'aria-pressed': 'false',
-    });
+  const names = [...lead, ...entries];
+  const { row, items, stop, press } = swatchRow(doc, groupLabel, names);
+  items.forEach((b, i) => {
+    const name = names[i]?.[0];
     b.addEventListener('click', () =>
       onPick(name === 'default' ? undefined : name === 'none' ? head.noneValue : name),
     );
-    return b;
   });
-  row.append(...items);
-  const stop = roving(doc, row, items);
   const unset = head.defaultLabel !== undefined ? 'default' : 'none';
   return {
     node: row,
     show(name) {
       const key = name === undefined ? unset : name;
-      const pressed = items.find((b) => b.dataset.erdSwatch === key) ?? null;
-      for (const b of items) b.setAttribute('aria-pressed', b === pressed ? 'true' : 'false');
-      if (!row.contains(doc.activeElement)) stop.set(pressed ?? (items[0] as HTMLButtonElement));
+      press(items.find((b) => b.dataset.erdSwatch === key) ?? null);
     },
     paint(colors) {
       colors.forEach(
