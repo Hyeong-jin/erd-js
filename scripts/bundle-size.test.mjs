@@ -441,7 +441,7 @@ describe('ENTRIES — 내장 UI 진입점 행 (SPEC-UI-001 M1, REQ-UI-019 예산
     const ui = ENTRIES.find((e) => e.name === 'ui');
     assert.ok(ui, 'ui entry row');
     assert.equal(ui.file, 'ui.js');
-    assert.equal(ui.budget, 83_869);
+    assert.equal(ui.budget, 84_038);
     assert.equal(ui.gated, true);
   });
 });
