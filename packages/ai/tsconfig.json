@@ -11,7 +11,8 @@
     "paths": {
       "@erd-js/core": ["../core/src/index.ts"],
       "@erd-js/core/model": ["../core/src/model/index.ts"],
-      "@erd-js/core/layout": ["../core/src/layout/index.ts"]
+      "@erd-js/core/layout": ["../core/src/layout/index.ts"],
+      "@erd-js/core/ui": ["../core/src/ui/index.ts"]
     }
   },
   "include": ["src", "test", "vitest.config.ts"]
