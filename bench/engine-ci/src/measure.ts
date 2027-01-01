@@ -138,7 +138,7 @@ async function singleFrameEntries(
           await h.settle();
           // fit = 마운트 첫 프레임(멀리 단계라 글자가 없다). 글꼴 도착 알림이 깨운 뒤 프레임은 업로드가 없어 쓰지 않는다
           const fit = h.frames()[0] as FrameSummary;
-          h.setZoom(7 / 12);
+          h.setZoom(5.5 / 12);
           await h.nextFrame();
           const middle = h.lastFrame();
           h.columnZoom();

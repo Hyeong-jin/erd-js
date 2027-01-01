@@ -173,7 +173,7 @@ describe('그룹 제목', () => {
   };
 
   it('가까이·중간·멀리 단계 모두 제목 띠에 그룹 이름을 낸다(테이블 칸 -1)', () => {
-    for (const zoom of [1, zoomForColumnPx(7), zoomForColumnPx(4)]) {
+    for (const zoom of [1, zoomForColumnPx(5.5), zoomForColumnPx(4)]) {
       const s = setup({ schema: grouped() });
       s.layer.update(s.frameAt(-100, -100, zoom));
       expect(titleColor(s)).not.toEqual([]);
@@ -271,7 +271,7 @@ describe('화면 이동·확대와 LOD 단계', () => {
   it('LOD 단계가 바뀐 프레임은 바로 다시 만든다(가까이 → 중간: 헤더 이름만)', () => {
     const s = setup();
     s.layer.update(s.frameAt(-10, -10, 1));
-    expect(s.layer.update(s.frameAt(-10, -10, zoomForColumnPx(7)))).toBe(false);
+    expect(s.layer.update(s.frameAt(-10, -10, zoomForColumnPx(5.5)))).toBe(false);
     const roles = new Set<string>();
     for (let k = 0; k < s.data.glyphs.count; k++) roles.add(s.data.glyphs.roleAt(k));
     expect([...roles]).toEqual(['header']);
@@ -279,8 +279,8 @@ describe('화면 이동·확대와 LOD 단계', () => {
 
   it('중간 단계에서 배율이 바뀌면 헤더 글자 크기(화면 9px 이상)를 위해 바로 다시 만든다', () => {
     const s = setup();
-    s.layer.update(s.frameAt(-10, -10, zoomForColumnPx(8)));
-    const zoom = zoomForColumnPx(6);
+    s.layer.update(s.frameAt(-10, -10, zoomForColumnPx(5.8)));
+    const zoom = zoomForColumnPx(5);
     expect(s.layer.update(s.frameAt(-10, -10, zoom))).toBe(false);
     for (let k = 0; k < s.data.glyphs.count; k++) {
       expect(s.data.glyphs.sizeAt(k) * zoom).toBeGreaterThanOrEqual(9 - 1e-9);

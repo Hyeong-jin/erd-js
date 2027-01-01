@@ -11,8 +11,8 @@ export const HEADER_TEXT_PX = 13;
 /** 중간 단계 헤더 이름의 최소 화면 크기(CSS px, REQ-ENG-005) */
 export const MIDDLE_HEADER_MIN_PX = 9;
 
-// @MX:NOTE: [AUTO] LOD 구간 값 — 멀리 < 5px ≤ 중간 < 9px ≤ 가까이. 저사양 노트북에서 재고 정한 값이다.
-export const LOD_BANDS = { middleFromPx: 5, nearFromPx: 9 } as const;
+// @MX:NOTE: [AUTO] LOD 구간 값(사용자 결정 2026-12-31) — 멀리 < 4.8px(배율 40%) ≤ 중간 < 6px(50%) ≤ 가까이. 50% 이상이면 컬럼 글자를 그대로 보이고 막대는 40~50%에서만 쓴다(이전 값 5·9px).
+export const LOD_BANDS = { middleFromPx: 4.8, nearFromPx: 6 } as const;
 
 export type LodBand = 'far' | 'middle' | 'near';
 

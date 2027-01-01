@@ -10,7 +10,7 @@ import { edgeSchema } from '../support/edge-schema.js';
 import { createTestGlyphs } from '../support/glyph-system.js';
 
 // T-023 LOD 세 단계 표현 (REQ-ENG-005, AC-ENG-005의 그리기 명령 기록 부분, design.md §3.3).
-// 4px: 글리프 0, 헤더색 상자와 금색 키 띠. 7px: 글리프는 모두 헤더 이름이고 화면 9px 이상, 행은 막대.
+// 4px: 글리프 0, 헤더색 상자와 금색 키 띠. 5.5px: 글리프는 모두 헤더 이름이고 화면 9px 이상, 행은 막대.
 // 12px: 키 표시(PK·FK), 이름, 타입, NN 글리프가 모두 있다. 단계가 바뀌는 프레임에 두 단계가 섞인 프레임이 없다.
 // 스크린숏 비교는 브라우저 시험(e2e/lod.spec.ts)이다.
 
@@ -53,9 +53,9 @@ describe('AC-ENG-005 세 단계의 그리기 명령 기록', () => {
     expect(bands).toEqual([0]);
   });
 
-  it('7px(중간): 글리프는 모두 테이블 헤더 이름이고 화면 글자 크기가 모두 9px 이상, 행은 막대로 그린다', () => {
+  it('5.5px(중간): 글리프는 모두 테이블 헤더 이름이고 화면 글자 크기가 모두 9px 이상, 행은 막대로 그린다', () => {
     const { data, frameAt } = setup();
-    const zoom = zoomForColumnPx(7);
+    const zoom = zoomForColumnPx(5.5);
     const frame = frameAt(zoom);
     expect(frame?.lod).toBe('middle');
     expect(data.glyphs.count).toBeGreaterThan(0);
@@ -183,7 +183,7 @@ describe('AC-ENG-005 세 단계의 그리기 명령 기록', () => {
     }
   });
 
-  it('벤치마크 데이터 1,000개에서도 7px 글리프는 헤더 이름뿐이다', () => {
+  it('벤치마크 데이터 1,000개에서도 5.5px 글리프는 헤더 이름뿐이다', () => {
     const recorder = createGLRecorder();
     const gl = instrumentGL(createFakeGL(), recorder);
     const data = createRenderData(benchSchemaWithPositions(1_000));
@@ -191,7 +191,7 @@ describe('AC-ENG-005 세 단계의 그리기 명령 기록', () => {
     const renderer = createRenderer(gl, { data, glyphs, recorder });
     const first = data.tables.rect(0);
     renderer.frame({
-      viewport: { x: first.x - 40, y: first.y - 40, zoom: zoomForColumnPx(7) },
+      viewport: { x: first.x - 40, y: first.y - 40, zoom: zoomForColumnPx(5.5) },
       cssWidth: 1280,
       cssHeight: 800,
       pixelRatio: 1,

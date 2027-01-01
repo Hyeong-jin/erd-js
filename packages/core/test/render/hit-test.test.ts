@@ -42,7 +42,7 @@ describe('마우스 아래 요소 찾기', () => {
       expect(hitTest(index, r.x + 30, y, far)).toEqual({ kind: 'table', tableId: 'orders' });
     }
     // 중간 단계(행 막대를 그림)는 지금처럼 행의 컬럼
-    expect(hitTest(index, r.x + 30, r.y + HEADER_HEIGHT + 1, zoomForColumnPx(7))).toEqual({
+    expect(hitTest(index, r.x + 30, r.y + HEADER_HEIGHT + 1, zoomForColumnPx(5.5))).toEqual({
       kind: 'column',
       tableId: 'orders',
       columnId: 'orders.id',

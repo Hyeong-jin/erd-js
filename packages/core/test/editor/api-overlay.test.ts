@@ -107,7 +107,7 @@ describe('getNameRect', () => {
     const { editor } = mount();
     expect(editor.getNameRect('nope')).toBeNull();
     expect(editor.getNameRect('r1')).toBeNull();
-    editor.setViewport({ x: 0, y: 0, zoom: 0.5 }); // 컬럼 6px: 중간 단계
+    editor.setViewport({ x: 0, y: 0, zoom: 0.45 }); // 컬럼 5.4px: 중간 단계
     expect(editor.getNameRect('c1')).toBeNull();
     expect(editor.getNameRect('T1')).not.toBeNull();
     editor.setViewport({ x: 0, y: 0, zoom: 0.2 }); // 멀리 단계

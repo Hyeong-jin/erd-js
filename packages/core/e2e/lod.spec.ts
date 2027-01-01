@@ -4,9 +4,9 @@ import { decodePng } from './support/png.js';
 import { captureEngine, compareWithBaseline } from './support/screenshot-compare.js';
 
 // AC-ENG-005 LOD 세 단계 (REQ-ENG-005, T-023).
-// Given 컬럼 글자의 화면 크기가 4px, 7px, 12px이 되는 세 확대 비율(벤치마크 데이터 1,000개, 첫 테이블 왼쪽 위 기준)
+// Given 컬럼 글자의 화면 크기가 4px, 5.5px, 12px이 되는 세 확대 비율(벤치마크 데이터 1,000개, 첫 테이블 왼쪽 위 기준)
 // When 각 비율에서 그리기 명령 기록과 스크린숏을 얻으면
-// Then 4px: 글리프 인스턴스 0, 헤더색 상자와 금색 키 띠. 7px: 글리프는 모두 헤더 이름이고 화면 9px 이상, 행은 막대.
+// Then 4px: 글리프 인스턴스 0, 헤더색 상자와 금색 키 띠. 5.5px: 글리프는 모두 헤더 이름이고 화면 9px 이상, 행은 막대.
 //      12px: 키 표시·이름·타입·NN 글리프가 모두 있다. 세 스크린숏이 §0.1 규칙으로 기준 이미지와 같다.
 //      단계가 바뀌는 프레임에 두 단계가 섞인 프레임이 없다.
 // 촬영 조건(acceptance.md §0.1)은 playwright.config.ts(1280×800, DPR 1, reduced motion)와 같다. 글리프는 M4 SDF 아틀라스이고
@@ -15,7 +15,7 @@ import { captureEngine, compareWithBaseline } from './support/screenshot-compare
 
 const SCENARIOS = [
   { px: 4, band: 'far', name: 'column-4px' },
-  { px: 7, band: 'middle', name: 'column-7px' },
+  { px: 5.5, band: 'middle', name: 'column-middle' },
   { px: 12, band: 'near', name: 'column-12px' },
 ] as const;
 
@@ -65,7 +65,7 @@ test('AC-ENG-005: 세 단계의 그리기 명령 기록과 스크린숏', async 
   expect(far.glyphs.count).toBeGreaterThan(0);
   expect(Object.keys(far.glyphs.roles)).toEqual(['header']);
   expect(far.frame.drawCallsByPipeline).toEqual({ 'table-box': 1, edge: 1, glyph: 1 });
-  // 7px: 글리프는 모두 헤더 이름, 화면 9px 이상, 행 막대
+  // 5.5px: 글리프는 모두 헤더 이름, 화면 9px 이상, 행 막대
   expect(Object.keys(middle.glyphs.roles)).toEqual(['header']);
   expect(middle.glyphs.minScreenPx ?? 0).toBeGreaterThanOrEqual(9);
   expect(middle.frame.drawCallsByPipeline.row).toBe(1);
@@ -92,7 +92,7 @@ test('AC-ENG-005: 3px→13px로 0.5px씩 확대하는 동안 단계가 섞인 �
     }
     return out;
   });
-  const expectedBand = (px: number) => (px < 5 ? 'far' : px < 9 ? 'middle' : 'near');
+  const expectedBand = (px: number) => (px < 4.8 ? 'far' : px < 6 ? 'middle' : 'near');
   let changes = 0;
   for (let k = 0; k < frames.length; k++) {
     const f = frames[k];
@@ -120,9 +120,9 @@ test('AC-ENG-005: 3px→13px로 0.5px씩 확대하는 동안 단계가 섞인 �
 
 // AC-ENG-005 (4)·(5) PK 영역과 아이콘(T-069·T-070, 브라우저 판정은 T-073).
 // Given PK 컬럼이 모델 순서 중간에 있는 테이블 Q(모델 순서: 주문번호(PK이면서 FK), 상품번호(FK), 순번(PK), 수량)가 든 데이터
-// (test/support/notation-schema.ts)를 컬럼 글자 12px(가까이)과 7px(중간)로 띄운 상태
+// (test/support/notation-schema.ts)를 컬럼 글자 12px(가까이)과 5.5px(중간)로 띄운 상태
 // When 테이블별 행 배치 기록과 기호 인스턴스 기록을 읽고, 12px에서 Q의 표시 행마다 행 세로 가운데를 마우스 아래 요소 찾기로 짚으면
-// Then (4) Q의 표시 행 순서는 [주문번호, 순번, 상품번호, 수량](7px 행 막대와 12px 행 모두), 모델 순서는 그대로, PK 영역 바탕은 표시 행 0~1,
+// Then (4) Q의 표시 행 순서는 [주문번호, 순번, 상품번호, 수량](5.5px 행 막대와 12px 행 모두), 모델 순서는 그대로, PK 영역 바탕은 표시 행 0~1,
 //      구분선 y = 본문 시작 + 2 × 24(0.5 이내), PK 없는 테이블에는 PK 영역이 없다, 표시 행 k를 짚으면 표시 순서 k번째 컬럼.
 //      (5) 순번은 열쇠 하나, 주문번호·상품번호는 사슬 하나씩, 수량은 아이콘 없음. 16 × 16이고 열쇠는 경계 상자 가운데
 //      (docs/pk-icon.svg를 2/3로 줄인 열쇠: y (7.25 − 4.4 − 1.15) × 2/3 ~ (20.5 + 1.15) × 2/3, symbol-layout.ts KEY_TOP·KEY_BOTTOM),
@@ -186,7 +186,7 @@ test('AC-ENG-005 (4)·(5): PK 영역·표시 순서·마우스 아래 컬럼·�
       .find((t) => t.id === 'Q')
       ?.columns.map((c) => c.id);
     const lod12 = h.lastFrame().lod;
-    h.setViewport({ x: 0, y: 0, zoom: 7 / 12 });
+    h.setViewport({ x: 0, y: 0, zoom: 5.5 / 12 });
     await h.settle();
     return {
       q,
@@ -196,7 +196,7 @@ test('AC-ENG-005 (4)·(5): PK 영역·표시 순서·마우스 아래 컬럼·�
       icons,
       model,
       lod12,
-      lod7: h.lastFrame().lod,
+      lodMiddle: h.lastFrame().lod,
       middle: h.tableRows('Q'),
       bits: h.schedulerBits(),
       glError: h.glError(),
@@ -204,7 +204,7 @@ test('AC-ENG-005 (4)·(5): PK 영역·표시 순서·마우스 아래 컬럼·�
   });
   expect(state.bits).toBe(0);
   expect(state.glError).toBe(0);
-  expect([state.lod12, state.lod7]).toEqual(['near', 'middle']);
+  expect([state.lod12, state.lodMiddle]).toEqual(['near', 'middle']);
   // (4) 표시 순서·모델 순서
   expect(state.near?.columns).toEqual(Q_DISPLAY);
   expect(state.middle?.columns).toEqual(Q_DISPLAY);

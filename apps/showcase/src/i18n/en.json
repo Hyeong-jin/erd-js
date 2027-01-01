@@ -181,7 +181,7 @@
   "page.aiCommand.description": "Draw and change a diagram by asking for it. The AI on this page is a stand-in with fixed answers, so your requests stay in the browser. The page also shows how to connect a real one.",
   "page.changes.description": "Smaller changes to the engine and the built-in UI: wheel scrolling, shadows, rounded corners, table names when zoomed out, the minimap, group colors, and table colors.",
   "tableEditing.keys.title": "Keyboard editing on the canvas",
-  "tableEditing.keys.text": "Keyboard focus inside a table has three levels. At table level the arrow keys move the selected table by 1 px (10 px with Shift). Enter goes to the first column row, and Enter, ← or → again goes to the name cell of that row. Escape goes back one level. Clicking a cell goes straight to cell level, which works only at the close-up zoom level (0.75 and above). At cell level:",
+  "tableEditing.keys.text": "Keyboard focus inside a table has three levels. At table level the arrow keys move the selected table by 1 px (10 px with Shift). Enter goes to the first column row, and Enter, ← or → again goes to the name cell of that row. Escape goes back one level. Clicking a cell goes straight to cell level, which works only at the close-up zoom level (0.5 and above). At cell level:",
   "tableEditing.keys.upDown": "`↑` / `↓`: the same cell in the row above or below. ↓ on the last column reaches the “add column” place.",
   "tableEditing.keys.leftRight": "`←` / `→`: the previous or next cell. At either end the focus stays.",
   "tableEditing.keys.enter": "`Enter` · `F2`: ask to edit a text cell (name, physical name, type, default, comment), or turn a key or NN cell on or off.",

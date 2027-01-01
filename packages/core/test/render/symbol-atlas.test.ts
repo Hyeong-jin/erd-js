@@ -295,7 +295,7 @@ describe('기호 배치(AC-ENG-008 기호 인스턴스 기록)', () => {
 
   it('중간 단계: 노치 대신 행 막대 끝 표시, 끝 기호는 있고 열쇠·고리는 없다. 멀리 단계: 기호 없음·호출 없음', () => {
     const data = createRenderData(edgeSchema);
-    const middle = render(data, 7 / 12);
+    const middle = render(data, 5.5 / 12);
     const kinds = new Set(data.symbols.instances().map((s) => s.kind));
     expect(kinds.has('notch')).toBe(false);
     expect(kinds.has('bar-end')).toBe(true);

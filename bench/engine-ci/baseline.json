@@ -38,9 +38,9 @@
         {
           "scenario": "tables-1000/middle",
           "drawCalls": 6,
-          "instances": 534,
-          "uploadBytes": 189560,
-          "glyphsGenerated": 52,
+          "instances": 719,
+          "uploadBytes": 205720,
+          "glyphsGenerated": 58,
           "drawCallsByPipeline": {
             "edge": 1,
             "glyph": 1,
@@ -50,20 +50,20 @@
             "table-box": 1
           },
           "instancesByPipeline": {
-            "edge": 0,
-            "glyph": 115,
-            "marker": 0,
-            "row": 392,
+            "edge": 5,
+            "glyph": 167,
+            "marker": 12,
+            "row": 499,
             "symbol": 0,
-            "table-box": 27
+            "table-box": 36
           }
         },
         {
           "scenario": "tables-1000/column",
           "drawCalls": 6,
           "instances": 1347,
-          "uploadBytes": 232448,
-          "glyphsGenerated": 84,
+          "uploadBytes": 226236,
+          "glyphsGenerated": 81,
           "drawCallsByPipeline": {
             "edge": 1,
             "glyph": 1,
@@ -191,9 +191,9 @@
         {
           "scenario": "tables-5000/middle",
           "drawCalls": 6,
-          "instances": 548,
-          "uploadBytes": 176468,
-          "glyphsGenerated": 43,
+          "instances": 947,
+          "uploadBytes": 221548,
+          "glyphsGenerated": 58,
           "drawCallsByPipeline": {
             "edge": 1,
             "glyph": 1,
@@ -203,20 +203,20 @@
             "table-box": 1
           },
           "instancesByPipeline": {
-            "edge": 55,
-            "glyph": 65,
-            "marker": 132,
-            "row": 279,
+            "edge": 120,
+            "glyph": 134,
+            "marker": 288,
+            "row": 377,
             "symbol": 0,
-            "table-box": 17
+            "table-box": 28
           }
         },
         {
           "scenario": "tables-5000/column",
           "drawCalls": 6,
           "instances": 1129,
-          "uploadBytes": 235800,
-          "glyphsGenerated": 91,
+          "uploadBytes": 216956,
+          "glyphsGenerated": 82,
           "drawCallsByPipeline": {
             "edge": 1,
             "glyph": 1,
@@ -321,9 +321,9 @@
         {
           "scenario": "tables-10000/middle",
           "drawCalls": 6,
-          "instances": 1177,
-          "uploadBytes": 240460,
-          "glyphsGenerated": 64,
+          "instances": 1635,
+          "uploadBytes": 290540,
+          "glyphsGenerated": 74,
           "drawCallsByPipeline": {
             "edge": 1,
             "glyph": 1,
@@ -333,20 +333,20 @@
             "table-box": 1
           },
           "instancesByPipeline": {
-            "edge": 185,
-            "glyph": 169,
-            "marker": 444,
-            "row": 351,
+            "edge": 275,
+            "glyph": 237,
+            "marker": 660,
+            "row": 427,
             "symbol": 0,
-            "table-box": 28
+            "table-box": 36
           }
         },
         {
           "scenario": "tables-10000/column",
           "drawCalls": 6,
           "instances": 985,
-          "uploadBytes": 198500,
-          "glyphsGenerated": 79,
+          "uploadBytes": 188332,
+          "glyphsGenerated": 74,
           "drawCallsByPipeline": {
             "edge": 1,
             "glyph": 1,
@@ -475,26 +475,26 @@
         },
         {
           "scenario": "tables-10000/zoom",
-          "frames": 446,
-          "drawCalls": 1507,
-          "instances": 1757207,
-          "uploadBytes": 17926748,
-          "glyphsGenerated": 176,
+          "frames": 468,
+          "drawCalls": 1651,
+          "instances": 1927549,
+          "uploadBytes": 21685124,
+          "glyphsGenerated": 178,
           "drawCallsByPipeline": {
-            "edge": 446,
-            "glyph": 264,
-            "marker": 117,
-            "row": 117,
-            "symbol": 117,
-            "table-box": 446
+            "edge": 468,
+            "glyph": 286,
+            "marker": 143,
+            "row": 143,
+            "symbol": 143,
+            "table-box": 468
           },
           "instancesByPipeline": {
-            "edge": 240869,
-            "glyph": 229305,
-            "marker": 38424,
-            "row": 26939,
-            "symbol": 2541,
-            "table-box": 1219129
+            "edge": 245610,
+            "glyph": 371024,
+            "marker": 50472,
+            "row": 35273,
+            "symbol": 5519,
+            "table-box": 1219651
           }
         },
         {

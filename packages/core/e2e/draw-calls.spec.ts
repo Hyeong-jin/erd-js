@@ -125,7 +125,7 @@ test('본 렌더러 화면 확인용 스크린숏(판정 대상 아님)', async 
   });
   await shoot('column-zoom.png');
   await harness.evaluate(async () => {
-    window.erdHarness.setZoom(7 / 12);
+    window.erdHarness.setZoom(5.5 / 12);
     await window.erdHarness.nextFrame();
   });
   await shoot('middle-band.png');

@@ -63,7 +63,7 @@ describe('통로 손잡이의 자리와 조건 (design.md §9.2)', () => {
       { kind: 'relationship', id: 'R2' },
     ]);
     expect(m.ui.laneHandles()).toEqual([]);
-    const mid = setupInteraction(trunkScene(), {}, { x: -100, y: -100, zoom: 0.6 });
+    const mid = setupInteraction(trunkScene(), {}, { x: -100, y: -100, zoom: 0.45 });
     select(mid, 'R2');
     expect(mid.ui.laneHandles()).toEqual([]);
     const ro = setupInteraction(trunkScene(), { readOnly: true });

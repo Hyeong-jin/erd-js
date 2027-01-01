@@ -284,7 +284,7 @@ describe('AC-ENG-004 층 판정 (M9): L·U와 M을 가로지르는 관계', () =
     const d = createRenderData(noShadow(layeringSchema()));
     return { d, ix: createSpatialIndex(d) };
   };
-  const ZOOMS = { far: 4 / 12, middle: 7 / 12, near: 1 } as const;
+  const ZOOMS = { far: 4 / 12, middle: 5.5 / 12, near: 1 } as const;
   const tableOf = (hit: HitResult): string | null =>
     hit && (hit.kind === 'table' || hit.kind === 'column') ? hit.tableId : null;
 

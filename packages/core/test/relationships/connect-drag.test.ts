@@ -190,7 +190,7 @@ describe('AC-REL-011 테이블 옆 연결 손잡이 (REQ-REL-011 개정 2026-12-
       expect(m.ui.state.mode).toBe('connecting');
       m.ui.cancel();
     }
-    const middle = setupInteraction(s0Schema(), {}, { x: -100, y: -100, zoom: 0.6 });
+    const middle = setupInteraction(s0Schema(), {}, { x: -100, y: -100, zoom: 0.45 });
     middle.ui.pointerMove(middle.p(middle.rowPoint('c', 1, 40)));
     expect(middle.ui.connectHandles()).toHaveLength(2);
     const far = setupInteraction(s0Schema(), {}, { x: -100, y: -100, zoom: 0.2 });

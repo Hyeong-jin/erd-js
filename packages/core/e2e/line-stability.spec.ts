@@ -506,7 +506,7 @@ const LINE_GROUP_RGB: Rgb = [0x2f, 0x6f, 0xd0];
 const MIXED = 51;
 const RULE_ZOOMS = [0.5, 0.75, 1, 1.3, 2] as const;
 const RULE_PANS = [0, 0.25, 0.5, 0.75] as const;
-/** 가까이 단계(컬럼 글자 9 CSS px 이상): 행 구분선·노치·끝 기호·연결점 원을 그린다 */
+/** 행 구분선·노치·끝 기호·연결점 원까지 재는 배율(75% 이상). 50%에서도 그리지만 옆 표시가 재는 창에 들어와 따로 잴 수 없다 */
 const isNear = (zoom: number): boolean => zoom * 12 >= 9;
 
 /**
