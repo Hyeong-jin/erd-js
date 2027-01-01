@@ -4,13 +4,7 @@
 // acquireVsCodeApi는 메시지를 기록하는 가짜, 캔버스 getContext는 시험이 정한 WebGL2 결과를 준다.
 // 웹뷰 메시지는 window 'message' 사건으로 넣는다(VS Code 웹뷰가 postMessage를 전하는 방식과 같다).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  UI_LABELS,
-  type UiPartContext,
-  type UiPartFactory,
-  type UiSubscribe,
-  type UiHistory,
-} from '@erd-js/core/ui';
+import { UI_LABELS, type UiHistory, type UiWingTab } from '@erd-js/core/ui';
 import type { KeymapOverrides } from '@erd-js/core';
 import { BRIDGE_KEYS, WEBVIEW_KEYMAP } from '../src/logic/actions.ts';
 import type { HostMessage } from '../src/logic/protocol.ts';
@@ -37,8 +31,15 @@ vi.mock('@erd-js/core', async (importOriginal) => ({
 vi.mock('@erd-js/core/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@erd-js/core/ui')>()),
   erdUi: (...args: unknown[]) => mocks.erdUi(...args),
+  showWingTab: (_editor: unknown, id: string) => {
+    const tab = shown.find((t) => t.id === id);
+    if (tab?.content) tab.content.hidden = false;
+    tab?.onShow?.();
+    return tab !== undefined;
+  },
 }));
 
+let shown: readonly UiWingTab[] = [];
 const UI_MARKER = { ui: 'erdUi result' };
 
 let posted: unknown[] = [];
@@ -153,7 +154,16 @@ beforeEach(() => {
     editors.push(editor);
     return editor;
   });
-  mocks.erdUi.mockImplementation(() => UI_MARKER);
+  // 오른쪽 날개 흉내: 탭 내용을 숨긴 채 문서에 둔다
+  mocks.erdUi.mockImplementation(({ wingTabs }: { wingTabs: readonly UiWingTab[] }) => {
+    for (const tab of wingTabs) {
+      if (!tab.content) continue;
+      tab.content.hidden = true;
+      document.body.append(tab.content);
+    }
+    shown = wingTabs;
+    return UI_MARKER;
+  });
   // 시험마다 불러온 main.ts가 단 window 듣개를 시험 끝에 뗀다(다음 시험의 메시지를 받지 않게)
   const original = window.addEventListener.bind(window);
   vi.spyOn(window, 'addEventListener').mockImplementation(((
@@ -176,14 +186,14 @@ afterEach(() => {
   mocks.erdUi.mockReset();
 });
 
-describe('webview start: engine options and host part (AC-VSC-016, design.md §4.7)', () => {
+describe('webview start: engine options and built-in UI (AC-VSC-016, design.md §4.7)', () => {
   it('sends ready at start and creates nothing before init', async () => {
     await boot(true);
     expect(posted).toEqual([{ type: 'ready' }]);
     expect(mocks.createErd).not.toHaveBeenCalled();
   });
 
-  it('creates the editor with the YAML adapter, no web fonts, the init theme and erdUi replacing only the import/export menu', async () => {
+  it('creates the editor with the YAML adapter, no web fonts, the init theme and erdUi without the parts VS Code already has', async () => {
     await boot(true);
     send(init(1));
     expect(mocks.createErd).toHaveBeenCalledTimes(1);
@@ -199,10 +209,19 @@ describe('webview start: engine options and host part (AC-VSC-016, design.md §4
     expect(mocks.erdUi).toHaveBeenCalledTimes(1);
     const [uiOptions] = mocks.erdUi.mock.calls[0] as [Record<string, unknown>];
     // 다른 부품 옵션과 labels는 넘기지 않는다(기본 부품, 기본 한국어 문구)
-    expect(Object.keys(uiOptions)).toEqual(['importExportMenu', 'shortcuts', 'history']);
+    expect(Object.keys(uiOptions)).toEqual([
+      'wingTabs',
+      'importExportMenu',
+      'toolbarHide',
+      'onToolPlacement',
+      'shortcuts',
+      'history',
+    ]);
     // VS Code가 대신 받는 키도 메뉴에 보인다(엔진 키 지도에서는 꺼져 있다)
     expect((uiOptions.shortcuts as KeymapOverrides).connect).toEqual(['R']);
-    expect(typeof uiOptions.importExportMenu).toBe('function');
+    // 파일 메뉴와 실행 취소·편집은 VS Code의 것을 쓴다
+    expect(uiOptions.importExportMenu).toBe(false);
+    expect(uiOptions.toolbarHide).toEqual(['history', 'edit']);
     expect(editors[0]?.loads).toEqual(['T0']);
   });
 
@@ -218,31 +237,6 @@ describe('webview start: engine options and host part (AC-VSC-016, design.md §4
     off();
     send({ type: 'history', undo: false, redo: true });
     expect([history.canUndo(), history.canRedo(), notified]).toEqual([false, true, 1]);
-  });
-
-  it('wires the host part buttons to runCommand messages (import hidden while read-only)', async () => {
-    await boot(true);
-    send(init(1));
-    const [uiOptions] = mocks.erdUi.mock.calls[0] as [{ importExportMenu: UiPartFactory }];
-    const factory = uiOptions.importExportMenu;
-    const subscribe: UiSubscribe = () => () => undefined;
-    const editable = document.createElement('div');
-    const context: UiPartContext = { part: 'importExportMenu', readOnly: false };
-    const dispose = factory(editable, editors[0] as never, subscribe, context);
-    posted = [];
-    buttonByText(editable, '가져오기…')?.click();
-    buttonByText(editable, '내보내기…')?.click();
-    expect(posted).toEqual([
-      { type: 'runCommand', command: 'erdJs.import' },
-      { type: 'runCommand', command: 'erdJs.export' },
-    ]);
-    dispose();
-    expect(editable.childElementCount).toBe(0);
-
-    const readOnly = document.createElement('div');
-    factory(readOnly, editors[0] as never, subscribe, { ...context, readOnly: true });
-    expect(buttonByText(readOnly, '가져오기…')).toBe(null);
-    expect(buttonByText(readOnly, '내보내기…')).not.toBe(null);
   });
 
   it('releases the probe canvas context before creating the editor (design.md §4.4)', async () => {
@@ -389,7 +383,7 @@ describe('webview start: AI command window', () => {
     },
   });
 
-  it('opens on the command, sends the request with the selection and closes on the next one', async () => {
+  it('opens on the command, sends the request with the selection and gives the focus back on the next one', async () => {
     await boot(true);
     send(init(1));
     send({ type: 'aiToggle' });
@@ -402,8 +396,9 @@ describe('webview start: AI command window', () => {
       type: 'ai',
       action: { action: 'ask', request: '도서관', selection: ['book'] },
     });
+    const back = vi.spyOn(document.getElementById('erd') as HTMLElement, 'focus');
     send({ type: 'aiToggle' });
-    expect(document.querySelector<HTMLElement>('[data-erd-ai]')?.hidden).toBe(true);
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it('fits the view once when a request it watched adds tables, not when it is only shown again', async () => {

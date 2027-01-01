@@ -42,6 +42,7 @@ describe('AI models', () => {
     expect(modelOption(model('big', 936_000))).toEqual({
       id: 'copilot/big',
       name: 'big',
+      service: 'GitHub Copilot',
       efforts: EFFORTS,
       contexts: [200_000, 936_000],
     });

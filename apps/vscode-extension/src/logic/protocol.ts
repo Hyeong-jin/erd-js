@@ -3,6 +3,7 @@
 // 웹뷰도 parseHostMessage를 통과한 값만 쓴다. 검사기는 알려진 필드만 담은 새 객체를 돌려준다(남는 필드는 버린다).
 // `log`·`spike`는 진단 모드(시험·개발 모드, 스파이크 빌드)에서만 쓰는 메시지다(plan.md M1).
 // vscode를 import하지 않는다(REQ-VSC-024).
+import type { UiToolPlacement } from '@erd-js/core/ui';
 import type { AiAction, AiState } from '@erd-js/ai';
 import { EDITOR_ACTIONS, type EditorAction } from './actions.ts';
 import type { DocumentFormat } from './format.ts';
@@ -30,6 +31,8 @@ export type WebviewMessage =
   | { readonly type: 'clipboardRead' }
   | { readonly type: 'runCommand'; readonly command: HostCommand }
   | { readonly type: 'log'; readonly text: string }
+  /** 도구 막대의 자리를 바꿨다(다음에 여는 편집기도 그 자리에 둔다) */
+  | { readonly type: 'tools'; readonly placement: UiToolPlacement }
   /** captureImage의 답: PNG 바이트. reduced면 너무 커서 배율을 낮췄다 */
   | {
       readonly type: 'image';
@@ -62,6 +65,8 @@ export type HostMessage =
   | { readonly type: 'clipboardText'; readonly text: string }
   /** VS Code 명령(erdJs.<동작>)을 이 패널의 엔진에서 실행한다(src/logic/actions.ts) */
   | { readonly type: 'action'; readonly action: EditorAction }
+  /** 기억한 도구 막대의 자리. init보다 먼저 온다 */
+  | { readonly type: 'tools'; readonly placement: UiToolPlacement }
   /** AI 명령창 열기·닫기(명령 erdJs.ai) */
   | { readonly type: 'aiToggle' }
   /** AI 명령창에 보일 상태 전체 */
@@ -144,6 +149,10 @@ const isVersion = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0;
 const isOneOf = <T>(list: readonly T[], value: unknown): value is T => list.includes(value as T);
 
+/** 도구 막대의 자리(@erd-js/core/ui의 UiToolPlacement) */
+export const isToolPlacement = (value: unknown): value is UiToolPlacement =>
+  isText(value) && /^(left|right|top|bottom)(-float)?$/.test(value);
+
 const isTextList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(isText);
 
@@ -200,6 +209,10 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | null {
       return isText(value.text) ? { type: 'clipboardWrite', text: value.text } : null;
     case 'log':
       return isText(value.text) ? { type: 'log', text: value.text } : null;
+    case 'tools':
+      return isToolPlacement(value.placement)
+        ? { type: 'tools', placement: value.placement }
+        : null;
     case 'runCommand':
       return isOneOf(HOST_COMMANDS, value.command)
         ? { type: 'runCommand', command: value.command }
@@ -291,6 +304,10 @@ export function parseHostMessage(value: unknown): HostMessage | null {
             themeKind: value.themeKind,
             diagnostics: value.diagnostics === true,
           }
+        : null;
+    case 'tools':
+      return isToolPlacement(value.placement)
+        ? { type: 'tools', placement: value.placement }
         : null;
     case 'update':
       return isText(value.text) && isVersion(value.version)

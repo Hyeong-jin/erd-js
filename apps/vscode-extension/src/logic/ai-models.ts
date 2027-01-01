@@ -44,6 +44,7 @@ export function modelOption(model: ModelInfo): AiModel {
   return {
     id: modelKey(model),
     name: model.name,
+    service: model.vendor === 'copilot' ? 'GitHub Copilot' : model.vendor,
     efforts: auto ? [] : EFFORTS,
     contexts: !auto && max > STANDARD_CONTEXT ? [STANDARD_CONTEXT, max] : [max],
   };

@@ -3,7 +3,7 @@
 // 하는 일: 스크립트 시작 → ready(패널 제어기 start). init을 받으면 패널 제어기(src/logic/panel-controller.ts)가 WebGL2를 확인하고
 // (별도 캔버스, 없으면 엔진을 만들지 않고 미지원 안내), 엔진 만들기 함수로 엔진을 만든다. 엔진 옵션(design.md §4.7):
 // YAML 어댑터, 글꼴 대기 끔(webFonts: []), init.themeKind 테마, 오류 상태면 readOnly, 내장 UI(erdUi) 기본 부품·기본 한국어 문구에
-// 가져오기·내보내기 메뉴만 호스트 부품(src/logic/host-part.ts, runCommand 메시지)으로 바꾼다.
+// 툴바의 파일·되돌리기·편집 묶음은 뺀다(편집기 제목줄과 VS Code 단축키에 있다).
 // 동기화 상태 기계(editable·error·unsupported, 편집 보내기, 메아리 막기, 표준 모양 알림, 화면 위치 보관, 테마)는 제어기가,
 // 오류 띠·알림 띠·미지원 안내 DOM은 createDomView가 맡는다.
 // 실행 취소·클립보드 가로채기(src/logic/intercept.ts, design.md §3.2·§4.6)는 시작할 때 window 캡처 단계에 단다(오류 상태에서도 같다).
@@ -19,7 +19,7 @@ import type { AiState } from '@erd-js/ai';
 import { createAiPanel, createResultFit } from '@erd-js/ai/ui';
 import { DEFAULT_KEYMAP, createErd, type ErdEditor, type KeymapOverrides } from '@erd-js/core';
 import { ImageError, captureImage, type ImageErrorCode } from '@erd-js/core/image';
-import { UI_LABELS, erdUi } from '@erd-js/core/ui';
+import { UI_LABELS, erdUi, showWingTab, type UiToolPlacement } from '@erd-js/core/ui';
 import { yamlAdapter } from '@erd-js/core/yaml';
 import { mermaidAdapter } from '@erd-js/mermaid';
 import type { EngineTheme } from '@erd-js/vscode-common/theme';
@@ -30,7 +30,6 @@ import {
   isSelectAllKey,
   runEditorAction,
 } from '../logic/actions';
-import { createHostPart } from '../logic/host-part';
 import { installIntercept, isMacPlatform } from '../logic/intercept';
 import { PanelController, createDomView, type ControllerEngine } from '../logic/panel-controller';
 import { parseHostMessage, type HostMessage } from '../logic/protocol';
@@ -190,11 +189,13 @@ const SHOWN_KEYS: KeymapOverrides = Object.fromEntries(
   EDITOR_ACTIONS.map((action) => [action, DEFAULT_KEYMAP[action]]),
 );
 
-/** 호스트 부품 버튼 → 확장 명령 실행 요청(명령 등록은 M4, 그 전에는 확장 호스트가 조용히 넘긴다) */
-const hostPart = createHostPart((command) => vscode.postMessage({ type: 'runCommand', command }));
+/** 도구 막대의 자리(확장 호스트가 기억한다). 없으면 기본 자리 */
+let toolPlacement: UiToolPlacement | undefined;
 
-/** AI 명령창(@erd-js/ai/ui). 다시 만드는 엔진과 상관없이 하나를 계속 쓴다 */
-const aiPanel = createAiPanel(document.body, {
+/** AI 명령창(@erd-js/ai/ui)과 그것이 든 오른쪽 날개의 탭 내용. 다시 만드는 엔진과 상관없이 하나를 계속 쓴다 */
+const aiTab = document.createElement('div');
+const aiPanel = createAiPanel(aiTab, {
+  reveal: () => editor && showWingTab(editor, 'ai'),
   onAction: (action) => vscode.postMessage({ type: 'ai', action }),
   selection: () => editor?.getSelection() ?? [],
   clearSelection: () => editor?.clearSelection(),
@@ -225,7 +226,15 @@ function createEngine(options: {
     keymap: WEBVIEW_KEYMAP,
     // 다른 부품과 문구는 기본값(내장 부품, 기본 한국어). 내장 메뉴의 내려받기·붙여 넣는 가져오기는 쓰지 않는다
     ui: erdUi({
-      importExportMenu: hostPart,
+      wingTabs: [{ id: 'ai', title: 'AI', content: aiTab, onShow: () => aiPanel.open() }],
+      // 가져오기·내보내기는 편집기 제목줄에, 실행 취소와 편집은 VS Code 단축키에 있다
+      importExportMenu: false,
+      toolbarHide: ['history', 'edit'],
+      ...(toolPlacement && { toolPlacement }),
+      onToolPlacement: (placement) => {
+        toolPlacement = placement;
+        vscode.postMessage({ type: 'tools', placement });
+      },
       shortcuts: SHOWN_KEYS,
       history: {
         canUndo: () => history.undo,
@@ -375,6 +384,9 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
       log(`action ${message.action} → ${done ? 'run' : 'skipped'}`);
       return;
     }
+    case 'tools':
+      toolPlacement = message.placement;
+      return;
     case 'aiToggle':
       aiPanel.toggle();
       return;
