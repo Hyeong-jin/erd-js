@@ -90,6 +90,8 @@ export interface AiModelSettings {
 export interface AiModelOption extends AiModelSettings {
   readonly id: string;
   readonly name: string;
+  /** 모델을 묶어 보일 서비스의 이름. 없으면 묶지 않는다 */
+  readonly service?: string;
   /** 고를 수 있는 깊이. 비어 있으면 모델이 알아서 정한다 */
   readonly efforts: readonly string[];
   /** 모델이 지원하는 깊이만 추린 목록인가. 아니면 지원하지 않을 수 있다고 안내한다 */

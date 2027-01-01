@@ -10,7 +10,7 @@ export interface FitEditor {
 }
 
 export interface FitOptions {
-  readonly panel: Pick<AiPanel, 'isOpen'>;
+  readonly panel: Pick<AiPanel, 'isOpen' | 'inside'>;
   readonly editor: () => FitEditor | null;
   /** 캔버스의 폭(px) */
   readonly width: () => number;
@@ -21,7 +21,8 @@ function fitBeside({ panel, editor: find, width }: FitOptions): void {
   const editor = find();
   if (!editor) return;
   const covered = AI_PANEL_WIDTH + 16;
-  if (!panel.isOpen || width() < covered * 2.5) {
+  // 오른쪽 날개 안의 명령창은 내장 UI가 알린 여백으로 이미 피한다
+  if (!panel.isOpen || panel.inside || width() < covered * 2.5) {
     editor.fitAll();
     return;
   }

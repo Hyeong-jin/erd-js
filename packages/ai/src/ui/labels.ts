@@ -4,6 +4,8 @@ export interface AiPanelLabels {
   readonly placeholder: string;
   readonly followUp: string;
   readonly hint: string;
+  /** 호스트의 칸 안에 있을 때의 안내(Esc는 캔버스로 돌아간다) */
+  readonly hintInside: string;
   readonly wholeDiagram: string;
   readonly target: string;
   readonly clearTarget: string;
@@ -51,6 +53,34 @@ export interface AiPanelLabels {
   readonly changed: string;
   /** {n}이 수로 바뀐다 */
   readonly more: string;
+  /** 기록의 날짜를 적을 말(BCP 47). 없으면 브라우저의 말 */
+  readonly locale?: string;
+  /** 첫 화면의 예. 누르면 그대로 요청한다 */
+  readonly suggestions: readonly string[];
+  /** 바뀐 것 묶음의 제목 */
+  readonly change: string;
+  readonly welcome: string;
+  readonly welcomeHint: string;
+  readonly retry: string;
+  readonly changeModel: string;
+  readonly today: string;
+  readonly earlier: string;
+  readonly findModel: string;
+  /** 모델을 서비스가 고르는 항목의 설명 */
+  readonly autoPick: string;
+  readonly connections: string;
+  readonly noModelsTitle: string;
+  /** 키를 넣어 쓰는 서비스의 모델 묶음 */
+  readonly ownKey: string;
+  readonly keyOn: string;
+  readonly keyOff: string;
+  readonly loginOn: string;
+  readonly loginOff: string;
+  /** 연결 줄의 짧은 단추 글. 온전한 이름은 connect·disconnect·signIn·signOut */
+  readonly addKey: string;
+  readonly dropKey: string;
+  readonly login: string;
+  readonly logout: string;
 }
 
 export const AI_LABELS: AiPanelLabels = {
@@ -58,6 +88,7 @@ export const AI_LABELS: AiPanelLabels = {
   placeholder: '만들 시스템이나 고칠 것을 말해 주세요',
   followUp: '이어서 고칠 것을 말해 주세요',
   hint: 'Enter 보내기 · Shift+Enter 줄 바꿈 · Esc 닫기',
+  hintInside: 'Enter 보내기 · Shift+Enter 줄 바꿈 · Esc 캔버스로',
   wholeDiagram: '다이어그램 전체',
   target: '대상',
   clearTarget: '선택 해제',
@@ -79,8 +110,7 @@ export const AI_LABELS: AiPanelLabels = {
   done: '완료',
   noModel: '모델 고르기',
   pickFirst: '먼저 쓸 모델을 골라 주세요. 쓰던 글은 그대로 있어요.',
-  noModels:
-    '쓸 수 있는 AI 모델이 없어요. GitHub Copilot에 로그인하거나 아래에서 다른 AI 서비스를 연결해 주세요.',
+  noModels: 'GitHub Copilot에 로그인하거나 아래에서 다른 AI 서비스를 연결해 주세요',
   effort: '생각 깊이',
   context: '컨텍스트 크기',
   settingsHint: '모델이 지원하지 않는 깊이를 고르면 기본값으로 답해요.',
@@ -104,4 +134,26 @@ export const AI_LABELS: AiPanelLabels = {
   added: '더함',
   changed: '바꿈',
   more: '외 {n}개',
+  locale: 'ko',
+  suggestions: ['쇼핑몰 주문 모델 만들기', '빠진 관계 찾아 잇기', '논리명에 맞춰 물리명 채우기'],
+  change: '바뀐 내용',
+  welcome: '무엇을 만들까요?',
+  welcomeHint: '만들 시스템이나 고칠 것을 말하면 다이어그램에 바로 적용합니다',
+  retry: '다시 시도',
+  changeModel: '모델 바꾸기',
+  today: '오늘',
+  earlier: '이전',
+  findModel: '모델 찾기',
+  autoPick: '자동 선택',
+  connections: '연결',
+  noModelsTitle: '쓸 수 있는 AI 모델이 없어요',
+  ownKey: '{name} (내 키)',
+  keyOn: 'API 키 연결됨',
+  keyOff: '연결 안 됨',
+  loginOn: '로그인됨',
+  loginOff: '로그인 안 됨',
+  addKey: 'API 키 연결',
+  dropKey: '키 지우기',
+  login: '로그인',
+  logout: '로그아웃',
 };

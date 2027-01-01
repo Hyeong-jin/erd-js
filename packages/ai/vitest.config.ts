@@ -7,6 +7,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@erd-js/core/model': here('../core/src/model/index.ts'),
+      '@erd-js/core/ui': here('../core/src/ui/index.ts'),
       '@erd-js/core/layout': here('../core/src/layout/index.ts'),
     },
   },
