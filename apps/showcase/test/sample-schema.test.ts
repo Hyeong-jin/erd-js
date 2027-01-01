@@ -67,9 +67,9 @@ describe('shared sample schema (REQ-SITE-004, AC-SITE-004)', () => {
       expect(startViewport(BT, insets(0))).toEqual({ x: -24, y: -24, zoom: 1 });
     });
 
-    it('ignores the other sides and keeps the engine view (null) without content bounds', () => {
+    it('clears the left inset, ignores right and bottom, and keeps the engine view (null) without content bounds', () => {
       expect(startViewport(BG, { top: 46, right: 300, bottom: 200, left: 99 })).toEqual({
-        x: -24,
+        x: -123,
         y: -118,
         zoom: 1,
       });

@@ -222,7 +222,7 @@ function Controlled({ initial }) {
     const bounds = editor.getContentBounds();
     if (bounds) {
       editor.setViewport({
-        x: bounds.x - 24,
+        x: bounds.x - editor.getViewInsets().left - 24,
         y: bounds.y - editor.getViewInsets().top - 24,
         zoom: 1,
       });
@@ -297,7 +297,7 @@ function Uncontrolled({ initial }) {
     const bounds = editor.getContentBounds();
     if (bounds) {
       editor.setViewport({
-        x: bounds.x - 24,
+        x: bounds.x - editor.getViewInsets().left - 24,
         y: bounds.y - editor.getViewInsets().top - 24,
         zoom: 1,
       });

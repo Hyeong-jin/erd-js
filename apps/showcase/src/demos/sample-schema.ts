@@ -109,8 +109,8 @@ group ordering "${n.ordering}" { orders, order_item }
 const START_GAP = 24;
 
 /**
- * 데모가 처음 보일 화면(SPEC-UI-005 REQ-FIT-011): 배율 1로, 그룹 제목 띠를 넣은 내용의 왼쪽 위를 캔버스 왼쪽에서 24 px,
- * 위쪽 보기 여백(내장 툴바가 덮는 높이)에서 24 px 아래에 둔다. 값은 에디터의 getContentBounds()·getViewInsets()로 계산하고
+ * 데모가 처음 보일 화면(SPEC-UI-005 REQ-FIT-011): 배율 1로, 그룹 제목 띠를 넣은 내용의 왼쪽 위를 왼쪽 보기 여백(내장 편집 도구
+ * 막대가 덮는 폭)과 위쪽 보기 여백(내장 툴바가 덮는 높이)에서 24 px 안쪽에 둔다. 값은 에디터의 getContentBounds()·getViewInsets()로 계산하고
  * 박아 둔 숫자를 쓰지 않는다. 내용 범위가 없으면 null — 부르는 쪽은 엔진 화면을 그대로 둔다.
  * 배율 1을 지키는 까닭: 엔진은 전체 맞춤으로 열리는데, 좁은 틀에서는 배율이 0.5 아래로 내려가 컬럼 행이 이름 대신 막대로 그려진다
  * (core LOD: 컬럼 글자 12px × 배율이 6px 이상이어야 "가까이" 단계)
@@ -125,7 +125,7 @@ export function startViewport(
   const zoom = rootWidth > 0 && rootWidth < 600 ? 0.75 : 1;
   return (
     bounds && {
-      x: bounds.x - START_GAP / zoom,
+      x: bounds.x - (insets.left + START_GAP) / zoom,
       y: bounds.y - (insets.top + START_GAP) / zoom,
       zoom,
     }
