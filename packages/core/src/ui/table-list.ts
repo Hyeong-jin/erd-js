@@ -225,7 +225,7 @@ export function createTableList(
     }
     hitTables += found.size;
     hitColumns += columns;
-    summary = `${L.table} ${hitTables} \xb7 ${L.column} ${hitColumns}`;
+    summary = `${L.table} ${hitTables}${L.listDot}${L.column} ${hitColumns}`;
     const lines: HTMLElement[] = [];
     for (const [t, list] of found) {
       if (lines.length >= ROWS) break;
@@ -253,7 +253,7 @@ export function createTableList(
     }
     const groups = schema.groups.filter((g) => byGroup.has(g.id));
     if (!far)
-      summary = `${L.table} ${tables.length}${groups.length > 0 ? ` \xb7 ${L.group} ${groups.length}` : ''}`;
+      summary = `${L.table} ${tables.length}${groups.length > 0 ? `${L.listDot}${L.group} ${groups.length}` : ''}`;
     const lines: HTMLElement[] = [];
     const push = (list: readonly Table[]): void => {
       for (const t of list) {

@@ -69,6 +69,7 @@ export const UI_LABELS_EN: UiLabels = {
   listUnselect: 'Clear selection',
   listNoGroup: 'No group',
   listMatches: '{n} matches',
+  listDot: ' · ',
   listReveal: 'Show on canvas',
   listMore: 'Open menu',
   listAddToArea: 'Add to area',
