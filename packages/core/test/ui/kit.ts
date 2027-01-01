@@ -137,6 +137,12 @@ function sizeHost(host: HTMLElement): void {
   Object.defineProperty(host, 'clientHeight', { value: 700, configurable: true });
 }
 
+/** 이 시험 파일의 기본 배치(옵션 ui가 이긴다). 안 부르면 제품의 기본값(붙박이)이다 */
+let arrangement: UiOptions = {};
+export const preferFloating = (): void => {
+  arrangement = { arrangement: 'floating' };
+};
+
 const SPY_SKIP = new Set(['on', 'release']);
 
 export function mountKit(
@@ -275,7 +281,7 @@ export function mountKit(
   };
   const restoreBoxes = options.boxes ? stubBoxes(options.boxes, host) : null;
   options.beforeMount?.(editor);
-  const ui = mountUi(editor, { ...options.ui, ...options.prepare?.(root, host) });
+  const ui = mountUi(editor, { ...arrangement, ...options.ui, ...options.prepare?.(root, host) });
   let destroyed = false;
   return {
     root,

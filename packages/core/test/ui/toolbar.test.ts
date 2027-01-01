@@ -193,6 +193,8 @@ describe('툴바 구성 (REQ-UI-004·021)', () => {
     });
     const k = kit();
     k.editor.copySelection = () => ({ text: 'erd text', json: '{}' });
+    k.select(['member']);
+    await k.frame();
     control(k, LABELS.copy).click();
     control(k, LABELS.paste).click();
     await k.frame();
@@ -202,14 +204,15 @@ describe('툴바 구성 (REQ-UI-004·021)', () => {
 
   it('D2 읽기 전용: 구조를 바꾸는 동작은 숨기고 보기·테마·검색·맞춤·복사·메뉴는 둔다', () => {
     const k = kit({ readOnly: true });
-    // SPEC-UI-003 C2: 보이는 컨트롤은 패널을 닫은 상태와 보기·다이어그램 패널, 검색 상자를 하나씩 연 상태에서 모아 센다(닫힌 패널 안은 빠진다)
+    // SPEC-UI-003 C2: 보이는 컨트롤은 패널을 닫은 상태와 보기 패널, 편집 메뉴, 검색 상자를 하나씩 연 상태에서 모아 센다(닫힌 패널 안은 빠진다)
     const shown = (): (string | null)[] =>
       [...k.part('toolbar').querySelectorAll('[aria-label]')]
         .filter((e) => !(e as HTMLElement).hidden && !e.closest('[hidden]'))
         .map((e) => e.getAttribute('aria-label'));
     const labels = shown();
-    for (const opener of [LABELS.viewPanel, LABELS.diagramPanel, LABELS.searchOpen]) {
-      control(k, opener).click();
+    const edit = control(k, LABELS.editPanel).querySelector('button') as HTMLButtonElement;
+    for (const opener of [control(k, LABELS.viewPanel), edit, control(k, LABELS.searchOpen)]) {
+      opener.click();
       labels.push(...shown());
     }
     for (const gone of [
@@ -220,6 +223,7 @@ describe('툴바 구성 (REQ-UI-004·021)', () => {
       LABELS.layoutAll,
       LABELS.layoutSelection,
       LABELS.layoutOverlaps,
+      LABELS.deleteSelection,
       LABELS.newSubjectArea,
       LABELS.newGroup,
     ]) {

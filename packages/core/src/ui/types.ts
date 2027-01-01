@@ -133,6 +133,19 @@ export type UiOptions = { readonly [K in UiPartName]?: UiPartOption } & {
    */
   readonly layout?: Partial<UiLayout>;
   /**
+   * 내장 UI 배치. `'docked'`(기본)는 도구 줄을 위, 속성 패널을 오른쪽, 주제 영역 탭과 확대 단추를 아래 가장자리에 붙인다. 캔버스 크기는 바뀌지
+   * 않고 가려진 만큼은 화면 맞춤이 피한다. 오른쪽은 [속성 | 테이블 목록 | wingTabs] 날개이고 툴바 오른쪽 끝 단추로 여닫는다(폭이 1000px보다
+   * 좁으면 닫힌 채 시작). 폭이 600px보다 좁으면 부품을 캔버스 위에 띄운다. 내장 툴바를 끄면 `'floating'`으로 본다. `'floating'`은 부품을 모두 캔버스 위에 띄운다.
+   * 자리 변수(`layout`이나 같은 이름의 CSS 변수, zIndex 제외)를 하나라도 주면 `'floating'`으로 본다
+   */
+  readonly arrangement?: 'docked' | 'floating';
+  /** 그리기 도구 막대의 처음 자리(기본 `'left'`). 붙박이 배치에서만 쓴다. 폭 600px·높이 480px보다 작으면 아래에 뜬다 */
+  readonly toolPlacement?: UiToolPlacement;
+  /** 사용자가 도구 막대의 자리를 바꿨다. 호스트가 저장했다가 다음에 `toolPlacement`로 준다 */
+  readonly onToolPlacement?: (placement: UiToolPlacement) => void;
+  /** 오른쪽 날개에 더할 탭(속성·테이블 목록 뒤). 붙박이 배치에서만 보인다. 여는 함수는 `showWingTab` */
+  readonly wingTabs?: readonly UiWingTab[];
+  /**
    * 툴바를 캔버스 밖에 둘 요소(design.md §4). 주면 툴바 자리(내장 툴바든 호스트 툴바 부품이든)를 이 요소의 맨 끝에 흐름 배치
    * (`position:relative`, z-index 2)로 넣고, 가져오기·내보내기 메뉴 자리는 그 툴바 자리 안에 둔다(메뉴가 버튼 아래에 열린다).
    * F6 구역 이동은 툴바가 루트 안일 때와 같은 순서다. 해제 때 넣은 자리만 지우고 이 요소와 다른 자식은 건드리지 않는다.
@@ -152,6 +165,11 @@ export type UiOptions = { readonly [K in UiPartName]?: UiPartOption } & {
    */
   readonly inspectorWhenEmpty?: 'show' | 'hide';
   /**
+   * 내장 툴바에서 뺄 묶음. 호스트가 같은 일을 다른 곳에서 할 때 쓴다(VS Code 확장은 `['history', 'edit']`).
+   * 파일 단추는 `importExportMenu: false`로 뺀다
+   */
+  readonly toolbarHide?: readonly UiToolbarGroup[];
+  /**
    * 공유 스타일 요소(`style[data-erd-js-ui]`, 문서마다 하나)에 달 CSP nonce(design.md §7.1). 페이지가 `style-src 'nonce-…'`만 허락하는
    * 엄격한 CSP(`'unsafe-inline'` 없음)이면 그 응답의 nonce를 그대로 준다: `erdUi({ styleNonce: nonce })`. 내장 UI는 style 내용 속성을 쓰지 않고
    * (위치·크기는 CSSOM으로 적음) 이 요소 하나로 스타일을 넣으므로 위반 없이 그려진다.
@@ -160,6 +178,22 @@ export type UiOptions = { readonly [K in UiPartName]?: UiPartOption } & {
    */
   readonly styleNonce?: string;
 };
+
+/** 그리기 도구 막대의 자리: 변에 붙이기(`'left'`) 또는 그 변 가까이 띄우기(`'left-float'`) */
+export type UiToolPlacement =
+  'left' | 'right' | 'top' | 'bottom' | 'left-float' | 'right-float' | 'top-float' | 'bottom-float';
+
+/** 내장 툴바의 묶음: 실행 취소·다시 실행, 편집, 배치, 보기, 검색, 대상 DB */
+export type UiToolbarGroup = 'history' | 'edit' | 'layout' | 'view' | 'search' | 'target';
+
+/** 오른쪽 날개의 탭 하나. 내용은 호스트 요소이고 해제 때 문서에서 빼기만 한다(다시 만든 에디터에 그대로 넘길 수 있다) */
+export interface UiWingTab {
+  readonly id: string;
+  readonly title: string;
+  readonly content: HTMLElement | null;
+  /** 탭이 보이게 된 뒤 불린다(다른 탭에서 옮겨 왔거나 닫힌 날개를 열었을 때) */
+  readonly onShow?: () => void;
+}
 
 export interface UiHandle {
   /** 에디터 루트: 캔버스 호스트(createErd가 받은 요소)의 부모 요소 */

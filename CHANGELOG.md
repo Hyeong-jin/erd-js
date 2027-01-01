@@ -8,7 +8,7 @@
 
 ### Added
 
-- `@erd-js/core`: 데이터 모델, `.erd`·JSON·YAML 형식, 자동 배치, WebGL2 엔진 `createErd`, 내장 UI, PNG 저장
+- `@erd-js/core`: 데이터 모델, `.erd`·JSON·YAML 형식, 자동 배치, WebGL2 엔진 `createErd`, 내장 UI(가장자리에 붙는 배치, 속성·테이블 목록 패널), PNG 저장
 - `@erd-js/react`: React 18·19 컴포넌트 `ErdEditor`
 - `@erd-js/markdown`: 마크다운의 `erd` 코드 블록을 다이어그램으로 표시
 - `@erd-js/ddl`: Oracle, SQL Server, PostgreSQL, MySQL, SQLite의 DDL 가져오기와 내보내기

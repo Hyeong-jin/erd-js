@@ -8,7 +8,7 @@ import { canvasToolChannel, editorHost } from '../editor/ui-host.js';
 import { attachAreaStrip } from './area-strip.js';
 import { applyTheme, busOf } from './bus.js';
 import { resolveLabels } from './labels.js';
-import { applyLayout, contentWidth, isNarrow, layoutVar } from './layout.js';
+import { applyLayout, contentWidth, hasHostLayout, isNarrow, layoutVar } from './layout.js';
 import { attachHostMenu } from './menu.js';
 import { builtinPart } from './parts.js';
 import { attachPluginHost } from './dialog.js';
@@ -16,7 +16,9 @@ import { attachPluginPanels } from './plugin-panels.js';
 import { attachRegions } from './regions.js';
 import { UI_STYLE_TEXT } from './style.js';
 import { attachViewDock, createGrip } from './view-dock.js';
-import { type FitSink, watchFitInsets, watchToolbarInset } from './view-insets.js';
+import { type FitSink, type FitTools, watchFitInsets, watchToolbarInset } from './view-insets.js';
+import { attachToolDock, toolSide } from './tool-dock.js';
+import { attachWing } from './wing.js';
 import {
   UI_PART_NAMES,
   type UiHandle,
@@ -25,6 +27,11 @@ import {
   type UiSubscribe,
 } from './types.js';
 
+/** 붙박이 배치가 루트에 켜는 안쪽 변수(style.ts). 띄운 배치와 좁은 배치에는 없어서 대체값이 쓰인다 */
+const dock = (name: 'edge' | 'top' | 'bottom', fallback: string): string =>
+  `var(--erd-dock-${name},${fallback})`;
+/** 붙일 때 루트 폭(CSS px)이 이보다 넓으면 오른쪽 날개를 연 채 시작한다 */
+const WING_OPEN = 1000;
 /** 캔버스 호스트 앞에 두는 부품(탭 순서에서 캔버스보다 먼저) */
 const BEFORE_HOST: ReadonlySet<UiPartName> = new Set(['toolbar', 'importExportMenu']);
 /** 캔버스 위에 겹치는 한 층(data-erd-layer="overlay") 안에 두는 부품 */
@@ -34,13 +41,13 @@ const IN_LAYER: ReadonlySet<UiPartName> = new Set(['tooltip', 'inlineEditor', 'c
 // 확대 버튼·미니맵 두 자리는 보기 카드(SPEC-VIEW-001 design.md §3.2) 안 흐름 배치라 위치·쌓임 인라인이 없고 카드가 갖는다(VIEW_CARD_POSITION).
 // 겹침 층 안 자리는 부품이 그릴 때 위치를 정한다
 const SLOT_POSITION: Readonly<Record<UiPartName, string>> = {
-  toolbar: `top:${layoutVar('toolbarTop', '8px')};left:${layoutVar('toolbarLeft', '8px')};right:${layoutVar('toolbarRight', '324px')}`,
+  toolbar: `top:${layoutVar('toolbarTop', dock('edge', '8px'))};left:${layoutVar('toolbarLeft', dock('edge', '8px'))};right:${layoutVar('toolbarRight', dock('edge', '324px'))}`,
   importExportMenu: `top:${layoutVar('menuTop', '48px')};left:${layoutVar('menuLeft', '8px')}`,
-  inspector: `top:${layoutVar('inspectorTop', '8px')};right:${layoutVar('inspectorRight', '8px')};bottom:${layoutVar('inspectorBottom', '256px')}`,
+  inspector: `top:${layoutVar('inspectorTop', dock('top', '8px'))};right:${layoutVar('inspectorRight', dock('edge', '8px'))};bottom:${layoutVar('inspectorBottom', dock('bottom', '256px'))}`,
   zoomButtons: '',
   minimap: '',
   editTools:
-    'left:50%;bottom:calc(var(--erd-area-strip-h, 0px) + 8px);transform:translateX(-50%);z-index:calc(var(--erd-ui-z, 0) + 3)',
+    'left:calc(50% - var(--erd-dock-side, 0px) / 2);bottom:calc(var(--erd-area-strip-h, 0px) + 8px);transform:translateX(-50%);z-index:calc(var(--erd-ui-z, 0) + 3)',
   tooltip: 'left:0;top:0',
   inlineEditor: 'left:0;top:0',
   contextMenu: 'left:0;top:0',
@@ -52,7 +59,7 @@ const IN_VIEW_CARD: ReadonlySet<UiPartName> = new Set(['zoomButtons', 'minimap']
 /** 보기 카드 자리: 지도 칸이 붙으면 미니맵 변수, 아니면(minimap: false) 확대 버튼 변수(design.md §3.2 변수와 자리 장치) */
 const VIEW_CARD_POSITION = (withMap: boolean): string =>
   withMap
-    ? `right:${layoutVar('minimapRight', '8px')};bottom:${layoutVar('minimapBottom', '8px')}`
+    ? `right:${layoutVar('minimapRight', 'calc(var(--erd-dock-side,0px) + var(--erd-tools-card,0px) + 8px)')};bottom:${layoutVar('minimapBottom', '8px')}`
     : `right:${layoutVar('zoomRight', '8px')};bottom:${layoutVar('zoomBottom', layoutVar('minimapBottom', '8px'))}`;
 // @MX:NOTE: [AUTO] 바깥 툴바 자리(design.md §4.1, DD5·DD6): 컨테이너 맨 끝의 흐름 배치. 안쪽 거리 변수와 --erd-ui-z는 쓰지 않는다
 // (컨테이너는 루트 밖일 수 있어 루트 변수를 상속하지 않는다). z-index 2의 쌓임 맥락이 팝업(더 보기·검색 결과·메뉴)을 에디터 자리 위에 그린다
@@ -129,6 +136,7 @@ export function mountUi(editor: ErdEditor, options: UiOptions = {}): UiHandle {
   // (SPEC-UI-003 개정 W4). 부품을 만들기 전에 적는다
   bus.history = options.history ?? null;
   bus.shortcuts = options.shortcuts ?? {};
+  bus.toolbarHide = options.toolbarHide ?? [];
   bus.menuBuiltin = (options.importExportMenu ?? true) === true;
   bus.menuHost = typeof options.importExportMenu === 'function';
   // 비었을 때 숨김이 기본이다(2026-12-09 사용자 결정). 'show'일 때만 선택 없이도 보인다. 내장 속성 패널이 읽는다
@@ -144,7 +152,15 @@ export function mountUi(editor: ErdEditor, options: UiOptions = {}): UiHandle {
   const setNarrow = (narrow: boolean): void => {
     bus.narrow = narrow;
     root.toggleAttribute('data-erd-narrow', narrow);
+    root.toggleAttribute('data-erd-docked', bus.docked && !narrow);
   };
+  // 날개를 여닫는 단추와 아래 탭 띠가 내장 툴바에 딸려 있으므로 내장 툴바가 있을 때만 붙박이다
+  bus.docked =
+    options.arrangement !== 'floating' &&
+    (options.toolbar ?? true) === true &&
+    !hasHostLayout(root);
+  // 붙박이 날개의 속성 탭은 선택이 없으면 "선택 없음"을 보인다
+  if (bus.docked) bus.hideEmptyInspector = false;
   setNarrow(isNarrow(root));
   let lastWidth = contentWidth(root);
 
@@ -166,6 +182,8 @@ export function mountUi(editor: ErdEditor, options: UiOptions = {}): UiHandle {
   let grip: HTMLElement | null = null;
   const mapOn = (options.minimap ?? true) !== false;
   const rowOn = (options.zoomButtons ?? true) !== false;
+  /** 확대 단추를 아래 탭 띠의 오른쪽 끝에 붙인다(내장 툴바가 있어 띠가 생길 때). 카드에는 미니맵만 남는다 */
+  const rowInStrip = bus.docked && rowOn;
   /** 캔버스 호스트 뒤에 넣은 마지막 요소. 다음 자리는 그 뒤에 넣는다 */
   let after: Element = canvasHost;
   let destroyed = false;
@@ -195,6 +213,10 @@ export function mountUi(editor: ErdEditor, options: UiOptions = {}): UiHandle {
         insertAfterHost(layer);
       }
       layer.appendChild(slot);
+    } else if (rowInStrip && part === 'zoomButtons') {
+      slot.setAttribute('data-erd-in-strip', '');
+      if (mapOn) slot.dataset.erdMap = 'true';
+      insertAfterHost(slot);
     } else if (IN_VIEW_CARD.has(part)) {
       // 보기 카드(design.md §3.2): 두 자리 가운데 처음 붙는 것이 만든다. DOM 차례는 막대 → 확대 버튼 → 미니맵(보이는 차례는 CSS order)
       if (!card) {
@@ -203,6 +225,7 @@ export function mountUi(editor: ErdEditor, options: UiOptions = {}): UiHandle {
         card.style.cssText = `position:absolute;${STACK};${VIEW_CARD_POSITION(mapOn)}`;
         if (!mapOn) card.setAttribute('data-erd-no-map', '');
         if (!rowOn) card.setAttribute('data-erd-no-row', '');
+        if (rowInStrip) card.setAttribute('data-erd-map-only', '');
         if (!doc.fullscreenEnabled) card.setAttribute('data-erd-no-fs', '');
         if (mapOn && rowOn) {
           grip = createGrip(doc, bus.labels.viewMove);
@@ -233,6 +256,7 @@ export function mountUi(editor: ErdEditor, options: UiOptions = {}): UiHandle {
     for (const el of inserted) el.remove();
     slots.clear();
     bus.canvasHost = null;
+    bus.docked = false;
     setNarrow(false);
     if (setPosition) root.style.position = previousPosition;
     restoreLayout();
@@ -241,6 +265,7 @@ export function mountUi(editor: ErdEditor, options: UiOptions = {}): UiHandle {
   };
 
   const toolbarOn = (options.toolbar ?? true) !== false;
+  let toolbarBar: HTMLElement | null = null;
   // @MX:NOTE: [AUTO] 붙이는 동안의 여백 알림(위 툴바, 아래 탭 띠·편집 도구 막대)을 모아 붙이기 끝에 setViewInsets 한 번으로 보낸다.
   // 엔진의 처음 한 번 다시 맞춤(SPEC-UI-005 REQ-FIT-004)은 첫 변경 한 번만 쓰므로, 따로 보내면 위쪽만 피해 맞추고 아래 막대에
   // 내용이 붙었다(SPEC-CANVAS-001 2026-12-09 보고). 붙인 뒤의 알림은 곧바로 엔진에 간다
@@ -284,16 +309,44 @@ export function mountUi(editor: ErdEditor, options: UiOptions = {}): UiHandle {
       if (typeof dispose === 'function') disposers.push(dispose);
       // 플러그인 패널 모음(SPEC-PLUGIN-002 §5.2): 속성 패널 자리 안, 부품(내장·교체) 뒤. 꺼진 속성 패널이면 자리가 없어 붙지 않는다
       if (part === 'inspector') disposers.push(attachPluginPanels(slot, editor, subscribe));
+      if (part === 'inspector' && bus.docked)
+        disposers.push(
+          attachWing(
+            slot,
+            root,
+            editor,
+            subscribe,
+            options.wingTabs ?? [],
+            lastWidth >= WING_OPEN,
+            host.readOnly,
+          ),
+        );
       // 루트 안 내장 툴바만 캔버스 위쪽을 덮는 높이를 알린다(SPEC-UI-005 REQ-FIT-007·009). 바깥 툴바·호스트 부품은 덮지 않거나 호스트가 안다
       const bar =
         part === 'toolbar' && !container && option === true
           ? slot.querySelector<HTMLElement>('[data-erd-part="toolbar"]')
           : null;
-      if (bar) disposers.push(watchToolbarInset(bar, canvasHost, insetSink));
+      if (bar) toolbarBar = bar;
       // 호스트 가져오기·내보내기 부품: 메뉴 자리 자신을 "파일" 단추의 팝업으로(호스트 부품이 받은 자리 요소는 그대로, design.md §16.5)
       if (part === 'importExportMenu' && option !== true)
         disposers.push(attachHostMenu(slot, editor));
     }
+    // 그리기 도구 막대의 자리(tool-dock.ts)는 붙박이 배치에서만 고른다
+    const toolBar =
+      options.editTools === undefined || options.editTools === true
+        ? (slots.get('editTools')?.querySelector<HTMLElement>('[data-erd-part="editTools"]') ??
+          null)
+        : null;
+    if (toolBar && bus.docked)
+      disposers.push(
+        attachToolDock(toolBar, root, bus, options.toolPlacement, options.onToolPlacement),
+      );
+    const fitTools: FitTools | undefined = toolBar
+      ? { bar: toolBar, side: () => toolSide(root), moved: bus.toolListeners }
+      : undefined;
+    if (toolbarBar) disposers.push(watchToolbarInset(toolbarBar, canvasHost, insetSink, fitTools));
+    // 속성 패널을 끄면 날개가 없다
+    if (bus.wingToggle && !bus.wing) bus.wingToggle.hidden = true;
     // F6 구역 이동·속성 패널 Escape 복귀(design.md §4.6.1): 부품을 모두 붙인 뒤 에디터 루트에 단다. 떼기는 맨 먼저다.
     // 바깥 툴바면 루트로 올라가지 않는 키를 받으려고 툴바 자리에도 단다(SPEC-UI-002 design.md §4.3)
     // 손잡이 막대 옮기기·붙기·접기(design.md §3.4·§3.6). 부품 뒤에 붙여 해제는 부품보다 먼저다
@@ -301,12 +354,6 @@ export function mountUi(editor: ErdEditor, options: UiOptions = {}): UiHandle {
     // @MX:NOTE: [AUTO] 아래 탭 띠(SPEC-AREA-001 design.md §4.1): 내장 툴바가 붙을 때만(루트 안이든 바깥 컨테이너든) 루트 안 카드 뒤·겹침 층 앞에 둔다.
     // 루트의 data-erd-has-strip이 띠 높이 변수 --erd-area-strip-h(32, 툴바 숨김이면 0)를 켜고, 카드·좁은 속성 패널 아래와 카드 붙기 R이 그 값을 쓴다
     let strip: HTMLElement | null = null;
-    // 아래 편집 도구 막대(SPEC-CANVAS-001 §13): 내장 막대 부품 요소. 띠와 함께 아래 여백 감시 하나가 본다(DC15)
-    const editBar =
-      options.editTools === undefined || options.editTools === true
-        ? (slots.get('editTools')?.querySelector<HTMLElement>('[data-erd-part="editTools"]') ??
-          null)
-        : null;
     if (toolbarOn && (options.toolbar ?? true) === true) {
       const area = attachAreaStrip(canvasHost, editor, host.readOnly);
       // 쌓임은 style.ts 층 차례(고정 패널 3, --erd-ui-z를 바탕으로 더함)가 정한다
@@ -314,21 +361,29 @@ export function mountUi(editor: ErdEditor, options: UiOptions = {}): UiHandle {
       root.insertBefore(strip, (layer as HTMLElement | null) ?? after.nextSibling);
       inserted.push(strip);
       root.setAttribute('data-erd-has-strip', '');
-      disposers.push(area.dispose, () => root.removeAttribute('data-erd-has-strip'));
+      root.toggleAttribute('data-erd-row-in-strip', rowInStrip);
+      disposers.push(area.dispose, () => {
+        root.removeAttribute('data-erd-has-strip');
+        root.removeAttribute('data-erd-row-in-strip');
+      });
     }
     // @MX:NOTE: [AUTO] 맞춤 여백 감시 하나(K26 — SPEC-CANVAS-001 run, SPEC-UI-005 결정 2 개정): 아래 막대(띠·편집 도구 막대), 보기 카드(미니맵·확대 단추),
     // 보이는 속성 패널을 피해 처음 맞춤·fitAll이 내용을 놓는다. 숨거나 접힌 부품은 없음으로 친다
     const partOf = (part: UiPartName): HTMLElement | null =>
       slots.get(part)?.querySelector<HTMLElement>(`[data-erd-part="${part}"]`) ?? null;
-    const bars = [strip, editBar].filter((e): e is HTMLElement => e !== null);
+    const bars = strip ? [strip] : [];
     // 손잡이 막대도 카드의 일부다: 미니맵 위 16 px 띠 밑에 내용이 숨지 않게 함께 피한다(부품이 숨으면 막대도 숨는다)
     const cardParts = [grip, partOf('minimap'), partOf('zoomButtons')].filter(
       (e): e is HTMLElement => e !== null,
     );
-    const panel = partOf('inspector');
-    if (bars.length > 0 || cardParts.length > 0 || panel)
+    const panel = bus.docked ? (slots.get('inspector') ?? null) : partOf('inspector');
+    if (bars.length > 0 || cardParts.length > 0 || panel || fitTools)
       disposers.push(
-        watchFitInsets({ bars, card: cardParts, inspector: panel }, canvasHost, insetSink),
+        watchFitInsets(
+          { bars, tools: fitTools ?? null, card: cardParts, inspector: panel },
+          canvasHost,
+          insetSink,
+        ),
       );
     // 모은 여백을 한 번에(바뀐 값이 없으면 부르지 않는다, REQ-FIT-008)
     const mountInsets = pendingInsets;
@@ -375,7 +430,7 @@ export function mountUi(editor: ErdEditor, options: UiOptions = {}): UiHandle {
           applyTheme(el, editor);
       }
       for (const slot of slots.values()) {
-        if (slot.hasAttribute('data-erd-host-menu')) applyTheme(slot, editor);
+        if (slot.matches('[data-erd-host-menu],[data-erd-wing]')) applyTheme(slot, editor);
         for (const el of slot.querySelectorAll<HTMLElement>(
           '[data-erd-part],[data-erd-pop],[data-erd-plugin-panels]',
         )) {

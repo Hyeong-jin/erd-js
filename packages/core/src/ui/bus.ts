@@ -3,8 +3,9 @@
 // 엔진 공개 API가 아니다. 호스트 부품은 공개 API와 상태 구독 함수만 받는다(REQ-UI-001).
 import type { CellField, EditTransaction, ErdEditor } from '../editor/types.js';
 import type { KeymapOverrides } from '../interaction/shortcuts.js';
+import type { IconName } from './icons.js';
 import { LABELS, type UiLabels } from './labels.js';
-import type { UiHistory } from './types.js';
+import type { UiHistory, UiToolbarGroup, UiToolPlacement, UiWingTab } from './types.js';
 
 export interface InlineEditorOpen {
   /** 닫힐 때(Enter·Escape) DOM 초점을 돌려줄 요소를 고른다. 없거나 문서에서 빠졌으면 돌려주지 않는다 */
@@ -47,6 +48,8 @@ export interface UiBus {
   closeMenu: (() => void) | null;
   /** 관계 테이블 목록을 연다(SPEC-REL-001 REQ-REL-017). 메뉴가 부르고 connectrequest 알림에도 열린다 */
   openConnectList: ((request: ConnectListRequest) => void) | null;
+  /** 캔버스 메뉴를 그 요소에 연다(x·y는 캔버스 호스트 안 점). 메뉴가 없거나 읽기 전용이면 null */
+  openContextMenu: ((id: string | null, x: number, y: number) => void) | null;
   /** 주제 영역 띠: 지금 탭의 테이블 목록(넣기·빼기)을 연다. 캔버스 빈 곳 메뉴가 부르고, 닫으면 DOM 초점이 캔버스 호스트로 간다 */
   openAreaTables: (() => void) | null;
   /**
@@ -84,6 +87,26 @@ export interface UiBus {
    * 좁은 배치(SPEC-EDIT-001 REQ-EDIT-018·019): 루트가 좁은가(mountUi가 부품을 만들기 전에 넣고 루트 폭이 바뀔 때 고친다). 바뀌면 narrowListeners를 부른다
    */
   narrow: boolean;
+  /** 붙박이 배치(옵션 arrangement): 도구 줄·속성 패널·아래 줄이 가장자리에 붙는다. mountUi가 부품을 만들기 전에 정하고 그 뒤로 바꾸지 않는다 */
+  docked: boolean;
+  /** 호스트가 뺀 툴바 묶음(옵션 toolbarHide) */
+  toolbarHide: readonly UiToolbarGroup[];
+  /** 오른쪽 날개(wing.ts). 붙박이 배치이고 속성 패널 자리가 있을 때만 있다 */
+  wing: {
+    readonly show: (id: string) => boolean;
+    readonly toggle: () => void;
+    /** 탭을 더하고 떼는 함수를 돌려준다. mark를 주면 툴바에도 여닫는 단추를 둔다 */
+    readonly add: (tab: UiWingTab, mark?: IconName) => () => void;
+  } | null;
+  /** 날개를 여닫는 툴바 단추 */
+  wingToggle: HTMLElement | null;
+  /** 그리기 도구 막대의 자리(tool-dock.ts). 붙박이 배치이고 내장 막대가 있을 때만 있다 */
+  tools: {
+    readonly get: () => UiToolPlacement;
+    readonly set: (placement: UiToolPlacement) => void;
+  } | null;
+  /** 도구 막대의 자리가 바뀌었다(화면 맞춤 여백과 보기 카드가 다시 잰다) */
+  readonly toolListeners: Set<() => void>;
   readonly narrowListeners: Set<() => void>;
   /**
    * 보기 카드 접기(SPEC-VIEW-001 design.md §3.4). 지도와 줄이 함께 붙어 손잡이 막대가 있을 때 mountUi가 넣고 뗄 때 비운다.
@@ -115,6 +138,7 @@ export function busOf(editor: ErdEditor): UiBus {
       toggleMenu: null,
       closeMenu: null,
       openConnectList: null,
+      openContextMenu: null,
       openAreaTables: null,
       inspectorEntry: null,
       themeListeners: new Set(),
@@ -125,6 +149,12 @@ export function busOf(editor: ErdEditor): UiBus {
       menuHost: false,
       hideEmptyInspector: false,
       narrow: false,
+      docked: false,
+      toolbarHide: [],
+      wing: null,
+      wingToggle: null,
+      tools: null,
+      toolListeners: new Set(),
       narrowListeners: new Set(),
       viewFold: null,
       viewListeners: new Set(),

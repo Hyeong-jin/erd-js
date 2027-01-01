@@ -79,9 +79,7 @@ test('[F-61] 메모 카드 — 채움·테두리 굵기·점선·색·글 크기
   await press(page, swatch(page, 'fill', 'blue'));
   await press(page, choice(page, 'borderWidth', '2'));
   await press(page, swatch(page, 'textColor', 'red'));
-  // 글자 꾸밈 팝업의 기울임
-  await field(page, 'textStyle').locator('[data-field="textStyle"]').click();
-  await press(page, inspector(page).locator('[data-erd-text-style-menu] [data-style="italic"]'));
+  await press(page, inspector(page).locator('[data-erd-text-style] [data-field="italic"]'));
   const before = await steps(page);
   await field(page, 'locked').locator('input[type="checkbox"]').check();
   await frames(page);
@@ -146,10 +144,9 @@ test('[F-63] 글자 카드 — 글 크기·색·글자 꾸밈·층·잠금(채�
   for (const f of ['fontSize', 'textColor', 'textStyle', 'layer', 'locked'])
     expect(names).toContain(f);
   for (const f of ['fill', 'borderWidth', 'color', 'shape']) expect(names).not.toContain(f);
-  await field(page, 'textStyle').locator('[data-field="textStyle"]').click();
-  await press(page, inspector(page).locator('[data-erd-text-style-menu] [data-align="left"]'));
+  await press(page, inspector(page).locator('[data-erd-text-style] [data-value="left"]'));
   const before = await steps(page);
-  await field(page, 'layer').locator('select').selectOption('back');
+  await field(page, 'layer').locator('[data-value="back"]').click();
   await frames(page);
   expect(await steps(page)).toBe(before + 1);
   expect(await objectOf(page, 'text_1')).toMatchObject({ align: 'left', layer: 'back' });

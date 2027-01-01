@@ -61,19 +61,21 @@ import { canvasTextColor } from '../render/render-data/canvas-objects.js';
 import { resolveTheme, type ThemeTokens } from '../render/theme.js';
 import { editorHost } from '../editor/ui-host.js';
 import { addColumn, focusKeepingView } from './add-column.js';
+import { ROWS } from './area-list.js';
 import { createFrameBatch } from './batch.js';
 import { applyTheme, busOf } from './bus.js';
 import {
+  COLOR_PRESETS,
   colorSwatches,
   nameSwatches,
   normalizeHex,
-  roving,
   type ColorSwatches,
   type NameSwatches,
 } from './color-picker.js';
 import {
   button,
   el,
+  iconButton,
   infoIcon,
   isComposingKey,
   modified,
@@ -81,6 +83,7 @@ import {
   warningIcon,
   wrapIndex,
 } from './dom.js';
+import { groupSelection } from './edit-tools.js';
 import { icon, type IconName } from './icons.js';
 import { isManyToMany, junctionCommand } from './junction.js';
 import type { UiLabels } from './labels.js';
@@ -95,6 +98,7 @@ import {
   type Table,
 } from './model.js';
 import { foldCommand, isFoldedNow } from '../model/fold.js';
+import { emptyBlock, eraseButton, iconAction, startRow } from './panel-actions.js';
 import { createPluginSections } from './plugin-sections.js';
 import type { UiPartFactory } from './types.js';
 
@@ -118,6 +122,8 @@ interface Binding {
   readonly extraDescribedBy: string[];
   /** 값을 맞추기 전에 모델로 다시 맞출 것(선택 항목 목록·자리표시, SPEC-DB-001 §6.4) */
   refresh?: (ref: ElementRef) => void;
+  /** 선택 목록 대신 보이는 단추 줄(segmented): 값을 맞춘 뒤 눌림을 맞추고, 설명·오류 연결도 이 묶음에 단다 */
+  face?: { readonly node: HTMLElement; readonly show: (value: string) => void };
 }
 
 /** 아이콘 단추 줄의 항목 하나(K33): 값, 이름(aria-label·title), 아이콘. face가 있으면 아이콘 대신 그 요소를 단추 속에 넣는다 */
@@ -125,6 +131,7 @@ interface Choice {
   readonly value: string;
   readonly label: string;
   readonly icon?: IconName;
+  readonly text?: string;
   readonly face?: (doc: Document) => HTMLElement;
 }
 
@@ -154,13 +161,23 @@ const idOf = (ref: ElementRef): string =>
           ? ref.group.id
           : ref.object.id;
 
-const cardinality = (r: Relationship): string => `${r.parentCardinality} : ${r.childCardinality}`;
+const CARDINALITY_TEXT: Readonly<Record<string, string>> = {
+  one: '1',
+  zeroOrOne: '0..1',
+  zeroOrMany: '0..N',
+  oneOrMany: '1..N',
+};
+const cardinality = (r: Relationship): string =>
+  [r.parentCardinality, r.childCardinality].map((c) => CARDINALITY_TEXT[c] ?? c).join(' : ');
 
-/** 관계 한쪽 끝의 글자 "테이블(컬럼, …)"(물리명, SPEC-REL-001 REQ-REL-013 알림·REQ-REL-018 요약 줄) */
+/** 관계 한쪽 끝의 글자 "테이블(컬럼, …)"(논리명, 없으면 물리명. SPEC-REL-001 REQ-REL-013 알림·REQ-REL-018 요약 줄) */
 function endText(schema: Schema, tableId: string, columnIds: readonly string[]): string {
   const t = schema.tables.find((x) => x.id === tableId);
-  const names = columnIds.map((id) => t?.columns.find((c) => c.id === id)?.physicalName ?? id);
-  return `${t?.physicalName ?? tableId}(${names.join(', ')})`;
+  const names = columnIds.map((id) => {
+    const c = t?.columns.find((x) => x.id === id);
+    return c ? shownName(c) : id;
+  });
+  return `${t ? shownName(t) : tableId}(${names.join(', ')})`;
 }
 
 /** 관계 요약 "부모(컬럼) → 자식(컬럼)" */
@@ -307,8 +324,10 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
     if (!b.error.hidden) ids.push(b.error.id);
     if (cascadeNote && cascadeNote.dataset.erdFor === b.input.dataset.field)
       ids.push(cascadeNote.id);
-    if (ids.length > 0) b.input.setAttribute('aria-describedby', ids.join(' '));
-    else b.input.removeAttribute('aria-describedby');
+    for (const node of b.face ? [b.input, b.face.node] : [b.input]) {
+      if (ids.length > 0) node.setAttribute('aria-describedby', ids.join(' '));
+      else node.removeAttribute('aria-describedby');
+    }
   };
   const setValue = (b: Binding, ref: ElementRef): void => {
     b.refresh?.(ref);
@@ -318,6 +337,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
     else if (b.input instanceof HTMLInputElement && b.input.type === 'checkbox')
       b.input.checked = v === true;
     else b.input.value = String(v);
+    b.face?.show(String(v));
   };
   const showError = (b: Binding, message: string | null): void => {
     if (message === null) {
@@ -510,8 +530,14 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
         return hex === null ? L.colorInvalid : set(hex);
       },
       [],
-      (r) => swatches?.show(read(r)),
+      (r) => {
+        const now = read(r);
+        swatches?.show(now);
+        if (now && !(COLOR_PRESETS as readonly string[]).includes(normalizeHex(now) ?? now))
+          wrap.toggleAttribute('data-erd-open', true);
+      },
     );
+    wrap.setAttribute('data-erd-color', '');
     const b = bindings[bindings.length - 1] as Binding;
     swatches = colorSwatches(
       doc,
@@ -522,8 +548,47 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       },
       readOnly,
     );
-    wrap.querySelector('label')?.after(swatches.node);
+    swatches.node
+      .querySelector('[data-erd-swatch="custom"]')
+      ?.addEventListener('click', () => wrap.toggleAttribute('data-erd-open', true));
+    wrap.prepend(swatches.node);
     return wrap;
+  };
+
+  /** 접기 스위치(테이블·그룹): 접힘은 지금 탭에만 적용된다 */
+  const foldField = (kind: 'table' | 'group', id: string): HTMLElement => {
+    const wrap = field(
+      L.collapsed,
+      'collapsed',
+      'checkbox',
+      (r) =>
+        r.kind === 'table'
+          ? isFoldedNow(readModel(editor), 'table', r.table)
+          : r.kind === 'group' && isFoldedNow(readModel(editor), 'group', r.group),
+      (v) => foldCommand(readModel(editor), kind, id, v === true),
+    );
+    wrap.querySelector('input')?.before(el(doc, 'small', {}, L.collapsedHint));
+    return wrap;
+  };
+  /** 지우기 단추(빨간 테두리, 휴지통 아이콘) */
+  const dangerButton = (label: string, command: () => Command): HTMLButtonElement =>
+    iconAction(doc, label, 'trash', () => void editor.execute(command()), {
+      'data-erd-danger': true,
+    });
+
+  /** 누르면 그 요소로 가는 목록 줄: 색 점, 이름, 오른쪽 작은 글자 */
+  const itemRow = (id: string, name: string, note: string, color?: string): HTMLElement => {
+    const b = el(doc, 'button', { type: 'button' });
+    b.addEventListener('click', () => editor.focusElement(id));
+    const dot = el(doc, 'i');
+    if (color) dot.style.background = color;
+    b.append(
+      dot,
+      el(doc, 'span', { 'data-erd-name': true }, name),
+      ' ',
+      el(doc, 'small', {}, note),
+    );
+    return b;
   };
 
   // ── 카드 배치 도우미 (SPEC-UI-003 design.md §7.1) ─────────────────────────────
@@ -542,7 +607,8 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
     return box;
   };
   /** 섹션 제목과 같은 이름표는 화면에서 숨기고 접근 이름으로만 남긴다(기본값·설명·그룹 제목) */
-  const quiet = (wrap: HTMLElement): HTMLElement => {
+  const quiet = (wrap: HTMLElement, hint = ''): HTMLElement => {
+    if (hint && !readOnly) wrap.querySelector('input, textarea')?.setAttribute('placeholder', hint);
     wrap
       .querySelector('label > span, [data-erd-choice-row] > span')
       ?.setAttribute('data-erd-sr', '');
@@ -562,6 +628,22 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       groupId: ref.group.id,
       set: patch,
     });
+    // 소속 테이블: 누르면 그 테이블로 간다. 줄 수는 테이블 목록과 같은 상한까지
+    const members = section('members', L.sectionMembers);
+    const rows = el(doc, 'div', { 'data-erd-members': true });
+    members.append(rows);
+    refreshers.push((schema) => {
+      const tables = schema.tables.filter((t) => t.groupId === ref.group.id);
+      members.hidden = tables.length === 0;
+      const at = [...rows.children].indexOf(doc.activeElement as Element);
+      rows.replaceChildren(
+        ...tables.slice(0, ROWS).map((t) => {
+          return itemRow(t.id, shownName(t), `${L.column} ${t.columns.length}`, t.color);
+        }),
+      );
+      if (tables.length > ROWS) rows.append(el(doc, 'small', {}, `+${tables.length - ROWS}`));
+      if (at >= 0) (rows.children[at] as HTMLElement | undefined)?.focus();
+    });
     return [
       section(
         'title',
@@ -575,13 +657,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
             (v) => set({ name: String(v) }),
           ),
         ),
-        field(
-          L.collapsed,
-          'collapsed',
-          'checkbox',
-          (r) => isFoldedNow(readModel(editor), 'group', g(r)),
-          (v) => foldCommand(readModel(editor), 'group', ref.group.id, v === true),
-        ),
+        foldField('group', ref.group.id),
       ),
       section(
         'color',
@@ -601,6 +677,16 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
           L.fillColor,
         ),
       ),
+      members,
+      ...(readOnly
+        ? []
+        : [
+            section(
+              'end',
+              null,
+              dangerButton(L.deleteGroup, () => ({ type: 'removeGroup', groupId: ref.group.id })),
+            ),
+          ]),
     ];
   };
 
@@ -632,6 +718,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
     },
   ): HTMLElement => {
     let swatches: NameSwatches | null = null;
+    const now = el(doc, 'small', { 'aria-hidden': 'true' });
     const wrap = field(
       label,
       name,
@@ -648,6 +735,8 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       [],
       (r) => {
         swatches?.show(read(r) ?? none.unset);
+        now.textContent =
+          swatches?.node.querySelector<HTMLElement>('[aria-pressed="true"]')?.title ?? '';
         const palette = editor.getTheme() === 'dark' ? DARK_PALETTE : LIGHT_PALETTE;
         swatches?.paint(palette[role].map(rgbCss));
         if (none.defaultColor) swatches?.paintDefault(rgbCss(none.defaultColor(r)));
@@ -669,157 +758,89 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       { noneValue: none.value, noNone: none.label === undefined, defaultLabel: none.defaultLabel },
     );
     if (readOnly) for (const s of swatches.node.querySelectorAll('button')) s.disabled = true;
-    wrap.querySelector('label')?.after(swatches.node);
+    wrap.setAttribute('data-erd-color', '');
+    wrap.setAttribute('data-erd-open', '');
+    b.input.setAttribute('placeholder', L.colorHint);
+    wrap.prepend(now, swatches.node);
     return wrap;
   };
 
-  // @MX:NOTE: [AUTO] 글자 꾸밈 줄(SPEC-CANVAS-001 K32): 예전 굵게·기울임·맞춤 세 줄과 같은 명령을 낸다(누름 하나 = updateCanvasObject 하나).
-  // 팝업은 열어 둔 채 누를 때마다 모델을 다시 읽고, 다시 그리기(refreshers)에도 맞춘다. 패널은 물건 하나만 보이므로 섞임 상태는 없다
-  /**
-   * 글자 꾸밈 한 줄: 단추 겉은 지금 상태(B·I 켜짐, 맞춤 아이콘), 누르면(Enter·Space·ArrowDown도) 가로 한 줄 팝업
-   * [굵게] [기울임] | [왼쪽] [가운데] [오른쪽]. ←·→·Home·End로 옮기고 Escape는 닫고 단추로 초점, 바깥 누름·단추 다시 누름도 닫는다
-   */
-  const textStyleField = (set: (patch: CanvasObjectPatch) => Command): HTMLElement => {
-    const owner = shownId;
-    const objectOf = (): CanvasBoxObject | null => {
-      const ref = owner === null ? null : findElement(readModel(editor), owner);
-      return ref?.kind === 'canvasObject' ? (ref.object as CanvasBoxObject) : null;
-    };
-    const wrap = el(doc, 'div', { 'data-erd-field': 'textStyle' });
-    const face = el(doc, 'button', {
-      type: 'button',
-      'data-field': 'textStyle',
-      'aria-haspopup': 'true',
-      'aria-expanded': 'false',
-      'aria-label': L.objectTextStyle,
-      title: L.objectTextStyle,
-      disabled: readOnly,
+  /** 하나 고르기 단추 줄(radiogroup): 누르거나 방향키로 옮기면 pick. show가 눌림과 Tab 자리를 맞춘다(값이 없으면 첫 단추) */
+  const radios = (label: string, choices: readonly Choice[], pick: (value: string) => void) => {
+    const group = el(doc, 'div', {
+      role: 'radiogroup',
+      'aria-label': label,
+      'data-erd-choices': true,
     });
-    const faceBold = el(doc, 'span', { 'data-erd-face': 'bold', 'aria-hidden': 'true' }, 'B');
-    const faceItalic = el(doc, 'span', { 'data-erd-face': 'italic', 'aria-hidden': 'true' }, 'I');
-    face.append(faceBold, faceItalic, icon(doc, 'align-left'));
-    const row = el(doc, 'label', {});
-    row.append(el(doc, 'span', {}, L.objectTextStyle), face);
-    const menu = el(doc, 'div', {
-      role: 'toolbar',
-      'aria-label': L.objectTextStyle,
-      'aria-orientation': 'horizontal',
-      'data-erd-pop': true,
-      'data-erd-panel': true,
-      'data-erd-text-style-menu': true,
-    });
-    menu.hidden = true;
-
-    /** 누름 하나 = 명령 하나, 그 뒤 다시 읽는다 */
-    const press = (patch: (o: CanvasBoxObject) => CanvasObjectPatch): void => {
-      const o = objectOf();
-      if (readOnly || !o) return;
-      editor.execute(set(patch(o)));
-      sync();
-    };
-    const flag = (name: 'bold' | 'italic', label: string, text: string): HTMLButtonElement => {
+    const buttons = choices.map((c) => {
       const b = el(
         doc,
         'button',
         {
           type: 'button',
-          'data-style': name,
-          'aria-label': label,
-          title: label,
-          'aria-pressed': 'false',
+          role: 'radio',
+          'aria-checked': 'false',
+          'aria-label': c.label,
+          title: c.text === undefined ? c.label : undefined,
+          'data-value': c.value,
+          tabindex: -1,
+          disabled: readOnly,
         },
-        text,
+        c.text,
       );
-      b.addEventListener('click', () =>
-        press((o) => ({ [name]: o[name] === true ? undefined : true })),
-      );
-      return b;
-    };
-    const ALIGNS: readonly (readonly [CanvasAlign, string, IconName])[] = [
-      ['left', L.alignLeft, 'align-left'],
-      ['center', L.alignCenter, 'align-center'],
-      ['right', L.alignRight, 'align-right'],
-    ];
-    const aligns = ALIGNS.map(([align, label, iconName]) => {
-      const b = el(doc, 'button', {
-        type: 'button',
-        'data-align': align,
-        'aria-label': label,
-        title: label,
-        'aria-pressed': 'false',
-      });
-      b.append(icon(doc, iconName));
-      b.addEventListener('click', () => press(() => ({ align })));
+      if (c.face) b.append(c.face(doc));
+      else if (c.icon) b.append(icon(doc, c.icon));
+      b.addEventListener('click', () => pick(c.value));
       return b;
     });
-    const bold = flag('bold', L.styleBold, 'B');
-    const italic = flag('italic', L.styleItalic, 'I');
-    const items = [bold, italic, ...aligns];
-    menu.append(
-      bold,
-      italic,
-      el(doc, 'div', { role: 'separator', 'aria-orientation': 'vertical' }),
-      ...aligns,
-    );
-    const stops = roving(doc, menu, items, false);
-    wrap.append(row, menu);
-
-    /** 단추 겉과 팝업 눌림을 모델에 맞춘다 */
-    const sync = (): void => {
-      const o = objectOf();
-      if (!o) return;
-      const align = canvasAlignOf(o);
-      faceBold.setAttribute('data-on', String(o.bold === true));
-      faceItalic.setAttribute('data-on', String(o.italic === true));
-      const shown = face.querySelector('svg[data-erd-icon]');
-      if (shown?.getAttribute('data-erd-icon') !== `align-${align}`)
-        shown?.replaceWith(icon(doc, `align-${align}`));
-      bold.setAttribute('aria-pressed', String(o.bold === true));
-      italic.setAttribute('aria-pressed', String(o.italic === true));
-      aligns.forEach((b, i) => b.setAttribute('aria-pressed', String(ALIGNS[i]?.[0] === align)));
-    };
-    const open = (): void => {
-      menu.hidden = false;
-      face.setAttribute('aria-expanded', 'true');
-      applyTheme(menu, editor);
-      stops.set(bold);
-      bold.focus();
-    };
-    const close = (refocus: boolean): void => {
-      if (menu.hidden) return;
-      menu.hidden = true;
-      face.setAttribute('aria-expanded', 'false');
-      if (refocus) face.focus();
-    };
-    face.addEventListener('click', (event) => {
-      // 줄(label) 안의 단추라 이름 글자를 눌러도 여기로 온다
+    group.append(...buttons);
+    group.addEventListener('keydown', (event) => {
+      const at = buttons.indexOf(doc.activeElement as HTMLButtonElement);
+      if (at < 0 || isComposingKey(event, false)) return;
+      const to = wrapIndex(event.key, at, buttons.length, 'x');
+      if (to < 0) return;
       event.preventDefault();
-      if (menu.hidden) open();
-      else close(false);
+      const next = buttons[to] as HTMLButtonElement;
+      next.focus();
+      pick(next.dataset.value as string);
     });
-    face.addEventListener('keydown', (event) => {
-      if (event.key !== 'ArrowDown' || isComposingKey(event, false) || readOnly) return;
-      event.preventDefault();
-      if (menu.hidden) open();
-    });
-    menu.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || isComposingKey(event, false)) return;
-      // 막아서 속성 패널 Escape(캔버스로 돌아가기, regions.ts)가 받지 않게 한다
-      event.preventDefault();
-      event.stopPropagation();
-      close(true);
-    });
-    // 바깥 누름은 닫는다. 다시 그리기로 줄이 문서에서 빠지면 스스로 뗀다
-    const onPointerDown = (event: Event): void => {
-      if (!wrap.isConnected) {
-        doc.removeEventListener('pointerdown', onPointerDown, true);
-        return;
+    const show = (value: string): void => {
+      const now = buttons.find((b) => b.dataset.value === value);
+      for (const b of buttons) {
+        b.setAttribute('aria-checked', String(b === now));
+        b.tabIndex = b === (now ?? buttons[0]) ? 0 : -1;
       }
-      const target = event.target as Node | null;
-      if (target && !menu.contains(target) && !face.contains(target)) close(false);
     };
-    doc.addEventListener('pointerdown', onPointerDown, true);
-    refreshers.push(sync);
+    return { group, show };
+  };
+  /**
+   * 선택 목록 칸을 단추 줄로 보인다. 목록은 숨긴 채 값·확정(commit)·오류·연쇄 표시를 그대로 맡고, 단추는 목록 값을 바꿔 확정한다.
+   * 이름표의 보이는 글자는 short로 줄이고 접근 이름은 원래 이름을 쓴다
+   */
+  const segmented = (wrap: HTMLElement, short: string): HTMLElement => {
+    const b = bindings.find((x) => wrap.contains(x.input)) as Binding;
+    const select = b.input as HTMLSelectElement;
+    const name = wrap.querySelector('label > span') as HTMLElement;
+    const { group, show } = radios(
+      name.textContent ?? '',
+      [...select.options].map((o) => ({ value: o.value, label: o.text, text: o.text })),
+      (value) => {
+        select.value = value;
+        commit(b);
+        show(select.value);
+      },
+    );
+    select.hidden = true;
+    name.textContent = short;
+    wrap.querySelector('label')?.after(group);
+    b.face = { node: group, show };
+    return wrap;
+  };
+  /** 섹션 제목이 이미 말한 낱말을 이름표에서 뺀다(접근 이름은 원래 이름 그대로) */
+  const short = (wrap: HTMLElement, text: string): HTMLElement => {
+    const name = wrap.querySelector('label > span') as HTMLElement;
+    wrap.querySelector('input')?.setAttribute('aria-label', name.textContent ?? '');
+    name.textContent = text;
     return wrap;
   };
 
@@ -838,43 +859,15 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       const ref = owner === null ? null : findElement(readModel(editor), owner);
       return ref?.kind === 'canvasObject' ? (ref.object as CanvasBoxObject) : null;
     };
-    const group = el(doc, 'div', {
-      role: 'radiogroup',
-      'aria-label': label,
-      'data-erd-choices': true,
-    });
-    const buttons = choices.map((c) => {
-      const b = el(doc, 'button', {
-        type: 'button',
-        role: 'radio',
-        'aria-checked': 'false',
-        'aria-label': c.label,
-        title: c.label,
-        'data-value': c.value,
-        tabindex: -1,
-        disabled: readOnly,
-      });
-      b.append(c.face ? c.face(doc) : icon(doc, c.icon as IconName));
-      b.addEventListener('click', () => pick(c.value));
-      return b;
-    });
-    group.append(...buttons);
+    const { group, show } = radios(label, choices, (value) => pick(value));
     const row = el(doc, 'div', { 'data-erd-choice-row': true });
     row.append(el(doc, 'span', {}, label), group);
     const wrap = el(doc, 'div', { 'data-erd-field': name });
     wrap.append(row);
 
-    /** 눌림과 Tab 자리를 모델에 맞춘다(지금 값이 없으면 첫 단추가 Tab 자리) */
     const sync = (): void => {
       const o = objectOf();
-      if (!o) return;
-      const value = read(o);
-      for (const b of buttons) {
-        const on = b.dataset.value === value;
-        b.setAttribute('aria-checked', String(on));
-        b.tabIndex = on ? 0 : -1;
-      }
-      if (!buttons.some((b) => b.tabIndex === 0) && buttons[0]) buttons[0].tabIndex = 0;
+      if (o) show(read(o));
     };
     const pick = (value: string): void => {
       const o = objectOf();
@@ -882,24 +875,54 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       if (read(o) !== value) editor.execute(command(value));
       sync();
     };
-    group.addEventListener('keydown', (event) => {
-      const at = buttons.indexOf(doc.activeElement as HTMLButtonElement);
-      if (at < 0 || isComposingKey(event, false)) return;
-      const to = wrapIndex(event.key, at, buttons.length, 'x');
-      if (to < 0) return;
-      event.preventDefault();
-      const next = buttons[to] as HTMLButtonElement;
-      next.focus();
-      pick(next.dataset.value as string);
-    });
     sync();
     refreshers.push(sync);
     return wrap;
   };
 
+  /** 글자 꾸밈 한 줄(2027-01-01 시안, 예전 K32 팝업을 펼침): [굵게·기울임] 누름 단추와 [왼쪽·가운데·오른쪽] 고르기. 누름 하나 = 명령 하나 */
+  const textStyleField = (set: (patch: CanvasObjectPatch) => Command): HTMLElement => {
+    const wrap = iconChoiceField(
+      L.objectTextStyle,
+      'textStyle',
+      canvasAlignOf,
+      (align) => set({ align: align as CanvasAlign }),
+      [
+        { value: 'left', label: L.alignLeft, icon: 'align-left' },
+        { value: 'center', label: L.alignCenter, icon: 'align-center' },
+        { value: 'right', label: L.alignRight, icon: 'align-right' },
+      ],
+    );
+    const flags = el(doc, 'div', {
+      role: 'group',
+      'aria-label': L.objectTextStyle,
+      'data-erd-choices': true,
+    });
+    for (const [name, label, text] of [
+      ['bold', L.styleBold, 'B'],
+      ['italic', L.styleItalic, 'I'],
+    ] as const) {
+      const toggle = field(
+        label,
+        name,
+        'toggle',
+        (r) => r.kind === 'canvasObject' && (r.object as CanvasBoxObject)[name] === true,
+        (v) => set({ [name]: v === true ? true : undefined }),
+      ).firstElementChild as HTMLElement;
+      toggle.textContent = text;
+      toggle.title = label;
+      flags.append(toggle);
+    }
+    const aligns = wrap.querySelector('[role="radiogroup"]') as HTMLElement;
+    const both = el(doc, 'div', { 'data-erd-text-style': true });
+    aligns.replaceWith(both);
+    both.append(flags, aligns);
+    return wrap;
+  };
+
   /** 굵기 단추 항목(값이 클수록 굵은 아이콘). none이 있으면 맨 앞에 "없음"(빈 값) */
   const widthChoices = (label: string, none?: string): Choice[] => [
-    ...(none === undefined ? [] : [{ value: '', label: none, icon: 'width-none' as const }]),
+    ...(none === undefined ? [] : [{ value: '', label: none, text: L.objectBorderNone }]),
     ...CANVAS_BORDER_WIDTHS.map((w) => ({
       value: String(w),
       label: `${label} ${w}`,
@@ -911,15 +934,17 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
     read: (o: CanvasBoxObject) => boolean | undefined,
     set: (patch: CanvasObjectPatch) => Command,
   ) =>
-    iconChoiceField(
-      L.objectDashed,
-      'dashed',
-      (o) => (read(o) === true ? 'dashed' : 'solid'),
-      (v) => set({ dashed: v === 'dashed' ? true : undefined }),
-      [
-        { value: 'solid', label: L.objectSolid, icon: 'stroke-solid' },
-        { value: 'dashed', label: L.objectDashed, icon: 'stroke-dashed' },
-      ],
+    quiet(
+      iconChoiceField(
+        L.objectDashed,
+        'dashed',
+        (o) => (read(o) === true ? 'dashed' : 'solid'),
+        (v) => set({ dashed: v === 'dashed' ? true : undefined }),
+        [
+          { value: 'solid', label: L.objectSolid, text: L.objectSolid },
+          { value: 'dashed', label: L.objectDashed, text: L.objectDashed },
+        ],
+      ),
     );
 
   // @MX:NOTE: [AUTO] 캔버스 물건 카드(SPEC-CANVAS-001 REQ-CAN-019, design.md §13.5): 칸 하나의 확정 = updateCanvasObject 명령 하나.
@@ -943,19 +968,22 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       set: patch,
     });
     const kind = ref.object.kind;
-    const arrange = (): HTMLElement =>
+    const arrange = (): HTMLElement[] => [
       section(
         'layer',
         L.sectionArrange,
-        field(
+        segmented(
+          field(
+            L.objectLayer,
+            'layer',
+            'select',
+            (r) => canvasLayerOf(o(r)),
+            (v) => set({ layer: v as CanvasLayer }),
+            ['front', 'back'],
+            undefined,
+            [L.layerFront, L.layerBack],
+          ),
           L.objectLayer,
-          'layer',
-          'select',
-          (r) => canvasLayerOf(o(r)),
-          (v) => set({ layer: v as CanvasLayer }),
-          ['front', 'back'],
-          undefined,
-          [L.layerFront, L.layerBack],
         ),
         field(
           L.objectLocked,
@@ -964,7 +992,20 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
           (r) => o(r).locked === true,
           (v) => set({ locked: v === true ? true : undefined }),
         ),
-      );
+      ),
+      ...(readOnly
+        ? []
+        : [
+            section(
+              'end',
+              null,
+              dangerButton(L.menuDelete, () => ({
+                type: 'removeCanvasObject',
+                objectId: ref.object.id,
+              })),
+            ),
+          ]),
+    ];
     if (kind === 'line') {
       const ln = (r: ElementRef) =>
         (r as Extract<ElementRef, { kind: 'canvasObject' }>).object as CanvasLineObject;
@@ -1014,7 +1055,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
             },
           ),
         ),
-        arrange(),
+        ...arrange(),
       ];
     }
     const out: HTMLElement[] = [];
@@ -1133,7 +1174,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
         ),
         textStyleField(set),
       ),
-      arrange(),
+      ...arrange(),
     );
     return out;
   };
@@ -1155,13 +1196,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
         (r) => t(r).color,
         (color) => set({ color }),
       ),
-      field(
-        L.collapsed,
-        'collapsed',
-        'checkbox',
-        (r) => isFoldedNow(readModel(editor), 'table', t(r)),
-        (v) => foldCommand(readModel(editor), 'table', ref.table.id, v === true),
-      ),
+      foldField('table', ref.table.id),
     ];
     // 그룹 소속(2026-11-21): 그룹이 있으면 "(그룹 없음)"과 그룹 목록에서 고른다. 값은 그룹 ID, 보이는 글자는 그룹 이름
     if (schema.groups.length > 0) {
@@ -1213,6 +1248,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
             (r) => t(r).comment ?? '',
             (v) => set({ comment: optionalText(v) }),
           ),
+          L.commentHint,
         ),
       ),
     ];
@@ -1286,9 +1322,18 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
         },
         { 'data-action': 'add-column' },
       );
+      add.replaceChildren(icon(doc, 'plus'), el(doc, 'span', {}, L.addColumn));
       box.appendChild(add);
     }
-    box.appendChild(list);
+    const count = el(doc, 'span', { 'data-erd-count': true });
+    title.append(' ', count);
+    const names = el(doc, 'div', { 'aria-hidden': 'true' });
+    names.append(
+      ...[L.columnKey, L.sectionName, L.sectionType, 'NN'].map((x) => el(doc, 'span', {}, x)),
+    );
+    const grid = el(doc, 'div', { 'data-erd-columns': true });
+    grid.append(names, list);
+    box.appendChild(grid);
 
     const tableOf = (): Table | undefined => readModel(editor).tables.find((x) => x.id === tableId);
     const options = (): HTMLElement[] => [...list.querySelectorAll<HTMLElement>('[role="option"]')];
@@ -1307,7 +1352,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       const table = schema.tables.find((x) => x.id === tableId);
       if (!table) return;
       const order = displayColumns(table);
-      title.textContent = `${L.sectionColumns} ${order.length}`;
+      count.textContent = String(order.length);
       const focused = optionOf(doc.activeElement);
       const keep = focused && list.contains(focused) ? focused.dataset.erdColumn : undefined;
       const stop = options().find((o) => o.tabIndex === 0)?.dataset.erdColumn;
@@ -1323,16 +1368,15 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
             draggable: readOnly ? undefined : 'true',
             'data-erd-column': c.id,
           });
+          const key = c.primaryKey ? 'PK' : fks.has(c.id) ? 'FK' : '';
+          const nn = el(doc, 'span', { 'data-erd-nn': true });
+          if (!c.nullable)
+            nn.append(el(doc, 'span', { 'data-erd-sr': true }, 'NN'), icon(doc, 'check'));
           item.append(
-            el(
-              doc,
-              'span',
-              { 'data-erd-key': true },
-              c.primaryKey ? 'PK' : fks.has(c.id) ? 'FK' : '',
-            ),
+            el(doc, 'span', { 'data-erd-key': key.toLowerCase() }, key),
             el(doc, 'span', { 'data-erd-name': true }, shownName(c)),
             el(doc, 'span', { 'data-erd-type': true }, listType(c)),
-            el(doc, 'span', { 'data-erd-nn': true }, c.nullable ? '' : 'NN'),
+            nn,
           );
           return item;
         }),
@@ -1625,6 +1669,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
             (r) => c(r).defaultValue ?? '',
             (v) => set({ defaultValue: optionalText(v) }),
           ),
+          L.defaultHint,
         ),
       ),
       section(
@@ -1638,6 +1683,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
             (r) => c(r).comment ?? '',
             (v) => set({ comment: optionalText(v) }),
           ),
+          L.commentHint,
         ),
       ),
     ];
@@ -1650,16 +1696,24 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       const rels = s.relationships.filter((r) => r.childColumnIds.includes(ref.column.id));
       fk.hidden = rels.length === 0;
       fk.textContent = rels
-        .map((r) => `${L.foreignKeyOf} ${r.name ?? r.id}: ${cardinality(r)}`)
+        .map((r) => {
+          const end = (id: string): string => {
+            const table = s.tables.find((t) => t.id === id);
+            return table ? shownName(table) : id;
+          };
+          return `${L.foreignKeyOf} ${end(r.parentTableId)} ${L.relationshipArrow} ${end(r.childTableId)} (${cardinality(r)})`;
+        })
         .join('; ');
     };
     fkLines();
     end.appendChild(fk);
     if (!readOnly) {
       end.appendChild(
-        button(doc, L.deleteColumn, () => {
-          editor.execute({ type: 'removeColumn', tableId: ref.table.id, columnId: ref.column.id });
-        }),
+        dangerButton(L.deleteColumn, () => ({
+          type: 'removeColumn',
+          tableId: ref.table.id,
+          columnId: ref.column.id,
+        })),
       );
     }
     return nodes;
@@ -1687,13 +1741,12 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
   const mappingRows = (rr: (r: ElementRef) => Relationship, rel: Relationship): HTMLElement[] => {
     // 다대다처럼 컬럼 쌍이 없는 관계는 대응 표를 두지 않는다
     if (rel.parentColumnIds.length === 0) return [];
-    const heading = el(doc, 'div', { 'data-erd-mapping': true }, L.columnMapping);
     const parent = readModel(editor).tables.find((t) => t.id === rel.parentTableId);
     const rows = rel.parentColumnIds.map((parentColumnId, i) => {
-      const parentName = parent?.columns.find((c) => c.id === parentColumnId)?.physicalName;
+      const parentColumn = parent?.columns.find((c) => c.id === parentColumnId);
       const mark = el(doc, 'span', { 'data-erd-ownership': true });
       const wrap = field(
-        parentName ?? parentColumnId,
+        parentColumn ? shownName(parentColumn) : parentColumnId,
         `pair-${i}`,
         'select',
         (r) => rr(r).childColumnIds[i] ?? '',
@@ -1712,7 +1765,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
           const select = wrap.querySelector('select') as HTMLSelectElement;
           const child = readModel(editor).tables.find((t) => t.id === now.childTableId);
           const items: [string, string][] = [
-            ...(child?.columns ?? []).map((c): [string, string] => [c.id, c.physicalName]),
+            ...(child?.columns ?? []).map((c): [string, string] => [c.id, shownName(c)]),
             ['', L.newColumn],
           ];
           const shownItems = [...select.options].map((o) => [o.value, o.textContent]);
@@ -1726,12 +1779,12 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
           mark.textContent = owned ? L.ownedColumn : L.linkedColumn;
         },
       );
-      wrap.setAttribute('data-erd-pair', String(i));
+      wrap.setAttribute('data-erd-map-row', String(i));
       wrap.querySelector('label > span')?.setAttribute('data-erd-parent-column', '');
       wrap.querySelector('label')?.appendChild(mark);
       return wrap;
     });
-    return [heading, ...rows];
+    return rows;
   };
 
   /** 동사구 한 칸(부모 → 자식 = parent, 자식 → 부모 = child). 빈 값은 그 칸을 지우고, 두 칸이 모두 비면 phrase를 지운다 */
@@ -1821,7 +1874,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       { 'data-erd-hint': true, 'data-erd-route-hint': true, id: uniqueDomId('hint') },
       L.routeSideHint,
     );
-    wrap.appendChild(hint);
+    segmented(wrap, L.routeSide).appendChild(hint);
     const binding = bindings.find((b) => b.input.dataset.field === 'routeSide');
     if (binding) {
       binding.extraDescribedBy.push(hint.id);
@@ -1840,6 +1893,7 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       relationshipId: ref.relationship.id,
       set: patch,
     });
+    const phraseEnds = (from: string, to: string): string => `${from} ${L.relationshipArrow} ${to}`;
     const identifying = field(
       L.identifying,
       'identifying',
@@ -1905,30 +1959,39 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       ),
       section(
         'cardinality',
-        null,
-        field(
-          L.parentCardinality,
-          'parentCardinality',
-          'select',
-          (r) => rr(r).parentCardinality,
-          (v) => set({ parentCardinality: v as Relationship['parentCardinality'] }),
-          PARENT_CARDINALITIES,
+        L.sectionCardinality,
+        segmented(
+          field(
+            L.parentCardinality,
+            'parentCardinality',
+            'select',
+            (r) => rr(r).parentCardinality,
+            (v) => set({ parentCardinality: v as Relationship['parentCardinality'] }),
+            PARENT_CARDINALITIES,
+            undefined,
+            PARENT_CARDINALITIES.map((x) => CARDINALITY_TEXT[x] as string),
+          ),
+          L.tooltipParent,
         ),
-        field(
-          L.childCardinality,
-          'childCardinality',
-          'select',
-          (r) => rr(r).childCardinality,
-          (v) => set({ childCardinality: v as Relationship['childCardinality'] }),
-          CHILD_CARDINALITIES,
+        segmented(
+          field(
+            L.childCardinality,
+            'childCardinality',
+            'select',
+            (r) => rr(r).childCardinality,
+            (v) => set({ childCardinality: v as Relationship['childCardinality'] }),
+            CHILD_CARDINALITIES,
+            undefined,
+            CHILD_CARDINALITIES.map((x) => CARDINALITY_TEXT[x] as string),
+          ),
+          L.tooltipChild,
         ),
         identifying,
       ),
       section(
         'actions',
-        null,
-        actionField('onDelete'),
-        actionField('onUpdate'),
+        L.sectionActions,
+        line('pair', actionField('onDelete'), actionField('onUpdate')),
         field(
           L.constraintName,
           'constraintName',
@@ -1939,17 +2002,20 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
       ),
       section(
         'mapping',
-        null,
+        ref.relationship.parentColumnIds.length === 0 ? null : L.columnMapping,
         ...endButtons(ref.relationship),
         ...mappingRows(rr, ref.relationship),
       ),
       section(
         'phrase',
-        null,
-        phraseField(rr, 'parent', L.phraseParent),
-        phraseField(rr, 'child', L.phraseChild),
+        L.sectionPhrase,
+        short(
+          phraseField(rr, 'parent', L.phraseParent),
+          phraseEnds(L.tooltipParent, L.tooltipChild),
+        ),
+        short(phraseField(rr, 'child', L.phraseChild), phraseEnds(L.tooltipChild, L.tooltipParent)),
       ),
-      section('route', null, ...routeFields(rr, ref.relationship.id)),
+      section('route', L.sectionRoute, ...routeFields(rr, ref.relationship.id)),
     ];
     // 식별로 바꾸면 거부될 조건이면 미리 설명을 보인다(design.md §4.2). 입력은 막지 않는다: 눌러 보면 명령이 거부하고
     // 그 이유를 입력 옆에 보인다(AC-UI-007 "첫 시도는 거부"). aria-disabled를 달면 시도 자체가 막혀 AC와 맞지 않는다
@@ -1964,22 +2030,37 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
     if (!readOnly) {
       if (isManyToMany(ref.relationship)) {
         nodes.push(
-          button(
-            doc,
-            L.resolveManyToMany,
-            () => {
-              const junction = junctionCommand(editor, ref.relationship.id);
-              if (junction && editor.execute(junction.command).ok)
-                editor.focusElement(junction.tableId);
-            },
-            { 'data-action': 'junction' },
+          section(
+            'junction',
+            null,
+            button(
+              doc,
+              L.resolveManyToMany,
+              () => {
+                const junction = junctionCommand(editor, ref.relationship.id);
+                if (junction && editor.execute(junction.command).ok)
+                  editor.focusElement(junction.tableId);
+              },
+              { 'data-action': 'junction' },
+            ),
           ),
         );
       }
       nodes.push(
-        button(doc, L.deleteRelationship, () => {
-          editor.execute({ type: 'removeRelationship', relationshipId: ref.relationship.id });
-        }),
+        section(
+          'end',
+          null,
+          line(
+            'pair',
+            button(doc, L.reverseRelationship, () => {
+              editor.execute({ type: 'reverseRelationship', id: ref.relationship.id });
+            }),
+            dangerButton(L.deleteRelationship, () => ({
+              type: 'removeRelationship',
+              relationshipId: ref.relationship.id,
+            })),
+          ),
+        ),
       );
     }
     return nodes;
@@ -1991,25 +2072,34 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
 
   /** 머리의 종류 표와 이름(design.md §7.1). data-erd-kind 요소의 글자는 "<종류> <이름>"이다 */
   const kindLine = (ref: ElementRef, tag: string): HTMLElement => {
+    const endNames = (rel: Relationship): string => {
+      const { tables } = readModel(editor);
+      const [from, to] = [rel.parentTableId, rel.childTableId].map((id) => {
+        const t = tables.find((x) => x.id === id);
+        return t ? shownName(t) : id;
+      });
+      return `${from} ${L.relationshipArrow} ${to}`;
+    };
     const name = (r: ElementRef): string =>
       r.kind === 'table'
         ? shownName(r.table)
         : r.kind === 'column'
           ? shownName(r.column)
           : r.kind === 'relationship'
-            ? (r.relationship.name ?? r.relationship.id)
+            ? endNames(r.relationship)
             : r.kind === 'group'
               ? r.group.name
-              : r.object.kind === 'line'
-                ? r.object.id
-                : r.object.text?.split('\n', 1)[0] || r.object.id;
+              : (r.object.kind !== 'line' && r.object.text?.split('\n', 1)[0]) || tag;
     const box = el(doc, 'div', { 'data-erd-kind': ref.kind });
     const label = el(doc, 'span', { 'data-erd-name': true }, name(ref));
-    box.append(el(doc, 'span', { 'data-erd-tag': true }, tag), doc.createTextNode(' '), label);
+    const kindTag = el(doc, 'span', { 'data-erd-tag': true }, tag);
+    kindTag.hidden = label.textContent === tag;
+    box.append(kindTag, doc.createTextNode(' '), label);
     refreshers.push((schema) => {
       const now = findElement(schema, idOf(ref));
       const text = now?.kind === ref.kind ? name(now) : null;
       if (text !== null && label.textContent !== text) label.textContent = text;
+      kindTag.hidden = label.textContent === tag;
     });
     return box;
   };
@@ -2049,13 +2139,17 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
     };
     const prev = step('prev', L.prevColumn);
     const next = step('next', L.nextColumn);
-    nav.append(path, prev, next);
+    const here = el(doc, 'span', { 'data-erd-name': true, 'aria-hidden': 'true' });
+    const place = el(doc, 'span', {});
+    nav.append(path, here, place, prev, next);
     refreshers.push((schema) => {
       const table = schema.tables.find((t) => t.id === ref.table.id);
       if (!table) return;
       pathName(shownName(table));
       const order = displayColumns(table);
       const at = order.findIndex((col) => col.id === ref.column.id);
+      here.textContent = order[at] ? shownName(order[at]) : '';
+      place.textContent = `${at + 1} / ${order.length}`;
       neighbors = { prev: order[at - 1]?.id, next: at < 0 ? undefined : order[at + 1]?.id };
       prev.disabled = neighbors.prev === undefined;
       next.disabled = neighbors.next === undefined;
@@ -2063,33 +2157,159 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
     return nav;
   };
 
+  /** 머리 한 줄: 종류 아이콘, 글, 선택 해제 단추 */
+  const titleRow = (kind: string, mark: IconName, ...words: HTMLElement[]): HTMLElement => {
+    const box = el(doc, 'span', { 'data-erd-mark': kind });
+    box.append(icon(doc, mark));
+    const text = el(doc, 'div');
+    text.append(...words);
+    const title = el(doc, 'div', { 'data-erd-title': true });
+    title.append(
+      box,
+      text,
+      iconButton(doc, L.clearSelection, 'close', () => editor.clearSelection()),
+    );
+    return title;
+  };
+
   /** 고른 요소의 머리 내용(종류 표·이름, 컬럼이면 경로·이웃 단추, 관계면 요약 줄) */
   const headOf = (schema: Schema, ref: ElementRef): HTMLElement[] => {
-    if (ref.kind === 'table') return [kindLine(ref, L.table)];
-    if (ref.kind === 'column') return [columnNav(ref), kindLine(ref, L.column)];
-    if (ref.kind === 'relationship') {
-      const summary = el(
-        doc,
-        'div',
-        { 'data-erd-summary': true },
-        summaryOf(schema, ref.relationship, L.relationshipArrow),
+    const kind = ref.kind === 'canvasObject' ? ref.object.kind : ref.kind;
+    const [tag, mark] = (
+      {
+        table: [L.table, 'table'],
+        column: [L.column, 'column'],
+        relationship: [L.relationship, 'link'],
+        group: [L.group, 'group'],
+        note: [L.toolNote, 'note'],
+        shape: [L.toolShape, 'shape-rect'],
+        line: [L.toolLine, 'line-arrow'],
+        text: [L.toolText, 'text'],
+      } as const
+    )[kind];
+    // 아래 줄: 테이블·컬럼은 물리명(이름과 다를 때만), 관계는 양 끝 요약, 그룹은 테이블 수
+    const subText = (s: Schema, r: ElementRef): string => {
+      if (r.kind === 'relationship') return summaryOf(s, r.relationship, L.relationshipArrow);
+      if (r.kind === 'group')
+        return `${L.table} ${s.tables.filter((t) => t.groupId === r.group.id).length}`;
+      const named = r.kind === 'table' ? r.table : r.kind === 'column' ? r.column : null;
+      return named?.logicalName ? named.physicalName : '';
+    };
+    const sub = el(doc, 'div', {
+      'data-erd-sub': true,
+      'data-erd-summary': ref.kind === 'relationship',
+    });
+    const showSub = (s: Schema): void => {
+      const now = findElement(s, idOf(ref));
+      if (now) sub.textContent = subText(s, now);
+      sub.hidden = sub.textContent === '';
+    };
+    showSub(schema);
+    refreshers.push(showSub);
+    const title = titleRow(kind, mark, kindLine(ref, tag), sub);
+    return ref.kind === 'column' ? [columnNav(ref), title] : [title];
+  };
+
+  /** 여러 개의 머리: "N개 선택" */
+  const multiHead = (count: number): HTMLElement => {
+    const line = el(doc, 'div', { 'data-erd-kind': 'multi' });
+    line.append(
+      el(doc, 'span', { 'data-erd-tag': true }, L.multiTag),
+      ' ',
+      el(doc, 'span', { 'data-erd-name': true }, L.multiTitle.replace('{n}', String(count))),
+    );
+    return titleRow('multi', 'group', line);
+  };
+  // @MX:NOTE: [AUTO] 여러 개 선택: 끌어 고르는 동안 프레임마다 다시 그리므로 목록은 MULTI_ROWS줄까지만 만들고 이름은 모델을 한 번만 훑어 찾는다.
+  // 한꺼번에 바꾸기는 고른 테이블에만 batch 하나로 한다(실행 취소 한 번). 지우기는 Delete 키와 같은 동작이라 영역 탭에서는 그 탭에서 뺀다
+  const MULTI_ROWS = 50;
+  /** 여러 개 선택: 고른 항목, 테이블 색·그룹 한꺼번에 바꾸기, 자동 배치·그룹 만들기, 지우기 */
+  const multiPanel = (schema: Schema, ids: readonly string[]): HTMLElement[] => {
+    const wanted = new Set(ids);
+    const tables = schema.tables.filter((t) => wanted.has(t.id));
+    const rows: HTMLElement[] = [];
+    const list = <T extends { readonly id: string }>(
+      items: readonly T[],
+      row: (item: T) => HTMLElement,
+    ): void => {
+      for (const item of items) {
+        if (rows.length >= MULTI_ROWS) return;
+        if (wanted.has(item.id)) rows.push(row(item));
+      }
+    };
+    list(tables, (t) => itemRow(t.id, shownName(t), L.table, t.color));
+    list(schema.groups, (g) => itemRow(g.id, g.name, L.group, g.color));
+    list(schema.relationships, (x) => itemRow(x.id, x.name ?? x.id, L.relationship));
+    list(schema.canvasObjects ?? [], (x) => {
+      const tag = { note: L.toolNote, shape: L.toolShape, line: L.toolLine, text: L.toolText }[
+        x.kind
+      ];
+      return itemRow(x.id, (x.kind !== 'line' && x.text?.split('\n', 1)[0]) || tag, tag);
+    });
+    const box = el(doc, 'div', { 'data-erd-members': true });
+    box.append(...rows);
+    if (ids.length > rows.length) box.append(el(doc, 'small', {}, `+${ids.length - rows.length}`));
+    const nodes = [section('items', L.multiItems, box)];
+    if (readOnly) return nodes;
+
+    const first = tables[0];
+    if (first) {
+      const update = (set: TablePatch): void => {
+        const commands = tables.map((t): Command => ({ type: 'updateTable', tableId: t.id, set }));
+        editor.execute({ type: 'batch', commands });
+      };
+      const same = (key: 'color' | 'groupId') => tables.every((t) => t[key] === first[key]);
+      const color = el(doc, 'div', { 'data-erd-color': true });
+      const swatches = colorSwatches(doc, { ...L, colorPalette: L.multiColor }, (c) =>
+        update({ color: c }),
       );
-      refreshers.push((s) => {
-        const now = s.relationships.find((r) => r.id === ref.relationship.id);
-        if (now) summary.textContent = summaryOf(s, now, L.relationshipArrow);
-      });
-      return [kindLine(ref, L.relationship), summary];
+      swatches.show(same('color') ? first.color : null);
+      color.append(el(doc, 'small', { 'aria-hidden': 'true' }, L.multiColor), swatches.node);
+      const edit = section('together', L.multiEdit, color);
+      if (schema.groups.length > 0) {
+        const select = el(doc, 'select', { 'data-field': 'groupId' });
+        const option = (value: string, text: string, disabled = false): void =>
+          void select.append(el(doc, 'option', { value, disabled }, text));
+        if (!same('groupId')) option('~', L.multiMixed, true);
+        option('', L.groupNone);
+        for (const g of schema.groups) option(g.id, g.name);
+        select.value = same('groupId') ? (first.groupId ?? '') : '~';
+        select.addEventListener('change', () => update({ groupId: select.value || undefined }));
+        const row = el(doc, 'label');
+        row.append(el(doc, 'span', {}, L.group), select);
+        edit.append(row);
+      }
+      edit.append(
+        line(
+          'pair',
+          ...(tables.length > 1
+            ? [button(doc, L.layoutSelection, () => editor.relayout('selection'))]
+            : []),
+          iconAction(doc, L.newGroup, 'group', () => groupSelection(editor)),
+        ),
+      );
+      nodes.push(edit);
     }
-    if (ref.kind === 'group') return [kindLine(ref, L.group)];
-    const tag =
-      ref.object.kind === 'note'
-        ? L.toolNote
-        : ref.object.kind === 'shape'
-          ? L.toolShape
-          : ref.object.kind === 'line'
-            ? L.toolLine
-            : L.toolText;
-    return [kindLine(ref, tag)];
+    nodes.push(section('end', null, eraseButton(doc, editor, ids.length, first !== undefined)));
+    return nodes;
+  };
+
+  /** 선택 없음: 안내, 다이어그램의 수 셋, 테이블 추가·가져오기(파일 메뉴가 있을 때만) */
+  const emptyPanel = (schema: Schema): HTMLElement[] => {
+    const intro = emptyBlock(doc, 'table', L.emptyTitle, L.emptyHint);
+    const stats = el(doc, 'div', { 'data-erd-stats': true });
+    for (const [label, items] of [
+      [L.table, schema.tables],
+      [L.relationship, schema.relationships],
+      [L.group, schema.groups],
+    ] as const) {
+      const cell = el(doc, 'div');
+      cell.append(el(doc, 'b', {}, String(items.length)), ' ', label);
+      stats.append(cell);
+    }
+    const nodes = [intro, section('stats', L.emptyStats, stats)];
+    if (!readOnly) nodes[1]?.append(startRow(slot, editor));
+    return nodes;
   };
 
   const render = (): void => {
@@ -2128,9 +2348,11 @@ export const createInspector: UiPartFactory = (slot, editor, subscribe, context)
     const nodes: HTMLElement[] = [];
     const heads: HTMLElement[] = ref ? headOf(schema, ref) : [];
     if (!ref) {
-      nodes.push(
-        el(doc, 'div', {}, ids.length === 0 ? L.noSelection : `${L.selectedCount}: ${ids.length}`),
-      );
+      if (ids.length === 0) nodes.push(...emptyPanel(schema));
+      else {
+        heads.push(multiHead(ids.length));
+        nodes.push(...multiPanel(schema, ids));
+      }
     } else if (ref.kind === 'table') {
       nodes.push(...tablePanel(schema, ref));
     } else if (ref.kind === 'column') {

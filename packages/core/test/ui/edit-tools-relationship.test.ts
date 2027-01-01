@@ -13,7 +13,10 @@ import { syncStore } from '../../src/render/store-sync.js';
 import { ICON_DASHED_PATHS } from '../../src/ui/icons.js';
 import { UI_STYLE_TEXT } from '../../src/ui/style.js';
 import { connectSchema } from '../support/keyboard-schema.js';
-import { mountKit, type Kit } from './kit.js';
+import { type Kit, mountKit, preferFloating } from './kit.js';
+
+// 부품이 캔버스 위에 뜨는 배치의 시험이다(붙박이 배치는 docked.test.ts)
+preferFloating();
 
 let kits: Kit[] = [];
 afterEach(() => {
@@ -27,6 +30,8 @@ const setup = () => {
   // 엔진 통로 대역: 막대가 넘긴 관계 종류를 모은다(happy-dom에는 WebGL 엔진이 없다)
   const presets: string[] = [];
   const channel: CanvasToolChannel = {
+    run: () => false,
+    selectTables: () => undefined,
     onConnectHandles: () => undefined,
     onConnectPreset: () => undefined,
     setShapeKind: () => undefined,

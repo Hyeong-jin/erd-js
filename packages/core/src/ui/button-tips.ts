@@ -14,7 +14,7 @@ export function attachButtonTips(
   slot: HTMLElement,
   bar: HTMLElement,
   editor: ErdEditor,
-  side: 'above' | 'below',
+  where: () => 'above' | 'below' | 'left' | 'right',
 ): () => void {
   const doc = slot.ownerDocument;
   const win = doc.defaultView ?? globalThis;
@@ -47,9 +47,20 @@ export function attachButtonTips(
     const r = b.getBoundingClientRect();
     const area = (slot.parentElement ?? slot).getBoundingClientRect();
     const w = tip.offsetWidth;
-    const center = r.left + r.width / 2 - w / 2;
+    const side = where();
+    const beside = side === 'left' || side === 'right';
+    const center =
+      side === 'left'
+        ? r.left - w - GAP
+        : side === 'right'
+          ? r.right + GAP
+          : r.left + r.width / 2 - w / 2;
     const left = Math.max(area.left + 4, Math.min(center, area.right - w - 4));
-    const top = side === 'above' ? r.top - tip.offsetHeight - GAP : r.bottom + GAP;
+    const top = beside
+      ? r.top + (r.height - tip.offsetHeight) / 2
+      : side === 'above'
+        ? r.top - tip.offsetHeight - GAP
+        : r.bottom + GAP;
     tip.style.left = `${left - s.left}px`;
     tip.style.top = `${top - s.top}px`;
   };

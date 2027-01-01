@@ -233,14 +233,12 @@ test('AC-REL-016 [F-22][F-23] 메뉴: 오른쪽 클릭·Shift+F10·ContextMenu, 
     type: 'contextmenu',
     value: { id: 'p1', source: 'keyboard' },
   });
-  // SPEC-LAYOUT-001 M8(REQ-REL-016 0.6.3): 기존 항목 뒤에 배치 항목 셋
   expect(await menu(page).locator('[role="menuitem"]').allTextContents()).toEqual([
     L.createRelationshipTo,
     L.selfRelationship,
     L.setColor,
-    L.layoutAll,
-    L.layoutSelection,
-    L.layoutOverlaps,
+    L.autoLayout,
+    L.deleteFromModel,
   ]);
   await page.keyboard.press('Escape');
   await page.keyboard.press('ContextMenu');
@@ -395,13 +393,15 @@ test('AC-REL-018 [F-23] 속성 패널: 요약·이동 버튼, 대응 표 소유�
   expect((await viewState(page)).selection).toEqual(['cp']);
   await click(page, await linePoint(page, 'cpcc'));
 
-  // 모든 입력이 키보드로 닿고(탭 순서 안, 비활성 아님) 24×24 px 이상
+  // 모든 입력이 키보드로 닿고(탭 순서 안, 비활성 아님) 24×24 px 이상. 펼친 고르기의 단추는 묶음에 탭 자리 하나(나머지는 방향키)
   const controls = await inspector.locator('input, select, button').evaluateAll((els) =>
-    els.map((e) => {
-      const r = e.getBoundingClientRect();
-      const c = e as HTMLInputElement;
-      return { w: r.width, h: r.height, tab: c.tabIndex, disabled: c.disabled };
-    }),
+    els
+      .filter((e) => !(e as HTMLElement).hidden && e.getAttribute('aria-checked') !== 'false')
+      .map((e) => {
+        const r = e.getBoundingClientRect();
+        const c = e as HTMLInputElement;
+        return { w: r.width, h: r.height, tab: c.tabIndex, disabled: c.disabled };
+      }),
   );
   console.log(`[AC-REL-018] controls=${JSON.stringify(controls)}`);
   for (const c of controls) {

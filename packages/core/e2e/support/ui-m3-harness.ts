@@ -691,7 +691,7 @@ export const uiMapHarness = {
       ui.on('change', () => state.changes.ui++);
       api.on('change', () => state.changes.api++);
     });
-    state.handle = mountUi(ui);
+    state.handle = mountUi(ui, { arrangement: 'floating' });
     // 시작 상태 맞춤(SPEC-UI-005 plan.md R3): UI 쪽 내장 툴바가 알린 보기 여백을 API 쪽에도 똑같이 준다.
     // 그래야 U-13 "화면 맞춤"의 두 쪽 화면 상태가 같은 여백으로 계산된다. 두 쪽 모두 이미 setViewport로 움직였으므로 다시 맞춤은 없다
     direct(() => api.setViewInsets(ui.getViewInsets()));
@@ -983,7 +983,7 @@ export const uiPartsHarness = {
        * mountUi 옵션(문구 바꾸기 등). page.evaluate 인자라 요소 값인 toolbarContainer(SPEC-UI-002)는 뺀다 — 넘길 수도 없고,
        * 넣어 두면 Playwright 인자 타입이 HTMLElement를 끝없이 펼쳐 TS2589가 난다
        */
-      ui?: Omit<NonNullable<Parameters<typeof mountUi>[1]>, 'toolbarContainer'>;
+      ui?: Omit<NonNullable<Parameters<typeof mountUi>[1]>, 'toolbarContainer' | 'wingTabs'>;
       /** 에디터 루트가 창 전체를 채운다(창 크기 변화 시험 F-13) */
       fill?: boolean;
       /** SPEC-UI-003 M5: createErd 옵션 theme(처음부터 어두운 에디터, AC-TED-021 (5)) */
@@ -1075,10 +1075,12 @@ export const uiPartsHarness = {
       slot.appendChild(box);
       return () => box.remove();
     };
-    state.ui = mountUi(
-      editor,
-      options.hostMenu ? { ...options.ui, importExportMenu: hostMenu } : options.ui,
-    );
+    // 시험의 기본 배치는 캔버스 위에 뜨는 것이다. 붙박이 배치(제품 기본값)는 docked.spec.ts가 본다
+    state.ui = mountUi(editor, {
+      arrangement: 'floating',
+      ...options.ui,
+      ...(options.hostMenu && { importExportMenu: hostMenu }),
+    });
     editor.on('change', (e) => state.changes.push(e.cause));
     // SPEC-REL-001 M3: 메뉴·키보드 목록 요청 알림 기록(관찰만)
     editor.on('contextmenu', (value) => state.notices.push({ type: 'contextmenu', value }));
@@ -1276,7 +1278,7 @@ export const uiPartsHarness = {
   remountUi(): void {
     const p = needParts();
     p.ui.destroy();
-    p.ui = mountUi(p.editor);
+    p.ui = mountUi(p.editor, { arrangement: 'floating' });
   },
   /** SPEC-VIEW-001 M4 AC-VIEW-014 (4)(라): 같은 페이지에 둘째 에디터(내장 UI, 400×300, 오른쪽 아래)를 붙이고 그 루트를 돌려준다 */
   mountSecond(): HTMLElement {
@@ -1290,7 +1292,7 @@ export const uiPartsHarness = {
     root.appendChild(host);
     document.body.appendChild(root);
     const editor = createErd(host, { schema: s0(), fonts: { webFonts: [] } });
-    p.second = { editor, ui: mountUi(editor), root };
+    p.second = { editor, ui: mountUi(editor, { arrangement: 'floating' }), root };
     return root;
   },
   release(): void {

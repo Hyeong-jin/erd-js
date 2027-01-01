@@ -5,7 +5,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { LABELS } from '../../src/ui/labels.js';
 import type { UiOptions, UiPartFactory } from '../../src/ui/types.js';
-import { key, mountKit, type Kit } from './kit.js';
+import { key, type Kit, mountKit, preferFloating } from './kit.js';
+
+// 부품이 캔버스 위에 뜨는 배치의 시험이다(붙박이 배치는 docked.test.ts)
+preferFloating();
 
 let kits: Kit[] = [];
 afterEach(() => {
@@ -89,7 +92,7 @@ describe('AC-UIH-016 기본값과 범위 (REQ-UIH-015)', () => {
   const expectToday = (k: Kit): void => {
     const panel = k.part('inspector');
     expect(panel.hidden).toBe(false);
-    expect(panel.textContent).toContain(LABELS.noSelection);
+    expect(panel.textContent).toContain(LABELS.emptyTitle);
     expect(panel.contains(liveOf(k))).toBe(true);
     k.host.focus();
     key(k.host, 'F6');

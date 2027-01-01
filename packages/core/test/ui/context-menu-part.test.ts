@@ -74,10 +74,8 @@ describe('여덟 번째 내장 부품 contextMenu (SPEC-REL-001 M4 사용자 결
       LABELS.selfRelationship,
       LABELS.setColor,
       LABELS.addToArea,
-      // SPEC-LAYOUT-001 M8(REL-001 REQ-REL-016 0.6.3): 기존 항목 뒤에 배치 항목 셋
-      LABELS.layoutAll,
-      LABELS.layoutSelection,
-      LABELS.layoutOverlaps,
+      LABELS.autoLayout,
+      LABELS.deleteFromModel,
     ]);
     key(menu(k) as HTMLElement, 'Escape');
     k.emit('connectrequest', 'member');

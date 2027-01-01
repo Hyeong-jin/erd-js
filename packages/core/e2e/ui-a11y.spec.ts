@@ -130,10 +130,11 @@ test('AC-UI-012 (2) [F-29] 키보드만: F6·Shift+F6 구역 이동과 속성 �
 
   // r1에서 F6 → 부모 카디널리티를 키보드로 zeroOrOne
   s = await pressKeepingSelection(page, 'F6');
-  expect([s.where, s.shown]).toEqual(['field:name', `${L.relationship} 주문자`]);
+  expect([s.where, s.shown]).toEqual(['field:name', `${L.relationship} 회원 → 주문2`]);
   s = await pressKeepingSelection(page, 'Tab');
-  expect(s.where).toBe('field:parentCardinality');
-  await page.keyboard.press('z');
+  // 펼친 고르기: 지금 값 "1"에 탭 자리, →가 다음 값(0..1)을 고른다
+  expect(s.where).toBe('label:1');
+  await page.keyboard.press('ArrowRight');
   await frames(page);
   const afterCard = await model(page);
   expect(afterCard.relationships[0]?.parentCardinality).toBe('zeroOrOne');
@@ -148,7 +149,7 @@ test('AC-UI-012 (2) [F-29] 키보드만: F6·Shift+F6 구역 이동과 속성 �
   expect([s.where, s.focus]).toEqual(['host', 'relationship:r1:inner']);
   s = await pressKeepingSelection(page, 'F6');
   expect(s.slot).toBe('inspector');
-  for (let i = 0; i < 20 && s.where !== `label:${L.zoomIn}`; i++) {
+  for (let i = 0; i < 40 && s.where !== `label:${L.zoomIn}`; i++) {
     s = await pressKeepingSelection(page, 'Tab');
     // 보기 카드의 손잡이 막대는 자리 밖(슬롯 null)이라 이름으로 허용한다(SPEC-VIEW-001 design.md §11)
     if (s.where !== `label:${L.viewMove}`) expect(['inspector', 'zoomButtons']).toContain(s.slot);
@@ -194,9 +195,8 @@ test('AC-UI-024 (2) [F-29] 확대 버튼을 키보드로: 버튼 A → Tab(툴�
   // 툴바 앞 구역은 아래 편집 도구 막대다(SPEC-CANVAS-001 design.md §13.2: 보기 카드 다음 구역). 한 번 더 Shift+F6이 속성 패널 구역
   expect(s.slot).toBe('editTools');
   s = await pressKeepingSelection(page, 'Shift+F6');
-  // 선택이 둘이라 입력칸이 없다 → 속성 패널 틀(tabindex -1, aria-label "속성 패널")
-  expect([s.slot, s.where]).toEqual(['inspector', `label:${L.inspector}`]);
-  for (let i = 0; i < 10 && s.where !== `label:${L.zoomIn}`; i++)
+  expect(s.slot).toBe('inspector');
+  for (let i = 0; i < 40 && s.where !== `label:${L.zoomIn}`; i++)
     s = await pressKeepingSelection(page, 'Tab');
   expect(s.where).toBe(`label:${L.zoomIn}`);
   await pressKeepingSelection(page, 'Enter');
@@ -317,26 +317,24 @@ test('AC-UI-012 (1) [F-29] 툴바 role·방향키·aria-pressed·radiogroup, 한
   await expect(toolbar.locator(`[role="radiogroup"]${outside}`)).toHaveCount(0);
   await expect(viewPanel.locator('[role="radiogroup"]')).toHaveCount(2);
   await expect(toolbar.locator(`[aria-pressed]${outside}`)).toHaveCount(0);
-  await expect(viewPanel.locator('[aria-pressed]')).toHaveCount(9);
-  // 패널 단추 셋(보기·다이어그램·파일, aria-haspopup=dialog, 처음 닫힘), 툴바 안 패널 상자 둘(role=dialog + aria-labelledby),
-  // 파일 메뉴는 메뉴 부품의 role=dialog(aria-label), 묶음 사이 구분선 넷(AC-TED-018 (2))
+  await expect(viewPanel.locator('[aria-pressed]')).toHaveCount(8);
+  // 패널 단추 둘(파일·보기, aria-haspopup=dialog, 처음 닫힘), 툴바 안 패널 상자 하나(role=dialog + aria-labelledby),
+  // 파일 메뉴는 메뉴 부품의 role=dialog(aria-label)
   const panelButtons = toolbar.locator('[aria-haspopup="dialog"]');
-  await expect(panelButtons).toHaveCount(3);
+  await expect(panelButtons).toHaveCount(2);
   expect(
     await panelButtons.evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label'))),
-  ).toEqual([L.viewPanel, L.diagramPanel, L.filePanel]);
+  ).toEqual([L.filePanel, L.viewPanel]);
   for (const b of await panelButtons.all())
     await expect(b).toHaveAttribute('aria-expanded', 'false');
   const boxes = toolbar.locator('[data-erd-toolbar-panel]');
-  await expect(boxes).toHaveCount(2);
+  await expect(boxes).toHaveCount(1);
   for (const b of await boxes.all()) {
     await expect(b).toHaveAttribute('role', 'dialog');
     await expect(b).toHaveAttribute('aria-labelledby', /.+/);
   }
   await expect(part(page, 'importExportMenu')).toHaveAttribute('role', 'dialog');
   await expect(part(page, 'importExportMenu')).toHaveAttribute('aria-label', L.importExport);
-  // SPEC-CANVAS-001 M4: 만들기 묶음이 아래 편집 도구 막대로 옮겨 묶음 넷·구분선 셋
-  await expect(toolbar.locator('[role="separator"]')).toHaveCount(3);
   const children = await toolbar.evaluate((bar) =>
     [...bar.children]
       .filter(
@@ -348,25 +346,23 @@ test('AC-UI-012 (1) [F-29] 툴바 role·방향키·aria-pressed·radiogroup, 한
   expect(children).toEqual([
     `group:${L.groupHistory}`,
     'separator:',
-    `group:${L.groupClipboard}`,
-    'separator:',
-    `group:${L.groupArrange}`,
-    'separator:',
-    `group:${L.groupFind}`,
-    `BUTTON:${L.viewPanel}`,
-    'LABEL:',
     `BUTTON:${L.filePanel}`,
+    `group:${L.editPanel}`,
+    `group:${L.groupArrange}`,
+    `BUTTON:${L.viewPanel}`,
+    `group:${L.groupFind}`,
+    'LABEL:',
   ]);
   await page.focus('#page-button-A');
-  // 되돌릴 것이 없으면 실행 취소·다시 실행이 꺼져 첫 초점은 복사다(2026-12-22). 왼쪽 끝에서 ArrowLeft는 멈춘다
+  // 되돌릴 것이 없으면 실행 취소·다시 실행이 꺼져 첫 초점은 파일이다. 왼쪽 끝에서 ArrowLeft는 멈춘다
   let s = await press(page, 'Tab');
-  expect(s.where).toBe(`label:${L.copy}`);
+  expect(s.where).toBe(`label:${L.filePanel}`);
   s = await press(page, 'ArrowRight');
-  expect([s.where, s.tabindex]).toEqual([`label:${L.paste}`, '0']);
+  expect([s.where, s.tabindex]).toEqual([`label:${L.editPanel}`, '0']);
   s = await press(page, 'ArrowLeft');
-  expect(s.where).toBe(`label:${L.copy}`);
+  expect(s.where).toBe(`label:${L.filePanel}`);
   s = await press(page, 'ArrowLeft');
-  expect(s.where).toBe(`label:${L.copy}`);
+  expect(s.where).toBe(`label:${L.filePanel}`);
   // 초점 링: :focus-visible 2px focus 색(#1F5FBF), 선택 색(#DD6A2E)과 다르다
   const ring = await page.evaluate(() => {
     const a = document.activeElement as HTMLElement;
@@ -441,10 +437,13 @@ test('AC-UI-012 (1) [F-29] 툴바 role·방향키·aria-pressed·radiogroup, 한
   await press(page, 'ArrowRight');
   expect((await model(page)).tables[0]?.position?.x).toBe(x0 + 1);
 
-  // 마지막 테이블(T3)에서 Tab → 속성 패널의 첫 입력칸이고 T3의 속성이다
+  // 마지막 테이블(T3)에서 Tab → 속성 패널이고 T3의 속성이다
   await press(page, 'Tab');
   s = await press(page, 'Tab');
   expect(s.selection).toEqual(['T3']);
+  // 머리의 "선택 해제" 단추 다음이 첫 입력칸이다
+  s = await press(page, 'Tab');
+  expect(s.where).toBe(`label:${L.clearSelection}`);
   s = await press(page, 'Tab');
   expect([s.where, s.slot, s.shown, s.selection]).toEqual([
     'field:logicalName',
@@ -455,7 +454,7 @@ test('AC-UI-012 (1) [F-29] 툴바 role·방향키·aria-pressed·radiogroup, 한
 
   // 확대 버튼: Tab으로 닿고 Enter로 동작한다
   const z0 = (await viewState(page)).zoom;
-  for (let i = 0; i < 20 && s.where !== `label:${L.zoomIn}`; i++) s = await press(page, 'Tab');
+  for (let i = 0; i < 40 && s.where !== `label:${L.zoomIn}`; i++) s = await press(page, 'Tab');
   expect(s.where).toBe(`label:${L.zoomIn}`);
   await press(page, 'Enter');
   expect((await viewState(page)).zoom).toBeCloseTo(z0 * 1.25, 4);

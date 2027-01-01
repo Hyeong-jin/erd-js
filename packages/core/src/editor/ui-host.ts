@@ -98,6 +98,10 @@ export interface CanvasToolChannel {
   readonly mac: boolean;
   /** 그 동작에 걸린 키 문자열들(메뉴·툴팁의 단축키 표시). 호스트가 끄면 빈 목록 */
   actionKeys(action: KeyAction): readonly string[];
+  /** 키 지도 동작 하나를 한다(그 키를 누른 것과 같다) */
+  run(action: KeyAction): boolean;
+  /** 그 테이블들만 고른다(화면은 옮기지 않음) */
+  selectTables(ids: readonly string[]): void;
   /** 엔진에 되돌릴 것·다시 실행할 것이 있는가(툴바 단추 켜짐) */
   canUndo(): boolean;
   canRedo(): boolean;

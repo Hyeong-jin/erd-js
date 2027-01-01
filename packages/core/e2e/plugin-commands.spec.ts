@@ -76,7 +76,7 @@ test('AC-PLG2-009 [F-72] 테이블 캔버스 메뉴 끝의 플러그인 항목',
   const order = await page.evaluate(() => {
     const m = document.querySelector('[data-erd-menu]');
     const buttons = [...(m?.querySelectorAll('button') ?? [])];
-    const sep = m?.querySelector('[role="separator"]');
+    const sep = [...(m?.querySelectorAll('[role="separator"]') ?? [])].at(-1);
     return {
       last: buttons.at(-1)?.getAttribute('data-command') ?? null,
       sepBefore: !!sep && sep.nextElementSibling === buttons.at(-1),

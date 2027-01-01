@@ -4,7 +4,10 @@
 // 툴바의 보이는 직속 묶음 하나 = 100px, "더 보기" 버튼 = 40px.
 import { afterEach, describe, expect, it } from 'vitest';
 import { LABELS } from '../../src/ui/labels.js';
-import { key, mountKit, type Kit } from './kit.js';
+import { key, type Kit, mountKit, preferFloating } from './kit.js';
+
+// 부품이 캔버스 위에 뜨는 배치의 시험이다(붙박이 배치는 docked.test.ts)
+preferFloating();
 
 let kits: Kit[] = [];
 afterEach(() => {
@@ -45,8 +48,8 @@ describe('툴바 넘침 메뉴 (design.md §4.1)', () => {
     await relayout(k);
     expect(more(k).hidden).toBe(true);
     expect(popup(k).children).toHaveLength(0);
-    // 직속 자식 10개: 묶음 넷, 구분선 셋, 패널 단추 셋(SPEC-UI-003 design.md §8.1, SPEC-CANVAS-001 M4에서 만들기 묶음을 막대로 옮김)
-    expect(inBar(k)).toBe(10);
+    // 직속 자식 8개: 묶음 넷(되돌리기·편집·배치·찾기), 구분선 하나, 늘 남는 셋(파일·보기·대상 DB)
+    expect(inBar(k)).toBe(8);
   });
 
   it('좁으면 뒤쪽 묶음부터 넘침 메뉴로 옮기고(순서 유지) "더 보기"가 aria-haspopup·aria-expanded=false로 나타난다', async () => {
@@ -97,10 +100,10 @@ describe('툴바 넘침 메뉴 (design.md §4.1)', () => {
     const k = narrowKit({ value: 350 });
     await relayout(k);
     more(k).click();
-    const fit = popup(k).querySelector(`[aria-label="${LABELS.fitAll}"]`) as HTMLButtonElement;
-    fit.focus();
-    fit.click();
-    expect(k.calls.filter((c) => c.name === 'fitAll')).toEqual([{ name: 'fitAll', args: [] }]);
+    const undo = popup(k).querySelector(`[aria-label="${LABELS.undo}"]`) as HTMLButtonElement;
+    undo.focus();
+    undo.click();
+    expect(k.calls.filter((c) => c.name === 'undo')).toEqual([{ name: 'undo', args: [] }]);
     expect(popup(k).hidden).toBe(false);
     k.host.focus();
     expect(popup(k).hidden).toBe(true);
@@ -112,7 +115,7 @@ describe('툴바 넘침 메뉴 (design.md §4.1)', () => {
     await relayout(k);
     const menuButton = k
       .part('toolbar')
-      .querySelector(`[aria-label="${LABELS.fitAll}"]`) as HTMLButtonElement;
+      .querySelector(`[aria-label="${LABELS.searchOpen}"]`) as HTMLButtonElement;
     menuButton.focus();
     expect(menuButton.tabIndex).toBe(0);
     width.value = 350;
@@ -120,12 +123,12 @@ describe('툴바 넘침 메뉴 (design.md §4.1)', () => {
     expect(menuButton.tabIndex).toBe(-1);
     const current = k.part('toolbar').querySelectorAll('[tabindex="0"]');
     expect(current).toHaveLength(1);
-    // 묶음이 모두 넘치면 툴바 위 첫 roving 컨트롤은 "보기" 패널 단추다(SPEC-CANVAS-001 M4: 만들기 묶음이 없다)
-    expect(current[0]?.getAttribute('aria-label')).toBe(LABELS.viewPanel);
+    // 묶음이 모두 넘치면 툴바 위 첫 roving 컨트롤은 "파일" 단추다
+    expect(current[0]?.getAttribute('aria-label')).toBe(LABELS.filePanel);
     width.value = 5000;
     await relayout(k);
     expect(more(k).hidden).toBe(true);
-    expect(inBar(k)).toBe(10);
+    expect(inBar(k)).toBe(8);
     expect(k.part('toolbar').lastElementChild?.hasAttribute('data-erd-overflow')).toBe(true);
   });
 });

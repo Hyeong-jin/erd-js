@@ -200,12 +200,14 @@ test('AC-AREA-014 띠 자리', async ({ harness: page }) => {
   card = r.card as Rect;
   expect(card.y + card.height).toBeLessThanOrEqual(760);
   expect(overlap(card, r.strip as Rect)).toBe(0);
-  // (4) 375×667: 좁은 속성 패널 위 끝 54, 아래 끝 667 − 96 = 571
+  // (4) 375×667: 좁은 속성 패널 위 끝 54, 아래 끝 525
   await mountLayout(page, { width: 375, height: 667 });
   r = await layout(page);
   const insp = r.inspector as Rect;
   expect(insp.y).toBe(54);
-  expect(insp.y + insp.height).toBe(571);
+  // 막대 위로 올라간 보기 카드(위 끝 533)에서 8 띄운다
+  expect(insp.y + insp.height).toBe(525);
+  expect(overlap(insp, r.card as Rect)).toBe(0);
   expect(r.strip).toEqual({ x: 0, y: 635, width: 375, height: 32 });
 });
 
@@ -447,8 +449,8 @@ test('AC-AREA-017 [F-56] 탭 지우기·복제·순서', async ({ harness: page 
     await expect(tabMenu(page).getByRole('menuitem')).toHaveText([
       L.areaMenuRename,
       L.areaDuplicate,
-      L.areaDelete,
       L.areaTables,
+      L.areaDelete,
     ]);
     await expect(tabMenu(page).getByRole('menuitem').first()).toBeFocused();
     await page.keyboard.press('Escape');

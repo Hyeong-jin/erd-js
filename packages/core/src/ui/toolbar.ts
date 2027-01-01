@@ -1,12 +1,11 @@
 // 툴바 (SPEC-UI-001 design.md §4.1, REQ-UI-004·021, 대응표 U-01~U-14·U-17~U-20, 결정 D2·O1·O2).
-// SPEC-UI-003 M4(design.md §8, REQ-TED-018~020): 툴바 위에는 묶음 넷(되돌리기·클립보드·배치·찾기, 만들기 묶음은 SPEC-CANVAS-001 §13의
-// 아래 편집 도구 막대로 옮겼다)과 그 사이 구분선,
-// 패널 단추 셋(보기·다이어그램·파일)만 둔다. 보기 설정은 보기 패널로, 대상 DB·주제 영역·그룹은 다이어그램 패널로, 자동 배치 두 동작은
-// 자동 배치 메뉴로, 검색 입력칸은 검색 상자로 간다. 동작마다 공개 API 함수 하나를 부르는 규칙과 눌림 상태 동기화(O1)는 그대로다.
+// 차례(2027-01-01 사용자 결정, 메뉴 정리): 되돌리기 | 파일 · 편집 · 배치 · 보기 · 검색 … 대상 DB · 오른쪽 날개. 만드는 도구는 편집 도구 막대
+// (edit-tools.ts)에만 둔다. 동작마다 공개 API 함수 하나를 부르는 규칙과 눌림 상태 동기화(O1)는 그대로다.
 // 읽기 전용이면 구조를 바꾸는 동작(추가·실행 취소·다시 실행·붙여넣기·자동 배치·만들기)만 숨기고(D2), 보이는 컨트롤이 없는 묶음도 숨긴다.
 import { DATABASE_NAMES } from '../dialects/index.js';
 import { pluginUi } from '../editor/plugin-ui-host.js';
-import type { RelayoutTarget, SearchResult } from '../editor/types.js';
+import type { SearchResult } from '../editor/types.js';
+import type { KeyAction } from '../interaction/shortcuts.js';
 import { DATABASES, isDatabaseId } from '../model/data-types.js';
 import { createFrameBatch } from './batch.js';
 import { canvasToolChannel } from '../editor/ui-host.js';
@@ -19,19 +18,20 @@ import {
   isComposingKey,
   modified,
   separator,
-  setIconButton,
   uniqueDomId,
   wrapIndex,
 } from './dom.js';
 import { icon, type IconName } from './icons.js';
-import { showKey } from './keys.js';
+import { showKey, type ShownAction } from './keys.js';
 import type { UiLabels } from './labels.js';
 import { popup as menuPopup } from './menu.js';
 import { foldCommand, isFoldedNow } from '../model/fold.js';
 import { readModel, type Schema, type Table } from './model.js';
 import { matchNames } from './name-match.js';
 import { commandItems, pluginCommands, selectionTarget } from './plugin-commands.js';
-import type { UiPartFactory } from './types.js';
+import { TOOL_SIDES } from './tool-dock.js';
+import type { UiPartFactory, UiToolPlacement } from './types.js';
+import { toggleFullscreen } from './zoom.js';
 
 /** 결과 목록에 그리는 줄 수. 나머지는 Enter로 돌아볼 수 있고, 목록 끝에 더 좁혀 찾으라는 줄을 둔다 */
 const RESULT_ROWS = 200;
@@ -104,6 +104,8 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     const b = p.button.getBoundingClientRect();
     const r = bar.getBoundingClientRect();
     const s = slot.getBoundingClientRect();
+    // 에디터가 창보다 좁을 수 있어 100vw로는 모자라다: 툴바 자리 폭 안에 가둔다
+    if (s.width > 0) p.box.style.maxWidth = `${s.width}px`;
     let left = b.left - r.left;
     const width = p.box.offsetWidth;
     if (s.width > 0 && r.left + left + width > s.right) left = s.right - r.left - width;
@@ -157,7 +159,7 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     opener.addEventListener('focusout', onFocusOut);
   };
   /** 패널 단추(보이는 글자 + 아이콘 + 펼침 표시, design.md §8.1). 글자 요소는 패널의 aria-labelledby 대상이다 */
-  const panelButton = (label: string, iconName: IconName): HTMLButtonElement => {
+  const panelButton = (label: string, iconName?: IconName): HTMLButtonElement => {
     const node = button(doc, label, () => undefined, {
       title: label,
       'data-erd-panel-button': true,
@@ -165,89 +167,112 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
       'aria-expanded': 'false',
     });
     const text = el(doc, 'span', { 'data-erd-text': true, id: uniqueDomId('toolbar-text') }, label);
-    node.replaceChildren(icon(doc, iconName), text, icon(doc, 'dropdown'));
+    node.replaceChildren(...(iconName ? [icon(doc, iconName)] : []), text, icon(doc, 'dropdown'));
     return node;
   };
-  const panelBox = (kind: 'view' | 'diagram', opener: HTMLButtonElement): HTMLElement =>
-    el(doc, 'div', {
-      role: 'dialog',
-      'data-erd-toolbar-panel': kind,
+  /** 메뉴 한 줄: 메뉴를 닫고 일한 뒤 초점을 캔버스에 둔다(이어서 Delete 등 캔버스 키를 쓸 수 있게) */
+  const row = (label: string, run: () => void, key?: ShownAction): HTMLButtonElement => {
+    const node = button(
+      doc,
+      label,
+      () => {
+        closePopup(false);
+        run();
+        bus.canvasHost?.focus();
+      },
+      { role: 'menuitem', tabindex: -1 },
+    );
+    return key ? showKey(node, editor, key) : node;
+  };
+  const line = (): HTMLElement => el(doc, 'div', { role: 'separator' });
+  /** 메뉴 단추 하나와 그 목록(편집·배치). ↓·↑는 켜진 항목 사이를 돌고 Home·End는 끝으로 간다 */
+  const menuGroup = (
+    label: string,
+    iconName: IconName | undefined,
+    rows: readonly HTMLElement[],
+  ): HTMLElement => {
+    const node = group(label, 'group');
+    const opener = panelButton(label, iconName);
+    opener.setAttribute('aria-haspopup', 'menu');
+    const menu = el(doc, 'div', {
+      role: 'menu',
       'aria-labelledby': opener.querySelector('[data-erd-text]')?.id,
+      'data-erd-tool-menu': true,
     });
+    menu.append(...rows);
+    menu.addEventListener('keydown', (event) => {
+      if (modified(event)) return;
+      const enabled = [...menu.querySelectorAll('button')].filter((b) => !b.disabled && !b.hidden);
+      const at = enabled.indexOf(event.target as HTMLButtonElement);
+      const to = wrapIndex(event.key, at, enabled.length, 'y');
+      if (to < 0) return;
+      event.preventDefault();
+      enabled[to]?.focus();
+    });
+    node.append(opener, menu);
+    popup(opener, menu, false);
+    return node;
+  };
 
   // ── 1 되돌리기, 2 클립보드 (테이블 추가·그룹 만들기는 아래 편집 도구 막대로 옮겼다, SPEC-CANVAS-001 §13) ──
   const history = group(L.groupHistory, 'group');
   const undoButton = structural(iconButton(doc, L.undo, 'undo', () => editor.undo()));
   const redoButton = structural(iconButton(doc, L.redo, 'redo', () => editor.redo()));
   history.append(showKey(undoButton, editor, 'undo'), showKey(redoButton, editor, 'redo'));
-  const clipboard = group(L.groupClipboard, 'group');
-  const copyButton = iconButton(doc, L.copy, 'copy', () => {
-    const fragment = editor.copySelection();
-    if (fragment) void win?.navigator.clipboard?.writeText(fragment.text).catch(() => undefined);
-  });
-  const pasteButton = structural(
-    iconButton(doc, L.paste, 'paste', () => {
-      const read = win?.navigator.clipboard?.readText();
-      void read
-        ?.then((text) => {
-          if (text !== '') editor.paste(text);
-        })
-        .catch(() => undefined);
-    }),
-  );
-  clipboard.append(showKey(copyButton, editor, 'copy'), showKey(pasteButton, editor, 'paste'));
 
-  // ── 4 배치: 자동 배치 ▾ → 메뉴(전체·선택, design.md §8.1, §8.2 N6-01) ──
-  const arrange = group(L.groupArrange, 'group');
-  const layoutButton = structural(
-    iconButton(doc, L.autoLayout, 'layout', () => undefined, { 'aria-haspopup': 'menu' }),
+  // ── 2 편집 ▾: 단축키로 하던 일을 메뉴로도 한다. 읽기 전용이면 복사와 모두 선택만 남는다 ──
+  const act = (action: KeyAction): void => void canvasToolChannel(bus.canvasHost)?.run(action);
+  const undoRow = structural(row(L.undo, () => editor.undo(), 'undo'));
+  const redoRow = structural(row(L.redo, () => editor.redo(), 'redo'));
+  const copyRow = row(
+    L.copy,
+    () => {
+      const fragment = editor.copySelection();
+      if (fragment) void win?.navigator.clipboard?.writeText(fragment.text).catch(() => undefined);
+    },
+    'copy',
   );
-  layoutButton.appendChild(icon(doc, 'dropdown'));
-  layoutButton.id = uniqueDomId('toolbar-layout');
-  // 메뉴 이름은 연 단추에서 가져온다(같은 aria-label을 둘 두면 이름으로 찾기가 모호하다)
-  const layoutMenu = el(doc, 'div', {
-    role: 'menu',
-    'aria-labelledby': layoutButton.id,
-    'data-erd-tool-menu': true,
-  });
-  const runLayout = (scope: RelayoutTarget): void => {
-    editor.relayout(scope);
-    if (openPopup?.box === layoutMenu) closePopup(true);
-  };
-  const layoutAll = iconButton(doc, L.layoutAll, 'layout', () => runLayout('all'), {
-    role: 'menuitem',
-    tabindex: -1,
-  });
-  const layoutSelection = iconButton(
-    doc,
+  const pasteRow = structural(
+    row(
+      L.paste,
+      () => {
+        const read = win?.navigator.clipboard?.readText();
+        void read
+          ?.then((text) => {
+            if (text !== '') editor.paste(text);
+          })
+          .catch(() => undefined);
+      },
+      'paste',
+    ),
+  );
+  const deleteRow = structural(row(L.deleteSelection, () => act('delete'), 'delete'));
+  const edit = menuGroup(L.editPanel, undefined, [
+    undoRow,
+    redoRow,
+    structural(line()),
+    copyRow,
+    pasteRow,
+    structural(line()),
+    row(L.selectAll, () => act('selectAll'), 'selectAll'),
+    deleteRow,
+  ]);
+
+  // ── 3 배치 ▾: 자동 배치 세 가지. 겹침 풀기(SPEC-LAYOUT-001 REQ-LAY-032)는 선택이 없어도 켜져 있다(지금 탭의 겹친 표 모두) ──
+  const layoutSelection = row(
     L.layoutSelection,
-    'layout-selected',
-    () => runLayout('selection'),
-    { role: 'menuitem', tabindex: -1 },
+    () => editor.relayout('selection'),
+    'layoutSelection',
   );
-  // 겹침 풀기(SPEC-LAYOUT-001 REQ-LAY-032, UI-003 §8.1 0.1.27): 선택이 없어도 켜져 있다(지금 탭의 겹친 표 모두)
-  const layoutOverlaps = iconButton(doc, L.layoutOverlaps, 'tables', () => runLayout('overlaps'), {
-    role: 'menuitem',
-    tabindex: -1,
-  });
-  showKey(layoutAll, editor, 'layoutAll');
-  showKey(layoutSelection, editor, 'layoutSelection');
-  showKey(layoutOverlaps, editor, 'fixOverlaps');
-  layoutMenu.append(layoutAll, layoutSelection, layoutOverlaps);
-  arrange.append(layoutButton, layoutMenu);
-  popup(layoutButton, layoutMenu, false);
-  // 메뉴 키(저장소의 메뉴 규칙, ui/context-menu.ts): ↓·↑는 활성 항목 사이를 돌고 Home·End는 끝으로, 비활성 "선택"은 건너뛴다
-  layoutMenu.addEventListener('keydown', (event) => {
-    if (modified(event)) return;
-    const enabled = [layoutAll, layoutSelection, layoutOverlaps].filter((b) => !b.disabled);
-    const at = enabled.indexOf(event.target as HTMLButtonElement);
-    const to = wrapIndex(event.key, at, enabled.length, 'y');
-    if (to < 0) return;
-    event.preventDefault();
-    enabled[to]?.focus();
-  });
+  const arrange = structural(
+    menuGroup(L.groupArrange, 'layout', [
+      row(L.layoutAll, () => editor.relayout('all'), 'layoutAll'),
+      layoutSelection,
+      row(L.layoutOverlaps, () => editor.relayout('overlaps'), 'fixOverlaps'),
+    ]),
+  );
 
-  // ── 5 찾기: 검색 열기(누르면 검색 상자), 화면 맞춤 ──
+  // ── 4 찾기: 검색 열기(누르면 검색 상자) ──
   // 검색과 이동(design.md §4.1, SPEC-UI-004): 입력은 결과 목록만 고친다. 검색칸 ↓로 결과 목록에 들어가 ↑·↓·Home·End로 옮기고,
   // 결과 항목이 그렇게 초점을 받을 때와 누르거나 Enter로 고를 때 focusElement. 고르면 목록을 닫고 초점을 검색칸에 둔다.
   // 고른 뒤에는 Enter·Shift+Enter나 이전·다음 단추로 모든 결과를 돌아본다
@@ -448,14 +473,9 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
   });
   searchBox.append(icon(doc, 'search'), search, count, prev, next, results);
   popup(searchButton, searchBox, false);
-  const fit = showKey(
-    iconButton(doc, L.fitAll, 'fit', () => editor.fitAll()),
-    editor,
-    'fitAll',
-  );
-  find.append(searchButton, searchBox, fit);
+  find.append(searchButton, searchBox);
 
-  // ── 보기 패널: 이름(radiogroup), 보이는 칸, 표기법(radiogroup), 그림자, 어두운 테마 ──
+  // ── 보기 패널: 왼쪽은 표시(이름, 보일 항목, 표기법, 관계·그림자), 오른쪽은 화면(맞춤, 전체 화면, 미니맵·오른쪽 패널, 테마) ──
   // 라디오 묶음(WAI-ARIA 라디오 그룹 패턴, design.md §8.2 R4-08): 패널이 닫혀 있으면 라디오는 모두 tabindex -1, 열려 있으면 고른 라디오만 0.
   // 방향키는 옮기는 즉시 고르고 끝에서 반대쪽으로 돈다. Space·Enter는 초점 라디오를 고른다(이미 골랐으면 호출 없음)
   let viewOpen = false;
@@ -562,29 +582,97 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     () => editor.setView({ tableShadow: !editor.getView().tableShadow }),
     { 'aria-pressed': 'false' },
   );
-  // 테마: 화면 읽기 이름은 "어두운 테마" 켜기·끄기(aria-pressed), 아이콘·마우스 설명은 바꿀 테마(밝으면 달·어두운 테마, 어두우면 해·밝은 테마)
-  const theme = iconButton(
-    doc,
-    L.darkTheme,
-    'dark',
-    () => {
-      editor.setTheme(editor.getTheme() === 'dark' ? 'light' : 'dark');
-      for (const listener of [...bus.themeListeners]) listener();
-    },
-    { 'aria-pressed': 'false' },
-  );
   const look = group();
-  look.append(sides, relNames, shadow, theme);
+  look.append(sides, relNames, shadow);
+  const shows = el(doc, 'div');
+  shows.append(names.node, fields, notation.node, look);
+  /** 화면 쪽 한 줄. 켜고 끄는 줄(on이 있음)은 패널을 둔 채 눌림만 바꾸고, 나머지는 패널을 닫는다 */
+  const screenRow = (
+    label: string,
+    run: () => void,
+    key?: ShownAction,
+    on?: () => boolean,
+  ): HTMLButtonElement => {
+    const node = button(doc, label, () => {
+      if (!on) closePopup(true);
+      run();
+      syncScreen();
+    });
+    if (on) switches.push([node, on]);
+    return key ? showKey(node, editor, key) : node;
+  };
+  const switches: [HTMLButtonElement, () => boolean][] = [];
+  const syncScreen = (): void => {
+    for (const [node, on] of switches) node.setAttribute('aria-pressed', String(on()));
+    fitSelection.disabled = editor.getSelection().length === 0;
+    full.hidden = !doc.fullscreenEnabled;
+    map.hidden = !bus.viewFold;
+    side.hidden = !bus.wing;
+    placeRow.hidden = !bus.tools || bus.narrow;
+    placeSelect.value = bus.tools?.get() ?? '';
+  };
+  const fitSelection = screenRow(L.fitSelection, () => editor.fitSelection(), 'fitSelection');
+  const full = screenRow(L.fullscreenEnter, () => toggleFullscreen(bus.canvasHost?.parentElement));
+  const map = screenRow(
+    L.minimapToggle,
+    () => bus.viewFold?.toggle(),
+    undefined,
+    () => bus.viewFold?.folded() === false,
+  );
+  const side = screenRow(
+    L.wingShow,
+    () => bus.wing?.toggle(),
+    undefined,
+    () => bus.wingToggle?.getAttribute('aria-expanded') === 'true',
+  );
+  // 도구 막대의 자리(tool-dock.ts). 손잡이 끌기의 키보드 길이기도 하다
+  const placeSelect = el(doc, 'select');
+  const sideNames = [L.toolLeft, L.toolRight, L.toolTop, L.toolBottom];
+  for (const suffix of ['', '-float'])
+    TOOL_SIDES.forEach((value, i) => {
+      const text = suffix ? `${sideNames[i]} (${L.toolFloat})` : sideNames[i];
+      placeSelect.append(el(doc, 'option', { value: value + suffix }, text));
+    });
+  placeSelect.addEventListener('change', () =>
+    bus.tools?.set(placeSelect.value as UiToolPlacement),
+  );
+  const placeRow = el(doc, 'label', {}, L.toolPlace);
+  placeRow.append(placeSelect);
+  const screen = el(doc, 'div', { 'data-erd-rows': true });
+  screen.append(
+    screenRow(L.fitAll, () => editor.fitAll(), 'fitAll'),
+    fitSelection,
+    screenRow(L.zoomReset, () => editor.zoomBy(1 / editor.getViewport().zoom)),
+    full,
+    line(),
+    map,
+    side,
+    placeRow,
+    screenRow(
+      L.darkTheme,
+      () => {
+        editor.setTheme(editor.getTheme() === 'dark' ? 'light' : 'dark');
+        for (const listener of [...bus.themeListeners]) listener();
+      },
+      undefined,
+      () => editor.getTheme() === 'dark',
+    ),
+  );
   const viewButton = panelButton(L.viewPanel, 'eye');
-  const viewBox = panelBox('view', viewButton);
-  viewBox.append(names.node, fields, notation.node, look);
+  const viewBox = el(doc, 'div', {
+    role: 'dialog',
+    'data-erd-toolbar-panel': 'view',
+    'aria-labelledby': viewButton.querySelector('[data-erd-text]')?.id,
+  });
+  viewBox.append(shows, screen);
   popup(viewButton, viewBox, true, (open) => {
     viewOpen = open;
     names.tabs();
     notation.tabs();
+    if (open) syncScreen();
   });
 
-  // ── 대상 DB(툴바 바로 위)와 다이어그램 패널(지금은 내용이 없어 단추를 숨긴다) ──
+  // ── 대상 DB(툴바 바로 위) ──
   // 대상 DB 선택기 (SPEC-DB-001 design.md §6.4, U-40·F-31): 지정 안 함 + 다섯 DB. 모델 대상이 다섯 밖의 값이면 맨 위에
   // "알 수 없음: <값>" 항목을 선택된 상태로 두고, 그 항목을 고르는 것은 값을 바꾸지 않는다(REQ-DB-009 보존)
   const targetSelect = el(doc, 'select', {
@@ -607,17 +695,13 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
   });
 
   // 대상 DB는 패널 단추와 같은 단계에 둔다(2026-12-22 사용자 결정). 좁으면 이름표를 숨긴다(data-erd-compact)
-  const target = el(doc, 'label', { 'data-erd-target': true });
+  const target = el(doc, 'label', { 'data-erd-target': true, 'data-erd-push': true });
   target.append(el(doc, 'span', { 'data-erd-text': true }, L.targetDb), selectBox(targetSelect));
-  // 다이어그램 패널에 넣을 메뉴가 생기면 diagramBox에 붙인다. 비어 있는 동안 단추는 숨는다
-  const diagramButton = panelButton(L.diagramPanel, 'tables');
-  const diagramBox = panelBox('diagram', diagramButton);
-  diagramButton.hidden = diagramBox.childElementCount === 0;
-  popup(diagramButton, diagramBox, true);
 
   // ── 파일: 가져오기·내보내기 메뉴를 연다. 내장 메뉴이거나 호스트 부품일 때 만든다(SPEC-UI-002 DD7, REQ-UIH-011, SPEC-UI-003 개정 W4) ──
   // aria-controls는 메뉴가 열 때 단다(툴바가 메뉴보다 먼저 만들어져 메뉴 요소 ID를 아직 모른다)
-  const fileButton = bus.menuBuiltin || bus.menuHost ? panelButton(L.filePanel, 'transfer') : null;
+  const fileButton = bus.menuBuiltin || bus.menuHost ? panelButton(L.filePanel) : null;
+  fileButton?.setAttribute('data-erd-file-button', '');
   fileButton?.addEventListener('click', () => {
     closePopup(false);
     commands.close(false);
@@ -671,7 +755,7 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
       commands.close(false);
       pluginButton.remove();
       commandList.remove();
-    } else if (!pluginButton.isConnected) bar.insertBefore(pluginButton, viewBox);
+    } else if (!pluginButton.isConnected) bar.insertBefore(pluginButton, bus.wingToggle ?? viewBox);
     if (pluginButton.isConnected && !commandList.isConnected)
       bar.insertBefore(commandList, viewBox);
     batch.mark('layout');
@@ -718,24 +802,25 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     if (to !== more && !overflow.contains(to)) setOpen(false);
   });
 
-  const groups = [history, clipboard, arrange, find];
-  // 보이는 컨트롤이 하나도 없는 묶음은 숨긴다(design.md §8.1 R4-11: 읽기 전용의 만들기·되돌리기·배치)
-  for (const g of groups) {
-    const shown = [...g.querySelectorAll('button')].some(
-      (b) => !b.closest('[hidden]') && roving(b),
-    );
-    if (!shown) g.hidden = true;
-  }
-  /** 묶음 사이 구분선(보이는 묶음 사이에만 보인다) */
-  const separators = groups.slice(1).map(() => separator(doc));
-  bar.append(history);
-  groups.slice(1).forEach((g, i) => bar.append(separators[i] as HTMLElement, g));
-  // 패널 단추 셋 뒤에 패널 상자, 맨 끝에 "더 보기"와 넘침 메뉴(오른쪽 끝 아래로 열리고 roving이 "더 보기"에서 메뉴 안으로 이어진다)
-  bar.append(viewButton, diagramButton, target);
+  // 호스트가 뺀 묶음(옵션 toolbarHide)과 보이는 컨트롤이 없는 묶음(design.md §8.1 R4-11: 읽기 전용의 되돌리기)은 숨긴다
+  const parts = { history, edit, layout: arrange, view: viewButton, search: find, target };
+  for (const name of bus.toolbarHide) parts[name].hidden = true;
+  if (readOnly) history.hidden = true;
+  const groups = [history, edit, arrange, find].filter((g) => !g.hidden);
+  /** 되돌리기와 메뉴 사이 구분선 */
+  const divider = separator(doc);
+  // 차례: 되돌리기 | 파일 편집 배치 보기 검색 … 대상 DB, 날개. 그 뒤에 보기 패널 상자, "더 보기"와 넘침 메뉴(오른쪽 끝 아래로 열린다)
+  bar.append(history, divider);
   if (fileButton) bar.append(fileButton);
-  bar.append(viewBox, diagramBox, more, overflow);
+  bar.append(edit, arrange, viewButton, find, target);
+  // 오른쪽 날개 여닫기. 날개는 이 뒤에 붙으므로 단추를 맡겨 두면 wing.ts가 aria-expanded를 맞춘다
+  bus.wingToggle = bus.docked
+    ? iconButton(doc, L.wing, 'wing', () => bus.wing?.toggle(), { 'aria-expanded': 'false' })
+    : null;
+  if (bus.wingToggle) bar.append(bus.wingToggle);
+  bar.append(viewBox, more, overflow);
   slot.appendChild(bar);
-  const offTips = attachButtonTips(slot, bar, editor, 'below');
+  const offTips = attachButtonTips(slot, bar, editor, () => 'below');
 
   // 팝업 밖을 누르면 닫는다(연 단추는 제 클릭으로 열고 닫는다)
   const onPointerDown = (event: Event): void => {
@@ -763,26 +848,16 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     [...bar.querySelectorAll<HTMLElement>('[tabindex="0"]')].find(roving);
 
   // ── 넘침(design.md §8.3) ──
-  /** 메뉴에서 돌아오는 순서(되돌리기 → 클립보드 → 배치 → 찾기). 메뉴로는 뒤에서부터 간다. 만들기 묶음과 패널 단추는 남는다 */
-  const movable = [history, clipboard, arrange, find];
-  /** 메뉴에서 돌아올 때 그 앞에 넣을 요소(다음 묶음 앞의 구분선, 찾기는 "보기" 단추) */
-  const anchors = new Map<HTMLElement, HTMLElement>([
-    [history, separators[0] as HTMLElement],
-    [clipboard, separators[1] as HTMLElement],
-    [arrange, separators[2] as HTMLElement],
-    [find, viewButton],
-  ]);
+  /** 메뉴에서 돌아오는 순서(되돌리기 → 편집 → 배치 → 찾기). 메뉴로는 뒤에서부터 간다. 파일·보기·대상 DB는 남는다 */
+  const movable = groups;
+  /** 메뉴에서 돌아올 때 그 앞에 넣을, 늘 툴바에 있는 요소 */
+  const anchorOf = (g: HTMLElement): HTMLElement =>
+    g === history ? divider : g === find ? target : viewButton;
   let moved = 0;
   const syncParts = (): void => {
     more.hidden = moved === 0;
     if (more.hidden) setOpen(false);
-    let seen = false;
-    for (const child of [...bar.children] as HTMLElement[]) {
-      if (child.hasAttribute('data-erd-separator')) {
-        const next = child.nextElementSibling as HTMLElement | null;
-        child.hidden = !(seen && next !== null && groups.includes(next) && !next.hidden);
-      } else if (groups.includes(child) && !child.hidden) seen = true;
-    }
+    divider.hidden = history.hidden || history.parentElement !== bar;
   };
   // @MX:WARN: [AUTO] 넘침 판정 — 열린 팝업은 잴 동안만 CSSOM으로 position:fixed로 바꿔 내용 폭에서 뺀다(숨기면 안의 초점이 빠져 닫힌다)
   // @MX:REASON: 툴바 오른쪽으로 나간 절대 위치 팝업이 scrollWidth를 늘려 묶음이 불필요하게 "더 보기"로 간다(design.md §8.3 R4-10)
@@ -802,7 +877,7 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     while (moved > 0) {
       const g = movable[movable.length - moved] as HTMLElement;
       if (holdsFocus(g)) return;
-      bar.insertBefore(g, anchors.get(g) as HTMLElement);
+      bar.insertBefore(g, anchorOf(g));
       moved -= 1;
       syncParts();
       if (overflowing()) {
@@ -814,10 +889,10 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     }
   };
 
-  // @MX:NOTE: [AUTO] 넘침 배치 — 넘치면 찾기 → 배치 → 클립보드 → 되돌리기 묶음을 하나씩 "더 보기" 메뉴로 보내고, 그래도 넘치면 패널 단추
+  // @MX:NOTE: [AUTO] 넘침 배치 — 넘치면 찾기 → 배치 → 편집 → 되돌리기 묶음을 하나씩 "더 보기" 메뉴로 보내고, 그래도 넘치면 패널 단추
   // 글자를 숨긴다(data-erd-compact). 넓어지면 반대 순서로 돌린다. 제자리 단위는 다시 넣지 않는다 — 초점이 든 부모를 다시 끼우면
   // 초점이 빠지고 그 안 팝업이 닫힌다(design.md §8.3 N5-06). 크기 변화(ResizeObserver·창 resize)와 넘침 메뉴 닫힘 프레임마다 다시 한다.
-  // 만들기 묶음과 패널 단추 셋(보기·다이어그램·파일)은 넘침 메뉴로 가지 않고 툴바에 남는다(REQ-TED-020, plan.md §H.2)
+  // 파일·보기 단추와 대상 DB는 넘침 메뉴로 가지 않고 툴바에 남는다(REQ-TED-020, plan.md §H.2)
   const layout = (): void => {
     syncParts();
     if (overflowing()) {
@@ -865,9 +940,7 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     sides.setAttribute('aria-pressed', String(v.relationshipSides));
     relNames.setAttribute('aria-pressed', String(v.relationshipLabels));
     shadow.setAttribute('aria-pressed', String(v.tableShadow));
-    const dark = editor.getTheme() === 'dark';
-    theme.setAttribute('aria-pressed', String(dark));
-    setIconButton(theme, dark ? 'light' : 'dark', dark ? L.lightTheme : L.darkTheme);
+    if (viewOpen) syncScreen();
     applyTheme(bar, editor);
     syncTarget();
   };
@@ -891,16 +964,17 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
       : options.findIndex(([v]) => v === (value ?? ''));
   };
   const syncSelection = (): void => {
-    // 자동 배치 메뉴의 "선택"은 선택이 없으면 비활성(design.md §8.1)
-    layoutSelection.disabled = editor.getSelection().length === 0;
+    // 고른 것에 하는 줄은 선택이 없으면 비활성(design.md §8.1)
+    for (const node of [layoutSelection, copyRow, deleteRow])
+      node.disabled = editor.getSelection().length === 0;
   };
 
   /** 실행 취소·다시 실행 단추: 되돌릴 것·다시 실행할 것이 없으면 비활성. 초점이 꺼진 단추에 남지 않게 켜진 컨트롤로 옮긴다 */
   const syncHistory = (): void => {
     const source = bus.history ?? canvasToolChannel(bus.canvasHost);
     const focused = doc.activeElement;
-    undoButton.disabled = source ? !source.canUndo() : false;
-    redoButton.disabled = source ? !source.canRedo() : false;
+    undoRow.disabled = undoButton.disabled = source ? !source.canUndo() : false;
+    redoRow.disabled = redoButton.disabled = source ? !source.canRedo() : false;
     const now = current();
     if (now && items().includes(now)) return;
     const other = focused === undoButton ? redoButton : undoButton;

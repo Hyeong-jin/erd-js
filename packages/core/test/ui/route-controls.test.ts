@@ -149,7 +149,7 @@ describe('네 변에 나눠 붙이기의 경로 초기화 (2026-12-28 사용자 
     const k = kit({ laneOffset: 60, sides });
     k.editor.setView({ relationshipSides: true });
     await open(k);
-    expect(sideSelect(k)?.closest('[hidden]')).not.toBeNull();
+    expect(sideSelect(k)?.closest<HTMLElement>('[data-erd-field]')?.hidden).toBe(true);
     resetButton(k)?.click();
     expect(routeOf(k)).toEqual({ laneOffset: 60 });
     // 이 방식의 자리가 없으면 눌러도 그대로다
@@ -158,7 +158,7 @@ describe('네 변에 나눠 붙이기의 경로 초기화 (2026-12-28 사용자 
     k.editor.undo();
     k.editor.setView({ relationshipSides: false });
     await k.frame();
-    expect(sideSelect(k)?.closest('[hidden]')).toBeNull();
+    expect(sideSelect(k)?.closest<HTMLElement>('[data-erd-field]')?.hidden).toBe(false);
     resetButton(k)?.click();
     expect(routeOf(k)).toEqual({ sides });
   });

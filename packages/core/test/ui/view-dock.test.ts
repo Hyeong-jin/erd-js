@@ -5,7 +5,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LABELS } from '../../src/ui/labels.js';
 import { boxesOverlap, clearToolbar, placeCard, snapCard } from '../../src/ui/view-dock.js';
-import { key, mountKit, type Kit } from './kit.js';
+import { key, type Kit, mountKit, preferFloating } from './kit.js';
+
+// 부품이 캔버스 위에 뜨는 배치의 시험이다(붙박이 배치는 docked.test.ts)
+preferFloating();
 
 let kits: Kit[] = [];
 afterEach(() => {
@@ -149,7 +152,7 @@ const place = (k: Kit) => ({
 const DEFAULT_PLACE = {
   left: '',
   top: '',
-  right: 'var(--erd-ui-minimap-right,8px)',
+  right: 'var(--erd-ui-minimap-right,calc(var(--erd-dock-side,0px)+var(--erd-tools-card,0px)+8px))',
   bottom: 'var(--erd-ui-minimap-bottom,8px)',
 };
 const send = (target: EventTarget, type: string, x: number, y: number, pointerId = 1): void => {

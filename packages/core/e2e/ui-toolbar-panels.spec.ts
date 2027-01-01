@@ -107,8 +107,7 @@ test('AC-TED-019 [F-43] 대상 DB와 파일 메뉴: 팝업은 한 번에 하나�
 }) => {
   await mountLayout(page, { width: 1280, height: 800 });
   const file = tool(page, L.filePanel);
-  // 다이어그램 패널이 빈 동안 단추는 숨고, 대상 DB는 툴바 위에 바로 있다(2026-12-22 사용자 결정)
-  await expect(tool(page, L.diagramPanel)).toBeHidden();
+  // 대상 DB는 툴바 위에 바로 있다(2026-12-22 사용자 결정)
   const target = toolbar(page).locator(`:scope > label select[aria-label="${L.targetDb}"]`);
   await expect(target).toBeVisible();
   expect(
@@ -178,14 +177,13 @@ test('AC-TED-019 [F-43] 바깥 툴바: toolbarContainer 툴바의 보기 패널�
   await expect(box).toBeHidden();
 });
 
-// SPEC-CANVAS-001 M4(design.md §12.1): 만들기 묶음이 아래 편집 도구 막대로 옮겨 묶음 넷. 넷이 다 메뉴로 가고 글자를 보이는 상태가
-// 만들기 묶음 폭(약 85)만큼 좁아져(SPEC-UI-003 progress.md R19 실측 351 − 85 ≈ 266) 260은 경계에 가깝다. 그래서 (2)는 220에서 본다
-test('AC-TED-020 넘침: 760은 모두 툴바 위, 220은 더 보기·패널 단추(글자 숨김), 760→240 훑기의 순서 불변식, 열린 패널은 판정에서 빠진다', async ({
+// 네 묶음이 다 메뉴로 간 뒤에도 좁으면 보기 단추의 글자를 숨긴다(파일은 아이콘이 없어 글자가 남는다). (2)는 그 상태를 170에서 본다
+test('AC-TED-020 넘침: 760은 모두 툴바 위, 170은 더 보기·패널 단추(글자 숨김), 760→240 훑기의 순서 불변식, 열린 패널은 판정에서 빠진다', async ({
   harness: page,
 }) => {
   await mountLayout(page, { width: 1280, height: 800 });
-  const all = [L.groupHistory, L.groupClipboard, L.groupArrange, L.groupFind];
-  const panels = [L.viewPanel, L.filePanel];
+  const all = [L.groupHistory, L.editPanel, L.groupArrange, L.groupFind];
+  const panels = [L.filePanel, L.viewPanel];
   // (1) 760
   await setToolbarWidth(page, 760);
   let s = await overflowState(page);
@@ -198,13 +196,13 @@ test('AC-TED-020 넘침: 760은 모두 툴바 위, 220은 더 보기·패널 단
   s = await overflowState(page);
   expect([s.onBar, s.more]).toEqual([all, false]);
   await page.keyboard.press('Escape');
-  // (2) 220: 묶음 넷이 다 메뉴, 패널 단추 글자 숨김
-  await setToolbarWidth(page, 220);
+  // (2) 170: 묶음 넷이 다 메뉴, 패널 단추 글자 숨김
+  await setToolbarWidth(page, 170);
   s = await overflowState(page);
-  expect([s.onBar, s.labels, s.names, s.more]).toEqual([[], [false, false], panels, true]);
-  // (3) 760 → 240, 20씩: 한 줄, 패널 단추는 자리 안, 메뉴의 묶음은 찾기 → 배치 → 클립보드 → 되돌리기의 앞부분,
+  expect([s.onBar, s.labels, s.names, s.more]).toEqual([[], [true, false], panels, true]);
+  // (3) 760 → 240, 20씩: 한 줄, 패널 단추는 자리 안, 메뉴의 묶음은 찾기 → 배치 → 편집 → 되돌리기의 앞부분,
   // 글자는 네 묶음이 다 간 뒤에만 숨고, 줄어들수록 메뉴로 간 묶음 수가 줄지 않는다
-  const order = [L.groupFind, L.groupArrange, L.groupClipboard, L.groupHistory];
+  const order = [L.groupFind, L.groupArrange, L.editPanel, L.groupHistory];
   const need = new Map<string, number>();
   let last = 0;
   for (let w = 760; w >= 240; w -= 20) {

@@ -415,6 +415,7 @@ test('SPEC-UI-005 툴바 여백 AC-FIT-009 (4): 바깥 툴바면 여백 0이고 
     height: 700,
     toolbarContainer: { place: 'before', width: 1200, height: 48 },
   });
+  await page.locator(`#bar [data-erd-part="toolbar"] button[aria-label="${L.viewPanel}"]`).click();
   await page.locator(`#bar [data-erd-part="toolbar"] button[aria-label="${L.fitAll}"]`).click();
   await frames(page, 3);
   const s = await page.evaluate(readFitState);

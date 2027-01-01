@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 import { CELL_RING_TOP, CELL_RING_WIDTH, cellRingLeft } from '../src/interaction/cell-ring.js';
 import { LABELS as L } from '../src/ui/labels.js';
 import { expect, test } from './support/fixtures.js';
-import { reveal, revealing } from './support/toolbar-overflow.js';
+import { openImport, reveal, revealing } from './support/toolbar-overflow.js';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
@@ -160,9 +160,7 @@ test('AC-UI-005 메뉴는 열 때 등록된 형식만 보이고, YAML로 내보�
   await addTableFromBar(page);
   expect((await model(page)).tables).toHaveLength(original.tables.length + 1);
   await tool(page, L.filePanel).click();
-  await part(page, 'importExportMenu')
-    .locator('[data-format="yaml"] [data-action="import"]')
-    .click();
+  await openImport(part(page, 'importExportMenu'), 'yaml');
   await part(page, 'importExportMenu').locator('textarea').fill(yaml);
   await part(page, 'importExportMenu').locator(`[aria-label="${L.importConfirm}"]`).click();
   expect(await model(page)).toEqual(original);
@@ -416,8 +414,23 @@ test('AC-UI-006 REQ-UI-006의 속성마다 확정하면 모델에 반영되고 �
           const pressed = c.field === 'nullable' ? !c.value : c.value;
           if ((await input.getAttribute('aria-pressed')) !== String(pressed)) await input.click();
         } else await input.setChecked(c.value);
-      } else await input.selectOption(c.value);
+        // 펼친 고르기: 선택 상자는 숨고 값마다 단추가 있다
+      } else if (await input.isHidden())
+        await input
+          .locator('xpath=ancestor::*[@data-erd-field]')
+          .locator(`[role="radio"][data-value="${c.value}"]`)
+          .click();
+      else await input.selectOption(c.value);
     } else {
+      // 색 코드 칸은 "+"(직접 고르기)를 눌러야 나온다
+      if (await input.isHidden()) {
+        await input
+          .locator('xpath=ancestor::*[@data-erd-color]')
+          .locator('[data-erd-swatch="custom"]')
+          .click();
+        // 함께 뜬 운영체제 색 고르기 창이 키를 가져가므로 닫는다
+        await page.keyboard.press('Escape');
+      }
       await input.fill(String(c.value));
       // 선택 변경이 낸 그리기(SwiftShader)가 GPU에서 끝날 때까지 프레임을 흘려보낸 뒤 확정한다
       await frames(page, 8);
@@ -478,10 +491,8 @@ test('AC-UI-007 거부 이유는 기호·문장으로 입력 옆에 aria-describ
   expect((await model(page)).relationships.find((r) => r.id === 'rCD')?.parentCardinality).toBe(
     'zeroOrOne',
   );
-  await expect(part(page, 'inspector').locator('[data-erd-fk]')).toContainText(
-    'zeroOrOne : zeroOrMany',
-  );
-  await expect(part(page, 'inspector').locator('[data-erd-cascade]')).toContainText('zeroOrOne');
+  await expect(part(page, 'inspector').locator('[data-erd-fk]')).toContainText('(0..1 : 0..N)');
+  await expect(part(page, 'inspector').locator('[data-erd-cascade]')).toContainText('0..1');
   await expect(part(page, 'inspector').locator('[data-erd-cascade] svg')).toHaveCount(1);
 });
 

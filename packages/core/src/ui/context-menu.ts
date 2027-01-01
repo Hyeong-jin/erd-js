@@ -42,7 +42,7 @@ interface MenuEntry {
   readonly run:
     | { readonly relayout: RelayoutTarget }
     | { readonly command: Command; readonly focus?: string }
-    | { readonly submenu: readonly { readonly label: string; readonly command: Command }[] }
+    | { readonly submenu: readonly MenuEntry[] }
     | { readonly list: ConnectListRequest }
     | { readonly palette: PaletteRequest }
     | { readonly rename: string }
@@ -50,6 +50,9 @@ interface MenuEntry {
     | { readonly areas: readonly string[] }
     | { readonly areaTables: true };
 }
+
+/** 메뉴의 묶음들(사이마다 구분선). 차례는 모든 메뉴가 같다: 만들기·연결 → 모양 → 묶기 → 배치 → 삭제(2027-01-01 사용자 결정) */
+type MenuSections = readonly (readonly MenuEntry[])[];
 
 /** 메뉴 대상 테이블: 누른 테이블이 선택 안에 있으면 선택한 테이블 모두, 아니면 누른 테이블 하나 */
 function menuTables(editor: ErdEditor, tableId: string): string[] {
@@ -100,10 +103,9 @@ function ungroupEntry(editor: ErdEditor, tableId: string, label: string): MenuEn
   return [{ label, action: 'ungroup', run: { command } }];
 }
 
-/** 대상 요소의 메뉴 항목(읽기 전용이 아닐 때) */
 /**
- * 영역 탭의 테이블 메뉴 두 항목(SPEC-AREA-001 REQ-AREA-010, design.md §3.3): "이 탭에서 빼기" = Delete와 같은 updateSubjectArea 하나,
- * "모델에서 지우기" = removeTable batch 하나. 대상은 색 칠하기와 같은 규칙(menuTables). "전체" 탭에서는 항목이 없다
+ * 영역 탭의 테이블 메뉴 항목(SPEC-AREA-001 REQ-AREA-010·013, design.md §3.3): "바깥 관계 테이블 넣기", "이 탭에서 빼기" = Delete와 같은
+ * updateSubjectArea 하나. 대상은 색 칠하기와 같은 규칙(menuTables). "전체" 탭에서는 항목이 없다
  */
 function areaEntries(editor: ErdEditor, tableId: string, L: UiLabels): MenuEntry[] {
   const areaId = editor.getView().subjectAreaId;
@@ -124,10 +126,6 @@ function areaEntries(editor: ErdEditor, tableId: string, L: UiLabels): MenuEntry
     subjectAreaId: area.id,
     set: { tableIds: area.tableIds.filter((id) => !ids.has(id)) },
   };
-  const erase: Command = {
-    type: 'batch',
-    commands: [...ids].map((id): Command => ({ type: 'removeTable', tableId: id })),
-  };
   return [
     ...(add
       ? [
@@ -144,15 +142,28 @@ function areaEntries(editor: ErdEditor, tableId: string, L: UiLabels): MenuEntry
       key: 'delete',
       run: { command: remove },
     },
-    { label: L.deleteFromModel, action: 'delete-from-model', run: { command: erase } },
   ];
+}
+
+/** "모델에서 지우기" = removeTable batch 하나. Delete 키는 "전체" 탭에서만 같은 일을 한다(영역 탭에서는 그 탭에서 뺀다) */
+function eraseEntry(editor: ErdEditor, tableId: string, L: UiLabels): MenuEntry {
+  const commands = menuTables(editor, tableId).map((id): Command => ({
+    type: 'removeTable',
+    tableId: id,
+  }));
+  return {
+    label: L.deleteFromModel,
+    action: 'delete-from-model',
+    ...(editor.getView().subjectAreaId === null && { key: 'delete' as const }),
+    run: { command: { type: 'batch', commands } },
+  };
 }
 
 /**
  * 캔버스 물건 메뉴(SPEC-CANVAS-001 REQ-CAN-019, design.md §13.6): 층 바꾸기, 같은 층 안 맨 앞·맨 뒤(배열 자리를 옮기는 batch 하나),
  * 잠그기·풀기, 다른 탭으로 옮기기(하위 목록), 삭제. 항목 하나 = 명령 하나(실행 취소 한 번)
  */
-function objectEntries(editor: ErdEditor, object: CanvasObject, L: UiLabels): MenuEntry[] {
+function objectEntries(editor: ErdEditor, object: CanvasObject, L: UiLabels): MenuSections {
   const schema = readModel(editor);
   const update = (set: CanvasObjectPatch): Command => ({
     type: 'updateCanvasObject',
@@ -180,7 +191,7 @@ function objectEntries(editor: ErdEditor, object: CanvasObject, L: UiLabels): Me
       .filter((a) => a.id !== object.area)
       .map((a) => ({ label: a.name, area: a.id as string | undefined })),
   ];
-  return [
+  const order: MenuEntry[] = [
     layer === 'front'
       ? {
           label: L.menuLayerBack,
@@ -203,32 +214,34 @@ function objectEntries(editor: ErdEditor, object: CanvasObject, L: UiLabels): Me
       action: 'lock',
       run: { command: update({ locked: object.locked === true ? undefined : true }) },
     },
-    ...(targets.length > 0
-      ? [
-          {
-            label: L.menuMoveToTab,
-            action: 'move-to-tab',
-            run: {
-              submenu: targets.map((t) => ({ label: t.label, command: update({ area: t.area }) })),
-            },
-          },
-        ]
-      : []),
-    {
-      label: L.menuDelete,
-      action: 'delete-object',
-      key: 'delete',
-      run: { command: { type: 'removeCanvasObject', objectId: object.id } },
-    },
+  ];
+  const tabs: MenuEntry[] = targets.map((t) => ({
+    label: t.label,
+    action: 'to-tab',
+    run: { command: update({ area: t.area }) },
+  }));
+  return [
+    order,
+    tabs.length > 0
+      ? [{ label: L.menuMoveToTab, action: 'move-to-tab', run: { submenu: tabs } }]
+      : [],
+    [
+      {
+        label: L.menuDelete,
+        action: 'delete-object',
+        key: 'delete',
+        run: { command: { type: 'removeCanvasObject', objectId: object.id } },
+      },
+    ],
   ];
 }
 
 /**
  * 배치 항목 셋(SPEC-LAYOUT-001 REQ-LAY-032, REL-001 REQ-REL-016·CANVAS-001 REQ-CAN-019 개정): 전체 자동 배치, 선택 자동 배치(선택이 없으면 꺼짐),
- * 겹침 풀기. 빈 곳·표 위 메뉴의 기존 항목 뒤에 붙는다. 읽기 전용에서는 메뉴 자체를 열지 않는다
+ * 겹침 풀기. 빈 곳·표 위 메뉴에서는 "자동 배치 ▸" 하위 목록이다. 읽기 전용에서는 메뉴 자체를 열지 않는다
  */
 function layoutEntries(editor: ErdEditor, L: UiLabels): MenuEntry[] {
-  return [
+  const submenu: MenuEntry[] = [
     { label: L.layoutAll, action: 'layout-all', key: 'layoutAll', run: { relayout: 'all' } },
     {
       label: L.layoutSelection,
@@ -244,31 +257,34 @@ function layoutEntries(editor: ErdEditor, L: UiLabels): MenuEntry[] {
       run: { relayout: 'overlaps' },
     },
   ];
+  return [{ label: L.autoLayout, action: 'layout', run: { submenu } }];
 }
 
 /** 빈 캔버스 메뉴(design.md §13.6): 누른 점(캔버스 왼쪽 위 기준 CSS px)을 왼쪽 위로 하는 메모·도형·글자 하나 */
-function emptyEntries(editor: ErdEditor, x: number, y: number, L: UiLabels): MenuEntry[] {
+function emptyEntries(editor: ErdEditor, x: number, y: number, L: UiLabels): MenuSections {
   const v = editor.getViewport();
   const at = { x: v.x + x / v.zoom, y: v.y + y / v.zoom };
   const make = (kind: 'note' | 'shape' | 'text', label: string, key: ShownAction): MenuEntry => {
     const { command, id } = newObjectCommand(editor, kind, at);
     return { label, action: `new-${kind}`, key, run: { command, focus: id } };
   };
-  // 주제 영역 탭: 그 탭의 테이블 목록(넣기·빼기)을 맨 위에 둔다
+  // 주제 영역 탭: 그 탭의 테이블 목록(넣기·빼기)을 끝에 둔다
   const tables: MenuEntry[] =
     editor.getView().subjectAreaId && busOf(editor).openAreaTables
       ? [{ label: L.areaTables, action: 'area-tables', run: { areaTables: true } }]
       : [];
   return [
-    ...tables,
-    make('note', L.menuNoteHere, 'toolNote'),
-    make('shape', L.menuShapeHere, 'toolShape'),
-    make('text', L.menuTextHere, 'toolText'),
-    ...layoutEntries(editor, L),
+    [
+      make('note', L.menuNoteHere, 'toolNote'),
+      make('shape', L.menuShapeHere, 'toolShape'),
+      make('text', L.menuTextHere, 'toolText'),
+    ],
+    layoutEntries(editor, L),
+    tables,
   ];
 }
 
-function entriesOf(editor: ErdEditor, id: string | null, x = 0, y = 0): MenuEntry[] {
+function entriesOf(editor: ErdEditor, id: string | null, x = 0, y = 0): MenuSections {
   const L = busOf(editor).labels;
   if (id === null) return emptyEntries(editor, x, y, L);
   const found = findElement(readModel(editor), id);
@@ -297,22 +313,29 @@ function entriesOf(editor: ErdEditor, id: string | null, x = 0, y = 0): MenuEntr
           ]
         : [];
     return [
-      {
-        label: L.createRelationshipTo,
-        action: 'connect',
-        key: 'connect',
-        run: { list: { mode: 'create', tableId } },
-      },
-      { label: L.selfRelationship, action: 'self', run: { command: self } },
-      {
-        label: L.setColor,
-        action: 'color',
-        run: { palette: tablePalette(editor, tableId, L.colorPalette) },
-      },
-      ...ungroupEntry(editor, tableId, L.removeFromGroup),
-      ...addTo,
-      ...areaEntries(editor, tableId, L),
-      ...layoutEntries(editor, L),
+      [
+        {
+          label: L.createRelationshipTo,
+          action: 'connect',
+          key: 'connect',
+          run: { list: { mode: 'create', tableId } },
+        },
+        { label: L.selfRelationship, action: 'self', run: { command: self } },
+      ],
+      [
+        {
+          label: L.setColor,
+          action: 'color',
+          run: { palette: tablePalette(editor, tableId, L.colorPalette) },
+        },
+      ],
+      [
+        ...addTo,
+        ...ungroupEntry(editor, tableId, L.removeFromGroup),
+        ...areaEntries(editor, tableId, L),
+      ],
+      layoutEntries(editor, L),
+      [eraseEntry(editor, tableId, L)],
     ];
   }
   // 그룹: 제목 바꾸기(인라인 편집기), 테두리색·바탕색 바꾸기(색 견본 창), 그룹 삭제
@@ -329,28 +352,32 @@ function entriesOf(editor: ErdEditor, id: string | null, x = 0, y = 0): MenuEntr
       command: (color) => ({ type: 'updateGroup', groupId: group.id, set: { [key]: color } }),
     });
     return [
-      { label: L.renameGroup, action: 'rename', run: { rename: group.id } },
-      {
-        label: L.setBorderColor,
-        action: 'border-color',
-        run: { palette: colorOf('color', L.borderColor) },
-      },
-      {
-        label: L.setFillColor,
-        action: 'fill-color',
-        run: { palette: colorOf('fill', L.fillColor) },
-      },
-      {
-        label: folded ? L.expandGroup : L.collapseGroup,
-        action: 'collapse-group',
-        run: { command: foldCommand(schema, 'group', group.id, !folded) },
-      },
-      {
-        label: L.deleteGroup,
-        action: 'delete-group',
-        key: 'delete',
-        run: { command: { type: 'removeGroup', groupId: group.id } },
-      },
+      [{ label: L.renameGroup, action: 'rename', run: { rename: group.id } }],
+      [
+        {
+          label: L.setBorderColor,
+          action: 'border-color',
+          run: { palette: colorOf('color', L.borderColor) },
+        },
+        {
+          label: L.setFillColor,
+          action: 'fill-color',
+          run: { palette: colorOf('fill', L.fillColor) },
+        },
+        {
+          label: folded ? L.expandGroup : L.collapseGroup,
+          action: 'collapse-group',
+          run: { command: foldCommand(schema, 'group', group.id, !folded) },
+        },
+      ],
+      [
+        {
+          label: L.deleteGroup,
+          action: 'delete-group',
+          key: 'delete',
+          run: { command: { type: 'removeGroup', groupId: group.id } },
+        },
+      ],
     ];
   }
   if (found?.kind !== 'relationship') return [];
@@ -364,58 +391,68 @@ function entriesOf(editor: ErdEditor, id: string | null, x = 0, y = 0): MenuEntr
   // 다대다 관계에만: 매개 테이블과 식별 관계 둘로 푼다. 누르면 새 테이블로 초점이 간다
   const junction = junctionCommand(editor, relationshipId);
   return [
-    { label: L.menuGoToParent, action: 'go-parent', run: { goTo: rel.parentTableId } },
-    ...(self
-      ? []
-      : [{ label: L.menuGoToChild, action: 'go-child', run: { goTo: rel.childTableId } }]),
-    ...(junction
-      ? [
-          {
-            label: L.resolveManyToMany,
-            action: 'junction',
-            run: { command: junction.command, focus: junction.tableId },
+    [
+      { label: L.menuGoToParent, action: 'go-parent', run: { goTo: rel.parentTableId } },
+      ...(self
+        ? []
+        : [{ label: L.menuGoToChild, action: 'go-child', run: { goTo: rel.childTableId } }]),
+    ],
+    [
+      {
+        label: rel.identifying ? L.makeNonIdentifying : L.makeIdentifying,
+        action: 'identifying',
+        run: {
+          command: {
+            type: 'updateRelationship',
+            relationshipId,
+            set: { identifying: !rel.identifying },
           },
-        ]
-      : []),
-    {
-      label: rel.identifying ? L.makeNonIdentifying : L.makeIdentifying,
-      action: 'identifying',
-      run: {
-        command: {
-          type: 'updateRelationship',
-          relationshipId,
-          set: { identifying: !rel.identifying },
         },
       },
-    },
-    {
-      label: L.reverseRelationship,
-      action: 'reverse',
-      run: { command: { type: 'reverseRelationship', id: relationshipId } },
-    },
-    { label: L.changeParent, action: 'parent', run: { list: { mode: 'parent', relationshipId } } },
-    { label: L.changeChild, action: 'child', run: { list: { mode: 'child', relationshipId } } },
-    ...(hasRoutePins(rel.route, sides)
-      ? [
-          {
-            label: L.resetRoute,
-            action: 'reset-route',
-            run: {
-              command: {
-                type: 'updateRelationship',
-                relationshipId,
-                set: { route: withoutRoutePins(rel.route, sides) },
-              } as Command,
+      {
+        label: L.reverseRelationship,
+        action: 'reverse',
+        run: { command: { type: 'reverseRelationship', id: relationshipId } },
+      },
+      {
+        label: L.changeParent,
+        action: 'parent',
+        run: { list: { mode: 'parent', relationshipId } },
+      },
+      { label: L.changeChild, action: 'child', run: { list: { mode: 'child', relationshipId } } },
+      ...(junction
+        ? [
+            {
+              label: L.resolveManyToMany,
+              action: 'junction',
+              run: { command: junction.command, focus: junction.tableId },
             },
-          },
-        ]
-      : []),
-    {
-      label: L.deleteRelationship,
-      action: 'delete',
-      key: 'delete',
-      run: { command: { type: 'removeRelationship', relationshipId } },
-    },
+          ]
+        : []),
+      ...(hasRoutePins(rel.route, sides)
+        ? [
+            {
+              label: L.resetRoute,
+              action: 'reset-route',
+              run: {
+                command: {
+                  type: 'updateRelationship',
+                  relationshipId,
+                  set: { route: withoutRoutePins(rel.route, sides) },
+                } as Command,
+              },
+            },
+          ]
+        : []),
+    ],
+    [
+      {
+        label: L.deleteRelationship,
+        action: 'delete',
+        key: 'delete',
+        run: { command: { type: 'removeRelationship', relationshipId } },
+      },
+    ],
   ];
 }
 
@@ -570,7 +607,8 @@ export function attachContextMenu(
       return;
     }
     if ('submenu' in entry.run) {
-      openSubmenu(entry.run.submenu);
+      draw([entry.run.submenu]);
+      focusFirst();
       return;
     }
     const focus = entry.run.focus;
@@ -587,21 +625,34 @@ export function attachContextMenu(
     alert.hidden = false;
     return false;
   };
-  /** 하위 목록(물건 "다른 탭으로 옮기기 ▸"): 줄 하나 = 명령 하나 */
-  const openSubmenu = (rows: readonly { label: string; command: Command }[]): void => {
-    const items = rows.map((row, i) => {
-      const item = el(doc, 'button', {
-        type: 'button',
-        role: 'menuitem',
-        tabindex: i === 0 ? 0 : -1,
-      });
-      item.textContent = row.label;
-      item.addEventListener('click', () => run(row.command));
-      return item;
-    });
+  /** 묶음들을 메뉴에 그린다(빈 묶음은 건너뛰고 사이마다 구분선). extra는 내장 항목 뒤의 플러그인 명령 */
+  const draw = (sections: MenuSections, extra: readonly HTMLElement[] = []): void => {
+    const nodes = sections
+      .filter((entries) => entries.length > 0)
+      .flatMap((entries, i) => [
+        ...(i > 0 ? [el(doc, 'div', { role: 'separator' })] : []),
+        ...entries.map((entry) => {
+          const item = el(doc, 'button', {
+            type: 'button',
+            role: 'menuitem',
+            tabindex: -1,
+            'data-action': entry.action,
+            'aria-haspopup': 'areas' in entry.run || 'submenu' in entry.run ? 'menu' : undefined,
+          });
+          item.disabled = entry.disabled === true;
+          item.textContent = entry.label;
+          if (entry.key) showKey(item, editor, entry.key);
+          item.addEventListener('click', () => choose(entry));
+          return item;
+        }),
+      ]);
     alert.hidden = true;
-    menu.replaceChildren(...items, alert);
-    items[0]?.focus();
+    menu.replaceChildren(...nodes, ...extra, alert);
+  };
+  const focusFirst = (): void => {
+    const first = buttons()[0];
+    first?.setAttribute('tabindex', '0');
+    first?.focus();
   };
   /** 하위 목록: 영역마다 한 줄(대상이 모두 이미 소속이면 흐림), 끝에 체크 하나. 줄 = 넣기 규칙 명령 하나 */
   const openAreas = (ids: readonly string[]): void => {
@@ -657,27 +708,11 @@ export function attachContextMenu(
     closePalette(false);
     at = { x, y };
     if (entries.length === 0 && plugins.length === 0) return;
-    alert.hidden = true;
-    alert.textContent = '';
-    const list = entries.map((entry, i) => {
-      const item = el(doc, 'button', {
-        type: 'button',
-        role: 'menuitem',
-        tabindex: i === 0 ? 0 : -1,
-        'data-action': entry.action,
-        'aria-haspopup': 'areas' in entry.run || 'submenu' in entry.run ? 'menu' : undefined,
-      });
-      item.disabled = entry.disabled === true;
-      item.textContent = entry.label;
-      if (entry.key) showKey(item, editor, entry.key);
-      item.addEventListener('click', () => choose(entry));
-      return item;
-    });
-    menu.replaceChildren(...list, ...plugins, alert);
+    draw(entries, plugins);
     applyTheme(menu, editor);
     menu.hidden = false;
     placeAt(menu, layer, bus.canvasHost, x, y);
-    menu.querySelector('button')?.focus();
+    focusFirst();
   };
 
   // 방향키로 항목을 돈다(처음·끝에서 반대쪽으로). Escape는 닫고 캔버스로 돌아간다. 다른 키는 건드리지 않는다
@@ -702,7 +737,9 @@ export function attachContextMenu(
   };
   doc.addEventListener('pointerdown', onPointerDown, true);
   const off = editor.on('contextmenu', (request) => open(request.id, request.x, request.y));
+  if (!readOnly) bus.openContextMenu = open;
   return () => {
+    bus.openContextMenu = null;
     off();
     doc.removeEventListener('pointerdown', onPointerDown, true);
     menu.remove();

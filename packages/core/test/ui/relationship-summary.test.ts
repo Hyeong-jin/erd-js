@@ -106,7 +106,7 @@ describe('AC-REL-018 (2) 컬럼 대응 표 (REQ-REL-018, design.md §9.7)', () =
   it('행마다 부모 컬럼, 자식 컬럼 선택(기존 컬럼들 + 새 컬럼), 소유·연결 표시가 있다', async () => {
     const k = kit();
     await open(k);
-    const rows = [...panel(k).querySelectorAll<HTMLElement>('[data-erd-pair]')];
+    const rows = [...panel(k).querySelectorAll<HTMLElement>('[data-erd-map-row]')];
     expect(rows.map((r) => r.querySelector('[data-erd-parent-column]')?.textContent)).toEqual([
       'a',
       'b',

@@ -381,10 +381,12 @@ test.describe('AC-EDIT-021 굵은 포인터 16px', () => {
   });
 });
 
-test('AC-EDIT-021 마우스 문맥: 모두 13px, 칸 편집기는 그대로', async ({ harness: page }) => {
+test('AC-EDIT-021 마우스 문맥: 13px(물리 이름은 고정폭 12.5px), 칸 편집기는 그대로', async ({
+  harness: page,
+}) => {
   expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(false);
   const s = await fontSizes(page);
-  expect([s.search, s.name, s.group, s.comment]).toEqual(['13px', '13px', '13px', '13px']);
+  expect([s.search, s.name, s.group, s.comment]).toEqual(['13px', '12.5px', '13px', '13px']);
   expect(s.zoom).toBe(1);
   expect(s.inline).toBe('13px');
 });

@@ -108,14 +108,17 @@ test('AC-REL-018 (5) [F-23] 속성 패널 경로 옆면과 초기화: 키보드�
   await frames(page);
   await click(page, await linePoint(page, 'cpcc'));
   const inspector = part(page, 'inspector');
-  const side = inspector.locator('[data-field="routeSide"]');
+  // 펼친 고르기: 탭 자리는 지금 값(자동), →로 왼쪽을 고른다
+  const side = inspector
+    .locator('[data-erd-field="routeSide"]')
+    .locator('[role="radio"][tabindex="0"]');
   const reset = inspector.locator('[data-action="reset-route"]');
   for (const box of [await side.boundingBox(), await reset.boundingBox()]) {
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(24);
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(24);
   }
   await side.focus();
-  await side.selectOption('left');
+  await page.keyboard.press('ArrowRight');
   await frames(page);
   expect(await routeOf(page, 'cpcc')).toEqual({ parentSide: 'left', childSide: 'left' });
   expect(await changes(page)).toEqual(['command']);

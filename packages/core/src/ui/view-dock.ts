@@ -3,6 +3,7 @@
 // 옮긴 뒤에는 카드에 CSSOM으로 left·top을 쓰고 right·bottom을 비운다. 좌표는 모두 에디터 루트 안쪽(패딩 상자) 기준 CSS px다.
 import type { UiBus } from './bus.js';
 import { el, modified } from './dom.js';
+import { toolSide } from './tool-dock.js';
 
 export type DockSide = 'top' | 'bottom' | 'left' | 'right';
 /** 붙은 변과 그 변을 따르는 거리(그 변의 시작 쪽에서, 자르기 뒤 값) */
@@ -186,8 +187,22 @@ export function attachViewDock(
     const strip = parseFloat(
       win?.getComputedStyle(root).getPropertyValue('--erd-area-strip-h') ?? '',
     );
-    return strip > 0 ? { ...r, height: Math.max(0, r.height - strip) } : r;
+    // 붙박이 배치에서 열린 속성 패널은 캔버스 오른쪽을 덮으므로 그만큼 뺀다
+    const side = root.hasAttribute('data-erd-docked') && panelSlot ? local(panelSlot).width : 0;
+    // 옆에 있는 도구 막대도 뺀다(아래는 clearEditTools, 위는 툴바 줄이 맡는다)
+    const tools = editSlot ? local(editSlot) : null;
+    const at = tools?.width ? toolSide(root) : 'bottom';
+    const left = tools && at === 'left' ? tools.left + tools.width - r.left : 0;
+    const right = tools && at === 'right' ? r.left + r.width - tools.left : side;
+    return {
+      ...r,
+      left: r.left + left,
+      width: Math.max(0, r.width - left - right),
+      height: Math.max(0, r.height - (strip > 0 ? strip : 0)),
+    };
   };
+  const panelSlot = root.querySelector<HTMLElement>(':scope > [data-erd-slot="inspector"]');
+  const editSlot = root.querySelector<HTMLElement>(':scope > [data-erd-slot="editTools"]');
   const size = (): Size => {
     if (!lastSize || grip.checkVisibility?.() !== false) {
       const b = local(card);
@@ -204,12 +219,13 @@ export function attachViewDock(
   const toolbarSlot = root.querySelector<HTMLElement>(':scope > [data-erd-slot="toolbar"]');
   const toolbarBox = (): Box | null => {
     const b = toolbarSlot ? local(toolbarSlot) : null;
-    return b && b.width > 0 && b.height > 0 ? b : null;
+    if (!b || b.width <= 0 || b.height <= 0) return null;
+    const tools = editSlot && toolSide(root) === 'top' ? local(editSlot) : null;
+    return tools?.height ? { ...b, height: tools.top + tools.height - b.top } : b;
   };
-  /** 루트 안 아래 편집 도구 막대 자리 상자(SPEC-CANVAS-001 DC16). 없거나 숨으면 null */
-  const editSlot = root.querySelector<HTMLElement>(':scope > [data-erd-slot="editTools"]');
+  /** 루트 안 아래 편집 도구 막대 자리 상자(SPEC-CANVAS-001 DC16). 없거나 숨거나 다른 변에 있으면 null */
   const editBox = (): Box | null => {
-    const b = editSlot ? local(editSlot) : null;
+    const b = editSlot && toolSide(root) === 'bottom' ? local(editSlot) : null;
     return b && b.width > 0 && b.height > 0 ? b : null;
   };
   /** 비킨 뒤에도 카드가 막대와 겹치면(아주 작은 캔버스) 루트에 표시를 달아 카드를 막대 위로 그린다(K36, style.ts) */
@@ -222,7 +238,8 @@ export function attachViewDock(
     const box = local(card);
     const at = clearEditTools({ left: box.left, top: box.top }, size(), editBox());
     card.style.translate = at.top < box.top ? `0 ${at.top - box.top}px` : '';
-    markOverBar();
+    // 속성 패널이 열려 CSS 자리가 바뀐 카드도 미니맵이 지도 칸 자리를 다시 재게 알린다
+    moved();
   };
   /** 끌기·놓기·키보드·다시 놓기가 모두 지나는 곳: 툴바 줄과 겹치지 않게 내려 쓴다 */
   const write = (x: number, y: number): void => {
@@ -388,8 +405,11 @@ export function attachViewDock(
   if (toolbarSlot) observer?.observe(toolbarSlot);
   // 막대가 숨거나 보이면(빈 상자) 다시 놓는다. 처음 자리도 한 번 맞춘다
   if (editSlot) observer?.observe(editSlot);
+  if (panelSlot) observer?.observe(panelSlot);
+  bus.toolListeners.add(apply);
   apply();
   return () => {
+    bus.toolListeners.delete(apply);
     end();
     observer?.disconnect();
     root.removeAttribute('data-erd-card-over-bar');

@@ -7,7 +7,7 @@ import { pasteClipboard, type ClipboardFragment, type ClipboardInput } from '../
 import type { PasteMemo } from '../clipboard/index.js';
 import type { RelayoutTarget } from '../editor/types.js';
 import type { ColumnPatch, Command, CommandResult, Store } from '../model/commands/types.js';
-import type { Column, Group, RelationshipRoute, Table, Viewport } from '../model/types.js';
+import type { Column, RelationshipRoute, Table, Viewport } from '../model/types.js';
 import { foldCommand, isFoldedNow } from '../model/fold.js';
 import { activeArea } from '../render/area-position.js';
 import type { Rgb } from '../render/colors.js';
@@ -452,6 +452,8 @@ export interface InteractionController {
   setLineStyle(style: LineStyle): void;
   /** 관계 잇기(도구·연결 드래그)가 만들 관계의 종류(K31, 모르는 이름은 무시) */
   setConnectPreset(preset: string): void;
+  /** 키 지도 동작 하나를 한다(툴바 편집 메뉴의 모두 선택·선택 삭제) */
+  runAction(action: KeyAction): boolean;
   /** 글 편집 칸이 덮은 물건(그 물건 글을 캔버스에 그리지 않는다). null이면 지운다 */
   setEditingObject(objectId: string | null): void;
 }
@@ -1963,20 +1965,17 @@ export function createInteraction(
     return data.groups.rect(g);
   };
   /**
-   * 화면 점이 그 그룹 접기 표시의 누름 자리(표시 가운데에서 사방 12, 표시와 같은 비율) 안이면 그 그룹 모델. 제목을 그리지 않는 배율이면 누름 자리가 없다
+   * 화면 점이 그 그룹 접기 표시의 누름 자리(표시 가운데에서 사방 12, 표시와 같은 비율) 안인가. 제목을 그리지 않는 배율이면 누름 자리가 없다
    * (SPEC-EDIT-001 design.md §2.1)
    */
-  const triangleAt = (groupId: string, p: Point): Group | null => {
+  const triangleAt = (groupId: string, p: Point): boolean => {
     const r = groupRectOf(groupId);
     const v = host.getViewport();
     const at = r && data.titleLayout(data.groups.indexOf(groupId), v.zoom);
-    if (!r || !at) return null;
+    if (!r || !at) return false;
     const w = screenToWorld(v, p.x, p.y);
     const reach = 12 * at.scale;
-    if (Math.abs(w.x - r.x - at.chevronX) >= reach || Math.abs(w.y - r.y - at.centerY) >= reach) {
-      return null;
-    }
-    return store.getSchema().groups.find((g) => g.id === groupId) ?? null;
+    return Math.abs(w.x - r.x - at.chevronX) < reach && Math.abs(w.y - r.y - at.centerY) < reach;
   };
 
   /** 초점 요소가 화면 밖이면 화면 안으로 옮긴다(design.md §6.3) */
@@ -2810,10 +2809,11 @@ export function createInteraction(
       if (input.button === 0) lastPress = { x: input.x, y: input.y };
       // 그룹 제목의 삼각형 단추: 접기·펴기 명령 하나, 선택·끌기 없음(SPEC-EDIT-001 REQ-EDIT-004). 읽기 전용이면 보통 그룹 누름
       if (input.button === 0 && !readOnly && target.kind === 'group') {
-        const g = triangleAt(target.groupId, input);
-        if (g) {
+        const id = target.groupId;
+        if (triangleAt(id, input)) {
           pressed = null;
-          run(foldCommand(store.getSchema(), 'group', g.id, g.collapsed !== true));
+          // 지금 탭에 그려진 접힘을 뒤집는다(모델 그룹의 collapsed는 "전체" 탭의 값이다)
+          run(foldCommand(store.getSchema(), 'group', id, !data.isFolded(data.groups.indexOf(id))));
           return;
         }
       }
@@ -3197,6 +3197,7 @@ export function createInteraction(
     setLineStyle(style) {
       lineStyle = cleanLineStyle(style);
     },
+    runAction,
     setConnectPreset(preset) {
       if (isConnectPreset(preset)) connectPreset = preset;
     },

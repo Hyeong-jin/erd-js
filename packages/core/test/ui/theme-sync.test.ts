@@ -90,9 +90,8 @@ const hostMenu: UiPartFactory = (slot) => {
 const bgRuleSelectors = (): string[] =>
   UI_STYLE_TEXT.split('\n')
     .filter((rule) => rule.includes('background:var(--erd-bg)'))
-    .flatMap((rule) => (rule.split('{')[0] ?? '').split(','))
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+    .map((rule) => rule.split('{')[0] ?? '')
+    .filter((s) => s !== '' && !s.startsWith('@'));
 
 describe('AC-TED-021 (5) 테마 (REQ-TED-021, design.md §16.4)', () => {
   it('가설 1 (가): createErd({ theme: "dark" })로 만든 에디터는 붙인 직후 인라인 편집기 부품도 data-erd-theme="dark"다(편집기를 열지 않음)', async () => {
@@ -115,11 +114,14 @@ describe('AC-TED-021 (5) 테마 (REQ-TED-021, design.md §16.4)', () => {
     expect(partThemes(m.root)).toEqual(allAre(m.root, 'dark'));
   });
 
-  it('AC (다): 툴바 테마 단추로 밝게·다시 어둡게 바꾸면 보이는 부품 모두(인라인 편집기 부품 포함)가 따른다', async () => {
+  it('AC (다): 보기 패널의 "어두운 테마"로 밝게·다시 어둡게 바꾸면 보이는 부품 모두(인라인 편집기 부품 포함)가 따른다', async () => {
     const m = mount('dark');
     await settle();
+    m.root
+      .querySelector<HTMLButtonElement>('[data-erd-part="toolbar"] [aria-label="보기"]')
+      ?.click();
     const themeButton = m.root.querySelector<HTMLButtonElement>(
-      '[data-erd-part="toolbar"] button[aria-pressed][data-erd-icon-button][aria-label="어두운 테마"]',
+      '[data-erd-part="toolbar"] button[aria-pressed][aria-label="어두운 테마"]',
     );
     expect(themeButton).not.toBeNull();
     themeButton?.click();

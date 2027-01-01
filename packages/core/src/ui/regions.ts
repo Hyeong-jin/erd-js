@@ -105,7 +105,8 @@ export function attachRegions(
     const entry = bus.inspectorEntry;
     if (inspector && entry && inspector.contains(entry.panel)) {
       const target = entry.target();
-      if (!entry.panel.hidden) return target;
+      // 날개의 다른 탭이 보이면 속성 패널은 CSS로 숨어 있다: 그때는 아래에서 보이는 첫 컨트롤(탭)로 간다
+      if (!entry.panel.hidden && entry.panel.checkVisibility?.() !== false) return target;
     }
     // 내장 패널이 보이지 않으면(비었을 때 숨김·교체) 플러그인 패널 모음의 첫 컨트롤이 먼저다(SPEC-PLUGIN-002 design.md §5.2).
     // 구역 수·차례는 그대로다

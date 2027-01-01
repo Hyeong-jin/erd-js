@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 import { postgresqlDdl } from '../../ddl/src/index.js';
 import { LABELS as L } from '../src/ui/labels.js';
 import { expect, test } from './support/fixtures.js';
-import { revealing } from './support/toolbar-overflow.js';
+import { openImport, revealing } from './support/toolbar-overflow.js';
 
 type MountOptions = Parameters<Window['erdUiParts']['mount']>[0];
 
@@ -43,8 +43,9 @@ test('AC-DB-019 DDL 어댑터 다섯 개가 메뉴에 나오고 postgresql.sql �
   ]);
   for (const name of formats.slice(2)) {
     await expect(menu.locator(`[data-format="${name}"] [data-action="export"]`)).toBeVisible();
-    await expect(menu.locator(`[data-format="${name}"] [data-action="import"]`)).toBeVisible();
   }
+  await openImport(menu, 'sqlite.sql');
+  await expect(menu.locator('[data-erd-import] option')).toHaveText(formats as string[]);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     menu.locator('[data-format="postgresql.sql"] [data-action="export"]').click(),
@@ -76,7 +77,7 @@ test('AC-DB-022 Z(CREATE TABLE 없음)를 postgresql.sql로 가져오면 seriali
   expect(tablesBefore).toEqual(['T1', 'T2', 'T3']);
   await tool(page, L.filePanel).click();
   const menu = part(page, 'importExportMenu');
-  await menu.locator('[data-format="postgresql.sql"] [data-action="import"]').click();
+  await openImport(menu, 'postgresql.sql');
   await menu
     .locator('textarea')
     .fill('CREATE VIEW v_all AS SELECT 1;\nGRANT SELECT ON v_all TO reporting;\n');

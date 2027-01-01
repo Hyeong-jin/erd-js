@@ -321,7 +321,7 @@ test('F-22·F-26 [F-22][F-26] 관계 만들기 드래그와 FK 자동 생성, �
   await frames(page);
   const cascaded = await model(page);
   expect(cascaded.relationships[0]?.parentCardinality).toBe('zeroOrOne');
-  await expect(part(page, 'inspector').locator('[data-erd-cascade]')).toContainText('zeroOrOne');
+  await expect(part(page, 'inspector').locator('[data-erd-cascade]')).toContainText('0..1');
 
   // 툴바 실행 취소 두 번으로 처음 모델
   await tool(page, L.undo).click();
