@@ -99,6 +99,7 @@ export const LABELS = {
   listUnselect: '모두 해제',
   listNoGroup: '그룹 없음',
   listMatches: '{n}개 일치',
+  listDot: ' · ',
   listReveal: '캔버스에서 보기',
   listMore: '메뉴 열기',
   listAddToArea: '영역에 추가',
