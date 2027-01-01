@@ -26,6 +26,7 @@ import {
   type TextRange,
 } from '../logic/host-sync';
 import {
+  isToolPlacement,
   parseWebviewMessage,
   type HostCommand,
   type HostMessage,
@@ -74,6 +75,9 @@ interface PendingImage {
 
 /** 웹뷰가 PNG로 답하기를 기다리는 한도 */
 const IMAGE_TIMEOUT_MS = 120_000;
+
+/** 그리기 도구 막대의 자리를 기억하는 열쇠(모든 창이 함께 쓴다) */
+const TOOLS_KEY = 'erdJs.toolPlacement';
 
 export class ErdEditorProvider implements vscode.CustomTextEditorProvider {
   private readonly waiters = new Map<string, DocumentWaiters>();
@@ -418,6 +422,9 @@ export class ErdEditorProvider implements vscode.CustomTextEditorProvider {
       }
       switch (message.type) {
         case 'ready': {
+          const placement = this.context.globalState.get(TOOLS_KEY);
+          if (isToolPlacement(placement))
+            void webview.postMessage({ type: 'tools', placement } satisfies HostMessage);
           await synced.sync.receive(panelId, message);
           postHistory();
           const ai = this.ai.state(document.uri);
@@ -450,6 +457,9 @@ export class ErdEditorProvider implements vscode.CustomTextEditorProvider {
           void webview.postMessage({ type: 'clipboardText', text } satisfies HostMessage);
           return;
         }
+        case 'tools':
+          await this.context.globalState.update(TOOLS_KEY, message.placement);
+          return;
         case 'runCommand':
           await this.runCommand(message.command, document.uri);
           return;
