@@ -10,7 +10,7 @@
 // 아직 아틀라스에 없는 글자는 자리만 비워 둔다(진행 폭은 추정). 다 만들 때까지 대기를 돌려준다(glyphPending).
 // 모듈 최상위에는 상수와 함수 정의만 둔다(REQ-ENG-024).
 import { TITLE_DARK, TITLE_LIGHT, type Rgb } from '../colors.js';
-import { LABEL_SIZE, relationshipLabel } from '../edges/label.js';
+import { LABEL_SIZE, labelText, relationshipLabel, type LabelSearch } from '../edges/label.js';
 import type { GLRecorder } from '../instrumentation.js';
 import { headerTextSize, type LodBand, type LodPlan } from '../lod.js';
 import { canvasSlot } from '../gl-program.js';
@@ -19,6 +19,7 @@ import type { CanvasScene } from '../render-data/canvas-objects.js';
 import { ELLIPSIS, wrapText } from '../render-data/canvas-text.js';
 import {
   GLYPH_STRIDE,
+  labelRange,
   createGlyphBatch,
   createGlyphData,
   type GlyphData,
@@ -99,6 +100,8 @@ export interface GlyphFrame {
   readonly view: ViewRect;
   /** 보이는 테이블 칸 */
   readonly visible: readonly number[];
+  /** 라벨 자리를 고를 때 쓰는 공간 인덱스(없으면 라벨을 그리지 않는다) */
+  readonly index?: LabelSearch;
 }
 
 export interface GlyphLayer {
@@ -176,6 +179,7 @@ function collectChars(
   far = false,
   /** 멀리 단계면 그리는 이름·그룹 제목의 서명(farSignature와 같은 값)을 여기에 쓴다: 다시 만든 뒤 한 번 더 훑지 않게 */
   signature?: { value: number },
+  index?: LabelSearch,
 ): string[] {
   const seen = new Set<string>();
   const add = (text: string): void => {
@@ -230,12 +234,9 @@ function collectChars(
     });
   }
   // 관계 라벨(SPEC-REL-001 REQ-REL-021): 켜져 있으면 가까이 단계에서 라벨 글자도 만든다
-  if (near && data.view.relationshipLabels) {
-    for (let s = 0; s < data.edges.slots; s++) {
-      const rel = data.relationshipAt(s);
-      const text = rel?.phrase?.parent ?? rel?.name;
-      if (text) add(text);
-    }
+  if (near) {
+    for (const s of labelledSlots(data, view, index))
+      add(labelText(data.relationshipAt(s)) as string);
   }
   if (far && signature) {
     for (const g of groups) sig = signGroup(sig, g.g);
@@ -733,6 +734,7 @@ function emitGlyphs(
   key: string,
   view: ViewRect,
   visible: readonly number[],
+  index?: LabelSearch,
   canvas?: CanvasScene,
   back?: Emitter & { readonly out: GlyphData },
 ): void {
@@ -740,7 +742,7 @@ function emitGlyphs(
   out.begin(Math.min(MAX_GLYPHS, visible.length * (near ? 64 : 12)));
   const headerSize = headerTextSize(zoom);
   const far = headerSize === 0;
-  if (near && data.view.relationshipLabels) emitLabels(e, data, view);
+  if (near) for (const s of labelledSlots(data, view, index)) emitLabel(e, data, view, s, index);
   emitGroupTitles(e, data, zoom, view);
   for (const i of visible) {
     if (far) emitFarName(e, data, zoom, i);
@@ -757,25 +759,26 @@ function emitGlyphs(
   }
 }
 
-/** 관계 라벨 글리프(테이블 칸 -1: 모든 테이블 아래 깊이). 화면과 겹치는 라벨만 낸다 */
-function emitLabels(e: Emitter, data: RenderData, view: ViewRect): void {
-  e.out.startTable(-1);
-  const width = (text: string, size: number): number => advanceOf(e, text, size);
-  for (let s = 0; s < data.edges.slots; s++) {
-    const b = relationshipLabel(data, s, width);
-    if (!b || b.x > view.maxX || b.x + b.w < view.minX || b.y > view.maxY || b.y + b.h < view.minY)
-      continue;
-    pushText(
-      e,
-      b.text,
-      b.x,
-      b.y + b.h / 2,
-      LABEL_SIZE,
-      b.x + b.w,
-      data.theme.textPhysical,
-      'label',
-    );
-  }
+/** 화면과 그 둘레 화면 하나 안을 지나는 라벨 있는 관계 칸. 먼 라벨은 글자도 만들지 않는다 */
+function labelledSlots(data: RenderData, view: ViewRect, index?: LabelSearch): number[] {
+  if (!data.view.relationshipLabels || !index) return [];
+  const margin = view.maxX - view.minX;
+  return index.visibleEdges(view, false, margin).filter((s) => labelText(data.relationshipAt(s)));
+}
+
+/** 관계 칸 하나의 라벨 글리프(테이블 칸 -1: 모든 테이블 아래 깊이). 화면과 겹치지 않으면 내지 않는다 */
+function emitLabel(
+  e: Emitter,
+  data: RenderData,
+  view: ViewRect,
+  slot: number,
+  index?: LabelSearch,
+): void {
+  const b = index && relationshipLabel(data, slot, (text, size) => advanceOf(e, text, size), index);
+  if (!b || b.x > view.maxX || b.x + b.w < view.minX || b.y > view.maxY || b.y + b.h < view.minY)
+    return;
+  e.out.startTable(labelRange(slot), -1);
+  pushText(e, b.text, b.x, b.y + b.h / 2, LABEL_SIZE, b.x + b.w, data.theme.textPhysical, 'label');
 }
 
 // @MX:ANCHOR: [AUTO] 글리프 인스턴스 재구성 — 렌더러 프레임 함수가 매 프레임 부르고, 단위 시험·브라우저 시험(AC-ENG-005·006)이 이 결과를 읽는다
@@ -811,11 +814,13 @@ export function createGlyphLayer(
   const backEmitter = { ...emitter, out: backGlyphs };
   /** 마지막으로 글을 만든 캔버스 장면 판(바뀌면 통째로 다시 만든다) */
   let canvasVersion = canvas?.version ?? 0;
+  /** 지난 프레임에 라벨이 붙은 선이 움직였는가 */
+  let labelsMoved = false;
 
   return {
     backGlyphs,
     update(frame) {
-      const { plan, zoom, viewKey, view, visible } = frame;
+      const { plan, zoom, viewKey, view, visible, index } = frame;
       const glyphs = data.glyphs;
       const settled = viewKey === prevViewKey;
       prevViewKey = viewKey;
@@ -882,13 +887,26 @@ export function createGlyphLayer(
         glyphs.replaceTable(-1, batch);
         titleZoom = zoom / data.titleScale;
       }
+      // 선만 바뀐 관계: 움직이는 동안에는 그 라벨 구간만, 멈춘 다음 프레임에는 보이는 라벨 모두의 자리를 다시 정한다(다른 선을 피하는 자리라서).
+      // 글자는 지난 전체 다시 만들기가 만들어 두었다
+      let moving = false;
+      if (!forced && !retry && plan.text === 'all') {
+        const moved = glyphs.takeStaleLabels();
+        moving = moved.length > 0;
+        for (const slot of moving ? moved : labelsMoved ? labelledSlots(data, view, index) : []) {
+          batch.begin();
+          emitLabel(batchEmitter, data, view, slot, index);
+          glyphs.replaceTable(labelRange(slot), batch);
+        }
+      }
+      labelsMoved = moving;
       if (!forced && !retry && glyphs.hasStaleTables && font !== null) {
         // @MX:WARN: [AUTO] 부분 갱신에서도 markVisible은 화면의 모든 글자로 불러야 한다
         // @MX:REASON: 바뀐 테이블 글자만 보호하면 새 글자를 만들다 LRU가 바뀌지 않은 테이블이 쓰는 페이지를 비울 수 있고, 그 테이블 인스턴스는 다시 쓰지 않으므로 엉뚱한 글자가 그려진다
         // 데이터만 바뀐 프레임: 바뀐 테이블 구간만 다시 만든다(REQ-ENG-019). 보호·생성 대상은 화면의 모든 글자다
         const near = plan.text === 'all';
         const chars = addCanvasChars(
-          collectChars(data, near, view, visible, zoom, plan.band === 'far'),
+          collectChars(data, near, view, visible, zoom, plan.band === 'far', undefined, index),
           canvas,
           zoom,
         );
@@ -906,22 +924,22 @@ export function createGlyphLayer(
           else emitTable(batchEmitter, data, near, headerSize, view, t);
           glyphs.replaceTable(t, batch);
         }
-        return left > 0 || viewKey !== glyphs.key;
+        return moving || left > 0 || viewKey !== glyphs.key;
       }
       if (!forced && !retry) {
         // 글꼴을 기다리는 중이면 대기 유지, 화면이 움직이는 중이면 멈춤 확인용 프레임 하나
-        return left > 0 || viewKey !== glyphs.key;
+        return moving || left > 0 || viewKey !== glyphs.key;
       }
       const near = plan.text === 'all';
       const signature = { value: Number.NaN };
       const chars = addCanvasChars(
-        collectChars(data, near, view, visible, zoom, plan.band === 'far', signature),
+        collectChars(data, near, view, visible, zoom, plan.band === 'far', signature, index),
         canvas,
         zoom,
       );
       atlas.markVisible(chars);
       left = font === null ? chars.length : generator.generate(chars, font).pending;
-      emitGlyphs(emitter, data, near, zoom, viewKey, view, visible, canvas, backEmitter);
+      emitGlyphs(emitter, data, near, zoom, viewKey, view, visible, index, canvas, backEmitter);
       canvasVersion = canvas?.version ?? 0;
       lastBand = plan.band;
       lastZoom = zoom;

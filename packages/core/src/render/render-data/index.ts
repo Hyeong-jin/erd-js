@@ -29,6 +29,7 @@ import {
   type DetourInput,
   type PlacedLines,
 } from '../edges/detour.js';
+import { labelText } from '../edges/label.js';
 import { pinnedLoopSide, pinnedRoute } from '../edges/pin.js';
 import type { EdgeRoute, TableSide } from '../edges/route.js';
 import { lineTargetBoxes } from '../line-targets.js';
@@ -1276,8 +1277,8 @@ export function createRenderData(initial: Schema, options: RenderDataOptions = {
     );
     routed.set(r.id, route.segments);
     setTrunk(r.id, route.trunk);
-    // 라벨을 켰으면 라벨 자리가 선분을 따라가므로 글자를 다시 만든다(SPEC-REL-001 REQ-REL-021, 기본 끔이라 기본 장면은 그대로)
-    if (view.relationshipLabels) glyphs.markStale();
+    // 라벨 자리는 선분을 따라간다: 그 라벨 구간만 다시 쓴다(테이블을 끄는 동안 다른 글자는 그대로, REQ-ENG-007)
+    if (view.relationshipLabels && labelText(r)) glyphs.markLabelStale(slot);
   };
 
   /** 관계들을 옆면 쌍마다 한 번씩 다시 정한다 */
@@ -1899,7 +1900,7 @@ export function createRenderData(initial: Schema, options: RenderDataOptions = {
       const old = relRefs.get(rel.id);
       if (old === rel) return;
       version++;
-      if (view.relationshipLabels) glyphs.markStale();
+      if (view.relationshipLabels && labelText(old) !== labelText(rel)) glyphs.markStale();
       edges.add(rel.id);
       if (old) {
         unlink(relsByTable, old.parentTableId, rel.id);
@@ -1926,7 +1927,7 @@ export function createRenderData(initial: Schema, options: RenderDataOptions = {
       const rel = relRefs.get(id);
       if (!rel) return;
       version++;
-      if (view.relationshipLabels) glyphs.markStale();
+      if (view.relationshipLabels && labelText(rel)) glyphs.markStale();
       ends.delete(edges.slotOf(id));
       edges.remove(id);
       relRefs.delete(id);

@@ -548,6 +548,13 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     () => editor.setView({ relationshipSides: !editor.getView().relationshipSides }),
     { 'aria-pressed': 'false' },
   );
+  const relNames = iconButton(
+    doc,
+    L.relationshipLabels,
+    'line-name',
+    () => editor.setView({ relationshipLabels: !editor.getView().relationshipLabels }),
+    { 'aria-pressed': 'false' },
+  );
   const shadow = iconButton(
     doc,
     L.shadow,
@@ -567,7 +574,7 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     { 'aria-pressed': 'false' },
   );
   const look = group();
-  look.append(sides, shadow, theme);
+  look.append(sides, relNames, shadow, theme);
   const viewButton = panelButton(L.viewPanel, 'eye');
   const viewBox = panelBox('view', viewButton);
   viewBox.append(names.node, fields, notation.node, look);
@@ -856,6 +863,7 @@ export const createToolbar: UiPartFactory = (slot, editor, subscribe, context) =
     for (const b of fieldButtons)
       b.setAttribute('aria-pressed', String(on.has(b.dataset.value ?? '')));
     sides.setAttribute('aria-pressed', String(v.relationshipSides));
+    relNames.setAttribute('aria-pressed', String(v.relationshipLabels));
     shadow.setAttribute('aria-pressed', String(v.tableShadow));
     const dark = editor.getTheme() === 'dark';
     theme.setAttribute('aria-pressed', String(dark));

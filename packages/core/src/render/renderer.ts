@@ -331,7 +331,14 @@ export function createRenderer(gl: WebGL2RenderingContext, options: RendererOpti
       const { rx, ry } = lineRatios(cssWidth, cssHeight, pixelRatio);
       // 캔버스 물건 장면: 물건 배열·지금 탭·테마가 바뀌었으면 다시 만든다(글리프 층이 같은 장면으로 글을 놓는다)
       canvas.update(data.schema, data.view.subjectAreaId, data.theme, lineTables);
-      glyphPending = glyphLayer.update({ plan, zoom: viewport.zoom, viewKey, view, visible });
+      glyphPending = glyphLayer.update({
+        plan,
+        zoom: viewport.zoom,
+        viewKey,
+        view,
+        visible,
+        index,
+      });
       recorder?.recordGlyphPending(glyphPending);
       if (!far) {
         const notation = data.view.notation;

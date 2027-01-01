@@ -98,7 +98,11 @@ const isBadge = (t: ReturnType<typeof setup>, k: number): boolean =>
 describe('장식 없음 = 기준과 같은 그리기 자료 (REQ-PLG2-012, 고정 시험)', () => {
   // M3 구현 전(기준 커밋 5dfa10d)에 잰 지문이다. 장식이 없는 그리기 경로가 바이트까지 그대로인지 본다
   it('S0 가까운 단계의 행 종류·글리프 값 지문이 기준 커밋과 같다', () => {
-    const t = setup(s0());
+    // 관계 이름은 지문을 잰 뒤에 기본으로 켜졌다(2026-12-31): 끄고 견준다
+    const t = setup({
+      ...s0(),
+      view: { names: 'logical', notation: 'ie', ...s0().view, relationshipLabels: false },
+    });
     t.draw(1);
     expect(digest(t.fingerprint())).toBe(PIN_DIGEST);
   });

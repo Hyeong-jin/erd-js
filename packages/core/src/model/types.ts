@@ -236,7 +236,7 @@ export interface ViewSettings {
    */
   tableShadow?: boolean;
   /**
-   * 관계 라벨 켜기·끄기(SPEC-REL-001 REQ-REL-021). 키 없음 = 끔. 참·거짓·키 없음 세 상태를 그대로 보존한다.
+   * 관계 라벨 켜기·끄기(SPEC-REL-001 REQ-REL-021). 키 없음 = 켬(2026-12-31). 참·거짓·키 없음 세 상태를 그대로 보존한다.
    * .erd에서는 `@view` 줄이 아니라 `@ext view` 줄에 쓴다(결정 D1, 옛 빌드 호환)
    */
   relationshipLabels?: boolean;

@@ -1,6 +1,6 @@
 // SPEC-REL-001 M4 기록: 관계 라벨을 켠 장면의 글리프 생성 시간·수(REQ-REL-021, AC-REL-021, SPEC-ENGINE-001 AC-ENG-006 (a) 개정 A13).
-// 판정하지 않는다. AC-ENG-006 (a)의 판정 장면은 라벨 끔(기본값) 그대로이고, 이 시험은 라벨 켬 장면의 숫자를 남기기만 한다(progress.md §E.2 M4).
-// 장면: 테이블 60개(10 × 6 격자)와 관계 54개. 관계마다 처음 보는 한글 동사구(세 글자)를 둔다. 컬럼 수준 확대에서 라벨 끔으로 기다린 뒤 켜고 다시 기다린다.
+// 판정하지 않는다. AC-ENG-006 (a)의 판정 장면에는 관계 이름이 없고, 이 시험은 라벨 켬 장면의 숫자를 남기기만 한다(progress.md §E.2 M4).
+// 장면: 테이블 60개(10 × 6 격자)와 관계 54개. 관계마다 처음 보는 한글 동사구(세 글자)를 둔다. 컬럼 수준 확대에서 라벨을 끄고 기다린 뒤 켜고 다시 기다린다.
 import type { Schema } from '../src/model/types.js';
 import { expect, test } from './support/fixtures.js';
 import type { GlyphFrameRecord } from './support/harness-types.js';
@@ -34,7 +34,9 @@ function labelBench(): Schema {
         phrase: { parent: syllables.join('') },
       };
     });
-  return { version: 1, tables, relationships, groups: [], subjectAreas: [] };
+  // 라벨은 기본으로 켜져 있다(2026-12-31): 끈 채로 시작해 켤 때를 잰다
+  const view = { names: 'logical', notation: 'ie', relationshipLabels: false } as const;
+  return { version: 1, tables, relationships, groups: [], subjectAreas: [], view };
 }
 
 test('AC-REL-021 기록: 라벨 켬 장면의 글리프 생성 시간·수(판정 없음, AC-ENG-006 (a) 개정 A13)', async ({

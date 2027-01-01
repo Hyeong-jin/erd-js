@@ -37,12 +37,12 @@ describe('보기 설정 읽기', () => {
       visibleFields: ['type', 'pk', 'nn', 'default', 'comment'],
       subjectAreaId: null,
       tableShadow: true,
-      // SPEC-REL-001 M4 개정 A9: 관계 라벨(키 없음 = 끔)
-      relationshipLabels: false,
+      // SPEC-REL-001 M4 개정 A9: 관계 라벨(키 없음 = 켬, 2026-12-31 사용자 결정)
+      relationshipLabels: true,
       relationshipSides: true,
     });
     expect(v.tableShadow).toBe(true);
-    expect(v.relationshipLabels).toBe(false);
+    expect(v.relationshipLabels).toBe(true);
   });
 
   it('보기 설정의 항목 목록은 적힌 그대로다(빈 목록 = 모두 숨김). 모르는 이름은 그리기에 쓰지 않는다', () => {

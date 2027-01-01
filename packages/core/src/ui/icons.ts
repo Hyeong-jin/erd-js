@@ -42,6 +42,7 @@ export const ICON_PATHS = {
   physical: 'M2 9l4 6 4-6m3 9h8',
   plus: 'M12 5v14M5 12h14',
   redo: 'M16 4l5 5-5 5m4-5H10a6 6 0 0 0 0 12',
+  'line-name': 'M2 19h20M8 14l4-10 4 10M9.5 10.5h5',
   search: 'M10 3a7 7 0 1 0 .01 0zM15 15l6 6',
   sides: 'M7 7h10v10H7zM12 2v5m0 10v5M2 12h5m10 0h5',
   shadow: 'M3 3h14v14H3zM7 21h14V7',

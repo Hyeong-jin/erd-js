@@ -37,6 +37,7 @@ export const LABELS = {
   notation: '표기법',
   notationIe: 'IE 표기',
   notationIdef1x: 'IDEF1X 표기',
+  relationshipLabels: '관계 이름',
   relationshipSides: '관계선을 네 변에 나눠 붙이기',
   shadow: '테이블 그림자',
   darkTheme: '어두운 테마',
