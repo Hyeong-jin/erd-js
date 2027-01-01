@@ -68,13 +68,13 @@ editor.release(); // 이벤트 연결을 끊고 WebGL 컨텍스트를 내놓습�
 - 다른 화면 이동(`focusElement`, 키보드 초점의 화면 안 옮김, 가장자리 자동 이동)과 미니맵은 여백을 피하지 않습니다.
 - 타입 `ViewInsets`·`WorldRect`는 루트 `@erd-js/core`에서도 가져올 수 있습니다.
 
-처음 화면을 직접 정하려면 내장 UI를 붙인 뒤(`ui` 옵션이면 `createErd`가 돌아온 뒤) 두 읽기로 계산합니다. 아래는 배율 1로 내용 왼쪽 위를 캔버스 왼쪽에서 24px, 위쪽 여백(툴바) 아래 24px에 두는 예입니다. `setViewport`를 부르면 화면을 움직인 것이므로 그 뒤 자동 다시 맞춤은 없습니다.
+처음 화면을 직접 정하려면 내장 UI를 붙인 뒤(`ui` 옵션이면 `createErd`가 돌아온 뒤) 두 읽기로 계산합니다. 아래는 배율 1로 내용 왼쪽 위를 왼쪽 여백(편집 도구 막대)과 위쪽 여백(툴바)에서 24px 안쪽에 두는 예입니다. `setViewport`를 부르면 화면을 움직인 것이므로 그 뒤 자동 다시 맞춤은 없습니다.
 
 ```ts
 const bounds = editor.getContentBounds(); // 그룹 제목 띠까지 넣은 월드 범위, 내용이 없으면 null
 if (bounds) {
-  const { top } = editor.getViewInsets();
-  editor.setViewport({ x: bounds.x - 24, y: bounds.y - top - 24, zoom: 1 });
+  const { left, top } = editor.getViewInsets();
+  editor.setViewport({ x: bounds.x - left - 24, y: bounds.y - top - 24, zoom: 1 });
 }
 ```
 
