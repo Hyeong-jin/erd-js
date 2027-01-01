@@ -482,3 +482,50 @@ describe('history, typed answers and services', () => {
     expect(box.hidden).toBe(true);
   });
 });
+
+describe('answers in Markdown', () => {
+  /** 요소만 남긴 모양 */
+  const html = (answer: string): string => {
+    s.panel.setState(state({ turns: [turn({ answer })] }));
+    return must(s.box.querySelector('[data-erd-ai-answer]')).innerHTML.replace(
+      / data-erd-ai-table=""/g,
+      '',
+    );
+  };
+
+  it('draws paragraphs, bold next to Korean particles, names, lists and headings', () => {
+    expect(html('**일부는 과했습니다.** 지금\n**18~19개(권장)**로 충분해요.')).toBe(
+      '<p><strong>일부는 과했습니다.</strong> 지금\n<strong>18~19개(권장)</strong>로 충분해요.</p>',
+    );
+    expect(
+      html('### 정리\n`order_item`과 order_status_history, 3*4*5\n- 하나\n  - 안쪽\n- 둘'),
+    ).toBe(
+      '<h4>정리</h4><p><code>order_<wbr>item</code>과 order_status_history, 3*4*5</p>' +
+        '<ul><li><p>하나</p><ul><li><p>안쪽</p></li></ul></li><li><p>둘</p></li></ul>',
+    );
+    expect(html('1. 가\n\n2. 나\n   이어서\n\n끝')).toBe(
+      '<ol><li><p>가</p></li><li><p>나\n이어서</p></li></ol><p>끝</p>',
+    );
+  });
+
+  it('draws tables, also right after a line of text and with | inside code', () => {
+    expect(
+      html('판단이에요.\n| 테이블 | 판단 |\n|---|:---:|\n| `a|b` | **유지** |\n| refund |\n\n끝'),
+    ).toBe(
+      '<p>판단이에요.</p><div><table><thead><tr><th>테이블</th><th>판단</th></tr></thead><tbody>' +
+        '<tr><td><code>a|b</code></td><td><strong>유지</strong></td></tr>' +
+        '<tr><td>refund</td><td></td></tr></tbody></table></div><p>끝</p>',
+    );
+  });
+
+  it('never makes live HTML, links or images from the answer, and survives broken marks', () => {
+    expect(html('<img src=x onerror=alert(1)> [여기](https://a.test/?q=1) ![그림](b.png)')).toBe(
+      '<p>&lt;img src=x onerror=alert(1)&gt; 여기 (https://a.test/?q=1) 그림</p>',
+    );
+    expect(html('```sql\nselect * from a\n\n**x**')).toBe(
+      '<pre><code>select * from a\n\n**x**</code></pre>',
+    );
+    expect(html('**닫지 않음 | 그리고 `코드')).toBe('<p>**닫지 않음 | 그리고 `코드</p>');
+    expect(html(`${'- '.repeat(5000)}끝`)).toContain('끝');
+  });
+});
