@@ -74,8 +74,8 @@ async function dragHandle(
   await frames(page);
 }
 /**
- * 순서 변경 표시선: selectionLine 색(#DD6A2E)의 가는 사각형 가운데 폭이 테이블 폭인 것(배율 1, 칸 테두리는 칸 폭이라 빠진다).
- * 같은 색의 칸 테두리·선택 테두리와 가르려고 폭을 T2 폭과 비교한다
+ * 순서 변경 표시선: focus 색(#1F5FBF)의 가는 사각형 가운데 폭이 테이블 폭인 것(배율 1, 칸 테두리는 칸 폭이라 빠진다).
+ * 같은 색의 칸 테두리와 가르려고 폭을 T2 폭과 비교한다
  */
 const reorderLines = async (page: Page): Promise<number> => {
   const t2 = await rowBox(page, 'orders');
@@ -85,11 +85,11 @@ const reorderLines = async (page: Page): Promise<number> => {
         .overlayRects()
         .filter(
           (r) =>
-            r.h <= 3 &&
+            r.h <= 4 &&
             Math.abs(r.w - width) <= 1 &&
-            Math.abs(r.rgb[0] - 0xdd) <= 2 &&
-            Math.abs(r.rgb[1] - 0x6a) <= 2 &&
-            Math.abs(r.rgb[2] - 0x2e) <= 2,
+            Math.abs(r.rgb[0] - 0x1f) <= 2 &&
+            Math.abs(r.rgb[1] - 0x5f) <= 2 &&
+            Math.abs(r.rgb[2] - 0xbf) <= 2,
         ).length,
     t2.width,
   );

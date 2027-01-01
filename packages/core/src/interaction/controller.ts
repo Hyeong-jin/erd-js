@@ -502,8 +502,8 @@ const focusLine = (data: RenderData) => rgba(data.theme.focus, 1);
 const SLIDE_BAND_PX = 44;
 /** 관계 포커스 빈 네모 한 변(화면 px, SPEC-VIEW-001 design.md §7.2) */
 const FOCUS_SQUARE_PX = 12;
-/** 순서 변경 표시선 굵기(화면 px) */
-const REORDER_LINE_PX = 2;
+/** 순서 변경 표시선 굵기(화면 px). 선택 테두리(2px 주황)와 헷갈리지 않게 더 굵고 focus 색이다 */
+const REORDER_LINE_PX = 4;
 /** 줄기 순환: 직전 누름과 이 거리(CSS px) 안이면 같은 점으로 본다(SPEC-REL-001 design.md §10.2) */
 const TRUNK_CYCLE_PX = 4;
 /** 자동 패닝 띠 폭(캔버스 가장자리에서 CSS px, SPEC-REL-001 design.md §9.3) */
@@ -2618,8 +2618,10 @@ export function createInteraction(
     if (!move) return [];
     const { from, to } = move;
     const line = REORDER_LINE_PX * px;
-    const edge = r.y + HEADER_HEIGHT + (to > from ? to + 1 : to) * ROW_HEIGHT;
-    return [{ x: r.x, y: edge - line / 2, w: r.w, h: line, color: selectionLine(data) }];
+    // 놓을 행의 안쪽에 그린다. 가장자리에 걸치면 맨 아래에서 선택 테두리와 겹쳐 보이지 않는다
+    const top = r.y + HEADER_HEIGHT + to * ROW_HEIGHT;
+    const y = to > from ? top + ROW_HEIGHT - line : top;
+    return [{ x: r.x, y, w: r.w, h: line, color: focusLine(data) }];
   };
 
   /**
